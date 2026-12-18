@@ -12,13 +12,6 @@ const EXPLORE_LINKS = [
   { href: "/login", label: "Login" },
 ];
 
-const PAGE_LINKS = [
-  { href: "/packages", label: "Packages" },
-  { href: "/rfq", label: "Customer Request" },
-  { href: "/bids", label: "Compare Bids" },
-  { href: "/tracking", label: "Track Booking" },
-];
-
 export default function Footer() {
   const pathname = usePathname();
   if (pathname === "/login" || pathname === "/admin" || pathname === "/decorator") return null;
@@ -41,10 +34,10 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* 4-Column Architectural Grid */}
+        {/* 3-Column Architectural Grid */}
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-12">
           {/* Brand */}
-          <div className="lg:col-span-4 space-y-3">
+          <div className="lg:col-span-5 space-y-3">
             <div className="flex items-center gap-2.5">
               <div className="h-8 w-8 rounded-xl bg-[#D99A28]" />
               <span className="font-serif text-2xl font-semibold tracking-tight text-[#FFF9F5]">
@@ -57,30 +50,12 @@ export default function Footer() {
           </div>
 
           {/* Explore */}
-          <div className="lg:col-span-2 space-y-3">
+          <div className="lg:col-span-3 space-y-3">
             <h3 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#D99A28]">
               Explore
             </h3>
             <nav className="flex flex-col gap-2">
               {EXPLORE_LINKS.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className="text-sm text-white/80 transition-colors hover:text-[#FCE8E5]"
-                >
-                  {link.label}
-                </Link>
-              ))}
-            </nav>
-          </div>
-
-          {/* Pages */}
-          <div className="lg:col-span-2 space-y-3">
-            <h3 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#D99A28]">
-              Pages
-            </h3>
-            <nav className="flex flex-col gap-2">
-              {PAGE_LINKS.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}

@@ -1,6 +1,7 @@
 import { Router, Request, Response } from "express";
 import { getDb } from "../lib/mongodb";
 import { CATEGORIES } from "../data/marketplace";
+import { requireAdminPermission } from "../lib/adminRbac";
 
 const router = Router();
 
@@ -35,6 +36,10 @@ router.get("/", async (_req: Request, res: Response) => {
 
 // POST /api/categories
 router.post("/", async (req: Request, res: Response) => {
+  if (req.headers["x-admin-id"] || req.headers["x-admin-email"]) {
+    const admin = await requireAdminPermission(req, res, "category_management");
+    if (!admin) return;
+  }
   const category = req.body;
   try {
     const db = await getDb();
@@ -47,6 +52,10 @@ router.post("/", async (req: Request, res: Response) => {
 
 // PUT /api/categories
 router.put("/", async (req: Request, res: Response) => {
+  if (req.headers["x-admin-id"] || req.headers["x-admin-email"]) {
+    const admin = await requireAdminPermission(req, res, "category_management");
+    if (!admin) return;
+  }
   const { id, updates } = req.body || {};
   try {
     const db = await getDb();
@@ -59,6 +68,10 @@ router.put("/", async (req: Request, res: Response) => {
 
 // DELETE /api/categories
 router.delete("/", async (req: Request, res: Response) => {
+  if (req.headers["x-admin-id"] || req.headers["x-admin-email"]) {
+    const admin = await requireAdminPermission(req, res, "category_management");
+    if (!admin) return;
+  }
   const { id } = req.body || {};
   try {
     const db = await getDb();

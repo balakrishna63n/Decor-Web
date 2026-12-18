@@ -3,14 +3,18 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  Activity,
   BarChart3,
   Check,
   Eye,
   FileText,
+  FileWarning,
   FolderKanban,
+  Gavel,
   ImagePlus,
   IndianRupee,
   LogOut,
+  Percent,
   Plus,
   RefreshCw,
   RotateCcw,
@@ -18,6 +22,7 @@ import {
   Settings,
   ShieldCheck,
   Trash2,
+  Unlock,
   Upload,
   UserPlus,
   Users,
@@ -26,12 +31,29 @@ import {
 import { CategoryId, INITIAL_BIDS, fileToDataUrl, formatINR, uploadFileToShortPath } from "../data/marketplace";
 import { useEventContext } from "../components/EventContext";
 import DecoratorKycModal from "./components/DecoratorKycModal";
+import {
+  CommissionConfig,
+  CommissionControlPanel,
+  DisputeRecord,
+  DisputeSettlementPanel,
+  EscrowOverridePanel,
+  EscrowOverrideRecord,
+  PolicyExceptionRecord,
+  PolicyExceptionsPanel,
+  SlaMetrics,
+  SlaMonitoringPanel,
+} from "./components/AdminRbacSections";
 
 type AdminTab =
   | "create-decorator"
   | "monitor-bookings"
   | "verify-kyc"
   | "manage-users-categories"
+  | "sla-monitoring"
+  | "commission-control"
+  | "dispute-settlement"
+  | "escrow-override"
+  | "policy-exceptions"
   | "manage-refunds"
   | "account-settings";
 
@@ -206,10 +228,54 @@ export default function AdminDashboardPage() {
   const [creatingDec, setCreatingDec] = useState(false);
   const [createDecStep, setCreateDecStep] = useState<1 | 2 | 3 | 4>(1);
 
-  // Admin Account Settings
+  // Admin Account Settings & RBAC Governance State
   const [adminEmailInput, setAdminEmailInput] = useState("");
   const [adminPassInput, setAdminPassInput] = useState("");
   const [credsSaved, setCredsSaved] = useState("");
+  const [verifiedAdminRole, setVerifiedAdminRole] = useState<"operations_admin" | "super_admin">(
+    session?.adminRole || "super_admin"
+  );
+  const [slaMetrics, setSlaMetrics] = useState<SlaMetrics | null>(null);
+  const [commissionConfig, setCommissionConfig] = useState<CommissionConfig | null>(null);
+  const [disputes, setDisputes] = useState<DisputeRecord[]>([]);
+  const [escrowOverrides, setEscrowOverrides] = useState<EscrowOverrideRecord[]>([]);
+  const [policyExceptions, setPolicyExceptions] = useState<PolicyExceptionRecord[]>([]);
+  const [loadingGovernance, setLoadingGovernance] = useState(false);
+
+  const adminAuthHeaders: Record<string, string> = {
+    ...(session?.id ? { "x-admin-id": session.id } : {}),
+    ...(session?.email ? { "x-admin-email": session.email } : {}),
+  };
+
+  const loadGovernanceData = async () => {
+    if (!session?.id && !session?.email) return;
+    setLoadingGovernance(true);
+    try {
+      const res = await fetch("/api/admin-governance", {
+        cache: "no-store",
+        headers: adminAuthHeaders,
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.ok) {
+        if (data.admin?.adminRole) setVerifiedAdminRole(data.admin.adminRole);
+        if (data.slaMetrics) setSlaMetrics(data.slaMetrics);
+        if (data.commissionConfig) setCommissionConfig(data.commissionConfig);
+        if (Array.isArray(data.disputes)) setDisputes(data.disputes);
+        if (Array.isArray(data.escrowOverrides)) setEscrowOverrides(data.escrowOverrides);
+        if (Array.isArray(data.policyExceptions)) setPolicyExceptions(data.policyExceptions);
+      }
+    } catch {
+      // ignore
+    } finally {
+      setLoadingGovernance(false);
+    }
+  };
+
+  useEffect(() => {
+    if (session?.adminRole) {
+      setVerifiedAdminRole(session.adminRole);
+    }
+  }, [session?.adminRole]);
 
   useEffect(() => {
     const checkAuth = () => {
@@ -223,6 +289,7 @@ export default function AdminDashboardPage() {
       setAuthorized(isAuthed);
       if (isAuthed) {
         refreshStore();
+        loadGovernanceData();
       }
     };
 
@@ -470,33 +537,67 @@ export default function AdminDashboardPage() {
   const pendingRefundCount = refunds.filter((r) => r.status === "Pending").length;
   const totalRevenue = bookings.reduce((sum, b) => sum + b.amount, 0);
 
-  const SIDEBAR_ITEMS: {
+  const isSuperAdmin = verifiedAdminRole === "super_admin";
+
+  const ALL_SIDEBAR_ITEMS: {
     id: AdminTab;
     label: string;
     icon: React.ComponentType<{ className?: string }>;
     badge?: number;
+    superOnly?: boolean;
   }[] = [
-    { id: "create-decorator", label: "Create Decorator", icon: UserPlus },
     { id: "monitor-bookings", label: "Monitor Bookings", icon: BarChart3 },
+    { id: "create-decorator", label: "Create Decorator", icon: UserPlus },
     {
       id: "verify-kyc",
-      label: "Verify KYC Documents",
+      label: "Verify KYC & Portfolio",
       icon: ShieldCheck,
       badge: pendingKycCount,
     },
+    { id: "sla-monitoring", label: "SLA Monitoring", icon: Activity },
     {
       id: "manage-users-categories",
       label: "Manage Users & Categories",
       icon: Users,
     },
     {
+      id: "commission-control",
+      label: "Commission Control",
+      icon: Percent,
+      superOnly: true,
+    },
+    {
+      id: "dispute-settlement",
+      label: "Dispute Settlement",
+      icon: Gavel,
+      badge: disputes.filter((d) => d.status === "Open").length,
+      superOnly: true,
+    },
+    {
+      id: "escrow-override",
+      label: "Escrow Override",
+      icon: Unlock,
+      superOnly: true,
+    },
+    {
+      id: "policy-exceptions",
+      label: "Policy Exceptions",
+      icon: FileWarning,
+      superOnly: true,
+    },
+    {
       id: "manage-refunds",
       label: "Manage Refund Requests",
       icon: RotateCcw,
       badge: pendingRefundCount,
+      superOnly: true,
     },
     { id: "account-settings", label: "Account Settings", icon: Settings },
   ];
+
+  const SIDEBAR_ITEMS = ALL_SIDEBAR_ITEMS.filter(
+    (item) => !item.superOnly || isSuperAdmin
+  );
 
   return (
     <div className="min-h-screen bg-[#FFF9F5] lg:flex">
@@ -511,7 +612,7 @@ export default function AdminDashboardPage() {
                 DecorConnect
               </span>
               <p className="text-[10px] uppercase tracking-[0.2em] text-[#D99A28]">
-                Admin Console
+                {isSuperAdmin ? "Super Admin Console" : "Operations Admin"}
               </p>
             </div>
           </div>
@@ -2340,6 +2441,51 @@ export default function AdminDashboardPage() {
         )}
 
         {/* 6. ACCOUNT SETTINGS */}
+        {/* TAB: SLA MONITORING (Operations Admin + Super Admin) */}
+        {activeTab === "sla-monitoring" && (
+          <SlaMonitoringPanel
+            metrics={slaMetrics}
+            loading={loadingGovernance}
+            onRefresh={loadGovernanceData}
+          />
+        )}
+
+        {/* TAB: COMMISSION CONTROL (Super Admin ONLY) */}
+        {activeTab === "commission-control" && isSuperAdmin && (
+          <CommissionControlPanel
+            config={commissionConfig}
+            headers={adminAuthHeaders}
+            onUpdated={(next) => setCommissionConfig(next)}
+          />
+        )}
+
+        {/* TAB: DISPUTE SETTLEMENT (Super Admin ONLY) */}
+        {activeTab === "dispute-settlement" && isSuperAdmin && (
+          <DisputeSettlementPanel
+            disputes={disputes}
+            headers={adminAuthHeaders}
+            onReload={loadGovernanceData}
+          />
+        )}
+
+        {/* TAB: ESCROW OVERRIDE (Super Admin ONLY) */}
+        {activeTab === "escrow-override" && isSuperAdmin && (
+          <EscrowOverridePanel
+            overrides={escrowOverrides}
+            headers={adminAuthHeaders}
+            onReload={loadGovernanceData}
+          />
+        )}
+
+        {/* TAB: POLICY EXCEPTIONS (Super Admin ONLY) */}
+        {activeTab === "policy-exceptions" && isSuperAdmin && (
+          <PolicyExceptionsPanel
+            exceptions={policyExceptions}
+            headers={adminAuthHeaders}
+            onReload={loadGovernanceData}
+          />
+        )}
+
         {activeTab === "account-settings" && (
           <div className="max-w-xl rounded-2xl border border-border bg-surface p-6 shadow-xs space-y-4">
             <div className="flex items-center justify-between">

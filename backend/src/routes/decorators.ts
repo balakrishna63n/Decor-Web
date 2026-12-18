@@ -1,5 +1,6 @@
 import { Router, Request, Response } from "express";
 import { getDb } from "../lib/mongodb";
+import { requireAdminPermission } from "../lib/adminRbac";
 
 const router = Router();
 
@@ -137,6 +138,11 @@ router.put("/", async (req: Request, res: Response) => {
       return res.json({ ok: true, decorator: updated });
     }
 
+    if (req.headers["x-admin-id"] || req.headers["x-admin-email"]) {
+      const admin = await requireAdminPermission(req, res, "decorator_kyc");
+      if (!admin) return;
+    }
+
     const updateFields: Record<string, unknown> = {
       status,
       reviewedAt: new Date().toISOString(),
@@ -155,6 +161,11 @@ router.put("/", async (req: Request, res: Response) => {
 router.patch("/", async (req: Request, res: Response) => {
   const { id, action, docType, photoUrl } = req.body || {};
   try {
+    if (req.headers["x-admin-id"] || req.headers["x-admin-email"]) {
+      const perm = action === "delete_photo" ? "portfolio_verification" : "decorator_kyc";
+      const admin = await requireAdminPermission(req, res, perm);
+      if (!admin) return;
+    }
     const db = await getDb();
 
     if (action === "delete_doc") {

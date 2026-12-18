@@ -69,6 +69,8 @@ export interface CustomerProfile {
 
 export interface AuthSession {
   role: "customer" | "decorator" | "admin";
+  adminRole?: "operations_admin" | "super_admin";
+  permissions?: string[];
   id: string;
   name: string;
   email: string;
@@ -303,9 +305,7 @@ export function EventProvider({ children }: { children: React.ReactNode }) {
   const [bookingsList, setBookingsList] = useState<StoredBooking[]>([]);
 
   const [packages, setPackages] = useState<DecorPackage[]>(PACKAGES);
-  const [decoratorsList, setDecoratorsList] = useState<DecoratorProfile[]>(
-    INITIAL_DECORATOR_PROFILES
-  );
+  const [decoratorsList, setDecoratorsList] = useState<DecoratorProfile[]>([]);
   const [customersList, setCustomersList] = useState<CustomerProfile[]>(INITIAL_CUSTOMERS);
   const [session, setSession] = useState<AuthSession | null>(null);
   const sessionRef = useRef<AuthSession | null>(null);
@@ -337,7 +337,12 @@ export function EventProvider({ children }: { children: React.ReactNode }) {
       const res = await fetch("/api/store", { cache: "no-store" });
       const data = await res.json();
       if (!data?.ok) return;
-      if (data.decorators?.length) setDecoratorsList(data.decorators);
+      if (Array.isArray(data.decorators)) {
+        setDecoratorsList(data.decorators);
+        try {
+          localStorage.setItem(STORAGE_KEYS.decorators, JSON.stringify(data.decorators));
+        } catch {}
+      }
       if (data.customers?.length) setCustomersList(data.customers);
       if (data.packages?.length) setPackages(data.packages);
       if (data.booking) setBooking(data.booking);
@@ -363,8 +368,9 @@ export function EventProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try {
-      const savedDec = localStorage.getItem(STORAGE_KEYS.decorators);
-      if (savedDec) setDecoratorsList(JSON.parse(savedDec));
+      try {
+        localStorage.removeItem(STORAGE_KEYS.decorators);
+      } catch {}
       const savedCust = localStorage.getItem(STORAGE_KEYS.customers);
       if (savedCust) setCustomersList(JSON.parse(savedCust));
       const savedPkg = localStorage.getItem(STORAGE_KEYS.packages);
@@ -522,6 +528,19 @@ export function EventProvider({ children }: { children: React.ReactNode }) {
     ) {
       const s: AuthSession = {
         role: "admin",
+        adminRole: "super_admin",
+        permissions: [
+          "dashboard",
+          "decorator_kyc",
+          "category_management",
+          "portfolio_verification",
+          "sla_monitoring",
+          "commission_control",
+          "dispute_settlement",
+          "escrow_override",
+          "policy_exceptions",
+          "account_settings",
+        ],
         id: adminCreds.id,
         name: adminCreds.name,
         email: adminCreds.email,

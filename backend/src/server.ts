@@ -2,6 +2,7 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import authRouter from "./routes/auth";
+import adminGovernanceRouter from "./routes/adminGovernance";
 import bookingsRouter from "./routes/bookings";
 import categoriesRouter from "./routes/categories";
 import decoratorOpsRouter from "./routes/decoratorOps";
@@ -39,6 +40,7 @@ app.get("/health", (_req, res) => {
 });
 
 app.use("/api/auth", authRouter);
+app.use("/api/admin-governance", adminGovernanceRouter);
 app.use("/api/bookings", bookingsRouter);
 app.use("/api/categories", categoriesRouter);
 app.use("/api/decorator-ops", decoratorOpsRouter);

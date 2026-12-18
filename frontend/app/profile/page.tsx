@@ -1,98 +1,74 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
-  ArrowRight,
-  CalendarDays,
   CheckCircle2,
   CreditCard,
-  FileText,
+  Heart,
+  HelpCircle,
   Lock,
-  Mail,
+  LogOut,
   MapPin,
   MessageSquareQuote,
   PackageCheck,
-  Phone,
-  RefreshCw,
-  Send,
-  Sparkles,
+  Settings,
+  Star,
+  Trash2,
   User,
+  X,
 } from "lucide-react";
-import { formatINR } from "../data/marketplace";
-import { StoredBooking, useEventContext, WorkflowStage } from "../components/EventContext";
-
-const WORKFLOW_STAGES: WorkflowStage[] = [
-  "Booking Confirmed",
-  "Prepare Event",
-  "GPS Check-in",
-  "Upload Photos",
-  "Customer Sign-Off",
-  "Remaining 60% Payment Settlement",
-  "Teardown",
-];
-
-interface CustomerProfileInfo {
-  id?: string;
-  name?: string;
-  email?: string;
-  phone?: string;
-  city?: string;
-}
-
-interface DecoratorQuote {
-  id: string;
-  decoratorId: string;
-  decoratorName?: string;
-  decoratorCity?: string;
-  rfqId: string;
-  materialCost?: number;
-  labourCost?: number;
-  transportCost?: number;
-  taxes?: number;
-  total: number;
-  replyMessage?: string;
-  status?: string;
-  createdAt?: string;
-}
-
-interface CustomerRfq {
-  id: string;
-  eventCategory?: string;
-  eventType?: string;
-  eventDate: string;
-  eventTime?: string;
-  venueName?: string;
-  venueAddress?: string;
-  city: string;
-  pincode?: string;
-  dimensions?: string;
-  requirements?: string;
-  minBudget?: number;
-  maxBudget?: number;
-  budget?: number;
-  status?: string;
-  submittedAt?: string;
-  matchedCount?: number;
-  quotes?: DecoratorQuote[];
-}
-
-type ProfileSection = "bookings" | "crq" | "replies";
+import { StoredBooking, useEventContext } from "../components/EventContext";
+import ProfileOverviewCard from "./components/ProfileOverviewCard";
+import PersonalInfoSection from "./components/PersonalInfoSection";
+import AddressBookSection from "./components/AddressBookSection";
+import {
+  MyBookingsView,
+  MyQuotationsView,
+  MyReviewsView,
+  PaymentHistoryView,
+  SavedDecoratorsView,
+} from "./components/ActivitySections";
+import AccountSettingsSection from "./components/AccountSettingsSection";
+import HelpSupportSection from "./components/HelpSupportSection";
+import DeleteAccountModal from "./components/DeleteAccountModal";
+import {
+  CustomerAddress,
+  CustomerProfileData,
+  CustomerRfq,
+  DecoratorQuote,
+  NotificationPreferences,
+  ProfileSectionKey,
+} from "./types";
 
 export default function CustomerProfilePage() {
-  const { session, updateBookingWorkflow } = useEventContext();
-  const [profileInfo, setProfileInfo] = useState<CustomerProfileInfo | null>(null);
+  const router = useRouter();
+  const {
+    session,
+    loginUser,
+    logoutUser,
+    deleteAccount,
+    updateBookingWorkflow,
+    decoratorsList,
+  } = useEventContext();
+
+  const [profileInfo, setProfileInfo] = useState<CustomerProfileData | null>(null);
   const [apiBookings, setApiBookings] = useState<StoredBooking[]>([]);
   const [bookingsError, setBookingsError] = useState("");
   const [apiRfqs, setApiRfqs] = useState<CustomerRfq[]>([]);
   const [apiQuotes, setApiQuotes] = useState<DecoratorQuote[]>([]);
   const [rfqsError, setRfqsError] = useState("");
   const [loading, setLoading] = useState(true);
-  const [activeSection, setActiveSection] = useState<ProfileSection>("bookings");
-  const [filterTab, setFilterTab] = useState<"all" | "active" | "completed">("all");
+
+  const [activeSection, setActiveSection] = useState<ProfileSectionKey>("personal");
   const [acceptingQuoteId, setAcceptingQuoteId] = useState<string | null>(null);
   const [refreshingRfqs, setRefreshingRfqs] = useState(false);
-  const [actionMessage, setActionMessage] = useState("");
+  const [actionMessage, setActionMessage] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
 
   useEffect(() => {
     if (!session) {
@@ -103,16 +79,18 @@ export default function CustomerProfilePage() {
     let active = true;
     setLoading(true);
 
-    const profilePromise = session.email
-      ? fetch(`/api/auth?email=${encodeURIComponent(session.email)}`, { cache: "no-store" })
-          .then((res) => res.json())
-          .then((data) => {
-            if (active && data.ok && data.user) {
-              setProfileInfo(data.user);
-            }
-          })
-          .catch(() => {})
-      : Promise.resolve();
+    const authQuery = session.id
+      ? `id=${encodeURIComponent(session.id)}`
+      : `email=${encodeURIComponent(session.email)}`;
+
+    const profilePromise = fetch(`/api/auth?${authQuery}`, { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (active && data?.ok && data.user) {
+          setProfileInfo(data.user);
+        }
+      })
+      .catch(() => {});
 
     const params = new URLSearchParams();
     if (session.email) params.set("customerEmail", session.email);
@@ -128,13 +106,17 @@ export default function CustomerProfilePage() {
                 setBookingsError("");
               } else if (active) {
                 setApiBookings([]);
-                setBookingsError("Unable to load bookings from database. Ensure backend server (port 5000) is running.");
+                setBookingsError(
+                  "Unable to load bookings from database. Ensure backend server (port 5000) is running."
+                );
               }
             })
             .catch(() => {
               if (active) {
                 setApiBookings([]);
-                setBookingsError("Unable to load bookings from database. Ensure backend server (port 5000) is running.");
+                setBookingsError(
+                  "Unable to load bookings from database. Ensure backend server (port 5000) is running."
+                );
               }
             })
         : Promise.resolve();
@@ -171,20 +153,33 @@ export default function CustomerProfilePage() {
     return () => {
       active = false;
     };
-  }, [session]);
+  }, [session?.id, session?.email, session?.role]);
+
+  const mergedProfile: CustomerProfileData = useMemo(
+    () => ({
+      id: profileInfo?.id || session?.id || "",
+      name: profileInfo?.name || session?.name || "Customer",
+      email: profileInfo?.email || session?.email || "",
+      phone: profileInfo?.phone || "",
+      city: profileInfo?.city || "",
+      gender: profileInfo?.gender || "",
+      dateOfBirth: profileInfo?.dateOfBirth || "",
+      profileImage: profileInfo?.profileImage || "",
+      verified: profileInfo?.verified ?? true,
+      registeredAt: profileInfo?.registeredAt || "",
+      addresses: Array.isArray(profileInfo?.addresses) ? profileInfo.addresses : [],
+      notificationPreferences: profileInfo?.notificationPreferences,
+      savedDecoratorIds: Array.isArray(profileInfo?.savedDecoratorIds)
+        ? profileInfo.savedDecoratorIds
+        : [],
+    }),
+    [profileInfo, session]
+  );
 
   const bookings = useMemo(() => {
     if (!session || session.role !== "customer") return [];
     return apiBookings;
   }, [session, apiBookings]);
-
-  const filteredBookings = useMemo(() => {
-    if (filterTab === "all") return bookings;
-    return bookings.filter((b) => {
-      const isCompleted = b.workflowStage === "Teardown" || Boolean(b.settled60);
-      return filterTab === "completed" ? isCompleted : !isCompleted;
-    });
-  }, [bookings, filterTab]);
 
   const allReplies = useMemo(() => {
     const rfqMap = new Map(apiRfqs.map((r) => [r.id, r]));
@@ -211,7 +206,7 @@ export default function CustomerProfilePage() {
     return items;
   }, [apiRfqs, apiQuotes]);
 
-  const refreshCustomerRfqs = async () => {
+  const refreshCustomerRfqs = useCallback(async () => {
     if (!session || session.role !== "customer") return;
     setRefreshingRfqs(true);
     try {
@@ -235,7 +230,7 @@ export default function CustomerProfilePage() {
     } finally {
       setRefreshingRfqs(false);
     }
-  };
+  }, [session]);
 
   useEffect(() => {
     if (!session || session.role !== "customer") return;
@@ -244,12 +239,96 @@ export default function CustomerProfilePage() {
     };
     window.addEventListener("focus", onFocus);
     return () => window.removeEventListener("focus", onFocus);
-  }, [session]);
+  }, [session, refreshCustomerRfqs]);
+
+  /* ------------------------------------------------------------------------ */
+  /* BACKEND PROFILE UPDATE HELPERS                                           */
+  /* ------------------------------------------------------------------------ */
+  const updateCustomerProfile = async (
+    payload: Record<string, unknown>
+  ): Promise<{ ok: boolean; error?: string }> => {
+    if (!session) return { ok: false, error: "Not authenticated." };
+    try {
+      const res = await fetch("/api/auth", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: session.id,
+          role: session.role,
+          ...payload,
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
+        return {
+          ok: false,
+          error: data?.error || "Failed to update profile in database.",
+        };
+      }
+      if (data.user) {
+        setProfileInfo(data.user);
+      } else {
+        setProfileInfo((prev) => ({ ...(prev || mergedProfile), ...payload }));
+      }
+      if (
+        (typeof payload.name === "string" && payload.name.trim()) ||
+        (typeof payload.email === "string" && payload.email.trim())
+      ) {
+        loginUser({
+          ...session,
+          name:
+            typeof payload.name === "string" && payload.name.trim()
+              ? payload.name.trim()
+              : session.name,
+          email:
+            typeof payload.email === "string" && payload.email.trim()
+              ? payload.email.trim()
+              : session.email,
+        });
+      }
+      return { ok: true };
+    } catch {
+      return { ok: false, error: "Network error while saving changes." };
+    }
+  };
+
+  const handlePhotoUploaded = async (photoUrl: string) => {
+    const res = await updateCustomerProfile({ profileImage: photoUrl });
+    if (res.ok) {
+      setActionMessage({ type: "success", text: "Profile photo updated." });
+    } else {
+      setActionMessage({
+        type: "error",
+        text: res.error || "Could not save profile photo.",
+      });
+    }
+  };
+
+  const handleSaveAddresses = async (nextAddresses: CustomerAddress[]) => {
+    const defaultAddr = nextAddresses.find((a) => a.isDefault) || nextAddresses[0];
+    return updateCustomerProfile({
+      addresses: nextAddresses,
+      ...(defaultAddr?.city ? { city: defaultAddr.city } : {}),
+    });
+  };
+
+  const handleRemoveSavedDecorator = async (decoratorId: string) => {
+    const nextIds = (mergedProfile.savedDecoratorIds || []).filter((id) => id !== decoratorId);
+    const res = await updateCustomerProfile({ savedDecoratorIds: nextIds });
+    if (res.ok) {
+      setActionMessage({ type: "success", text: "Decorator removed from saved list." });
+    } else {
+      setActionMessage({
+        type: "error",
+        text: res.error || "Could not update saved decorators.",
+      });
+    }
+  };
 
   const handleAcceptQuote = async (rfqItem: CustomerRfq, quote: DecoratorQuote) => {
     if (!session) return;
     setAcceptingQuoteId(quote.id);
-    setActionMessage("");
+    setActionMessage(null);
     try {
       await fetch("/api/decorator-ops", {
         method: "POST",
@@ -273,9 +352,9 @@ export default function CustomerProfilePage() {
         decoratorId: quote.decoratorId,
         decoratorName: quote.decoratorName || quote.decoratorId,
         customerId: session.id,
-        customerName: profileInfo?.name || session.name,
-        customerEmail: profileInfo?.email || session.email,
-        customerPhone: profileInfo?.phone || "",
+        customerName: mergedProfile.name,
+        customerEmail: mergedProfile.email,
+        customerPhone: mergedProfile.phone || "",
         totalAmount: total,
         advanceAmount: adv40,
         remainingAmount: rem60,
@@ -311,12 +390,30 @@ export default function CustomerProfilePage() {
             : r
         )
       );
-      setActionMessage(`Accepted quotation from ${quote.decoratorName || quote.decoratorId}.`);
+      setActionMessage({
+        type: "success",
+        text: `Accepted quotation from ${quote.decoratorName || quote.decoratorId}.`,
+      });
     } catch {
-      setActionMessage("Could not accept quotation. Please try again.");
+      setActionMessage({
+        type: "error",
+        text: "Could not accept quotation. Please try again.",
+      });
     } finally {
       setAcceptingQuoteId(null);
     }
+  };
+
+  const handleLogout = () => {
+    logoutUser();
+    router.push("/");
+  };
+
+  const handleConfirmDeleteAccount = async () => {
+    if (!session) return;
+    await deleteAccount(session.id, session.role);
+    setDeleteModalOpen(false);
+    router.push("/");
   };
 
   if (!session) {
@@ -329,6 +426,9 @@ export default function CustomerProfilePage() {
           <h1 className="font-serif text-2xl font-semibold text-[#24384A]">
             Sign in to view My Profile
           </h1>
+          <p className="text-xs text-muted-foreground">
+            Access your personal details, saved addresses, bookings, and quotations.
+          </p>
           <Link
             href="/login"
             className="inline-block w-full rounded-full bg-[#D99A28] py-2.5 text-sm font-semibold text-white hover:brightness-105"
@@ -340,83 +440,101 @@ export default function CustomerProfilePage() {
     );
   }
 
-  const navItems: {
-    key: ProfileSection;
-    label: string;
-    count: number;
-    icon: typeof PackageCheck;
+  const navGroups: {
+    heading: string;
+    items: {
+      key: ProfileSectionKey;
+      label: string;
+      icon: typeof User;
+      badge?: number;
+    }[];
   }[] = [
-    { key: "bookings", label: "My Bookings", count: bookings.length, icon: PackageCheck },
-    { key: "crq", label: "Sent Requests (CRQ)", count: apiRfqs.length, icon: FileText },
     {
-      key: "replies",
-      label: "Decorator Quotations",
-      count: allReplies.length,
-      icon: MessageSquareQuote,
+      heading: "Profile",
+      items: [
+        { key: "personal", label: "Personal Information", icon: User },
+        {
+          key: "addresses",
+          label: "Address Details",
+          icon: MapPin,
+          badge: mergedProfile.addresses?.length || 0,
+        },
+      ],
+    },
+    {
+      heading: "My Activity",
+      items: [
+        { key: "bookings", label: "My Bookings", icon: PackageCheck, badge: bookings.length },
+        {
+          key: "quotations",
+          label: "My Quotations",
+          icon: MessageSquareQuote,
+          badge: allReplies.length + apiRfqs.length,
+        },
+        {
+          key: "saved",
+          label: "Saved Decorators",
+          icon: Heart,
+          badge: mergedProfile.savedDecoratorIds?.length || 0,
+        },
+        { key: "reviews", label: "My Reviews & Ratings", icon: Star },
+        { key: "payments", label: "Payment History", icon: CreditCard },
+      ],
+    },
+    {
+      heading: "Account & Support",
+      items: [
+        { key: "settings", label: "Account Settings", icon: Settings },
+        { key: "help", label: "Help & Support", icon: HelpCircle },
+      ],
     },
   ];
 
+  const allNavItems = navGroups.flatMap((g) => g.items);
+
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-20 pt-8 sm:px-6 lg:px-8 space-y-6">
-      {/* Compact Profile Header */}
-      <div className="rounded-2xl border border-border bg-surface p-5 sm:p-6 shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#24384A] text-[#E8BC60] shrink-0">
-              <User className="h-6 w-6" />
-            </div>
-            <div>
-              <h1 className="font-serif text-2xl font-semibold text-[#24384A]">
-                {profileInfo?.name || session.name}
-              </h1>
-              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                <span className="inline-flex items-center gap-1.5">
-                  <Mail className="h-3.5 w-3.5 text-[#D99A28]" />
-                  {profileInfo?.email || session.email}
-                </span>
-                {profileInfo?.phone && (
-                  <span className="inline-flex items-center gap-1.5">
-                    <Phone className="h-3.5 w-3.5 text-[#D99A28]" />
-                    {profileInfo.phone}
-                  </span>
-                )}
-                {profileInfo?.city && (
-                  <span className="inline-flex items-center gap-1.5">
-                    <MapPin className="h-3.5 w-3.5 text-[#D99A28]" />
-                    {profileInfo.city}
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
+    <div className="mx-auto max-w-7xl px-4 pb-20 pt-8 sm:px-6 lg:px-8 space-y-6">
+      {/* 1. Profile Overview Card */}
+      <ProfileOverviewCard
+        profile={mergedProfile}
+        onEditProfile={() => setActiveSection("personal")}
+        onPhotoUploaded={handlePhotoUploaded}
+      />
 
-          <Link
-            href="/#decorators"
-            className="inline-flex items-center gap-2 rounded-full bg-[#24384A] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#1B2B3A]"
-          >
-            <Sparkles className="h-3.5 w-3.5 text-[#D99A28]" />
-            Book New Event
-          </Link>
-        </div>
-      </div>
-
+      {/* Global Alerts */}
       {(bookingsError || rfqsError) && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800">
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800">
           {bookingsError || rfqsError}
         </div>
       )}
 
       {actionMessage && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-800">
-          {actionMessage}
+        <div
+          className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs font-medium ${
+            actionMessage.type === "success"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+              : "border-rose-200 bg-rose-50 text-rose-800"
+          }`}
+        >
+          <span className="inline-flex items-center gap-2">
+            {actionMessage.type === "success" && <CheckCircle2 className="h-4 w-4 shrink-0" />}
+            {actionMessage.text}
+          </span>
+          <button
+            type="button"
+            onClick={() => setActionMessage(null)}
+            className="opacity-70 hover:opacity-100 cursor-pointer"
+            aria-label="Dismiss alert"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
         </div>
       )}
 
-      {/* Left Sidebar Headings + Right Side Answers */}
-      <div className="grid gap-6 lg:grid-cols-[260px_1fr] items-start">
-        {/* Left Navigation */}
-        <aside className="rounded-2xl border border-border bg-surface p-2.5 shadow-xs space-y-1">
-          {navItems.map((item) => {
+      {/* Mobile / Tablet Horizontal Navigation */}
+      <div className="lg:hidden overflow-x-auto pb-1">
+        <div className="flex items-center gap-2 min-w-max">
+          {allNavItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeSection === item.key;
             return (
@@ -424,433 +542,198 @@ export default function CustomerProfilePage() {
                 key={item.key}
                 type="button"
                 onClick={() => setActiveSection(item.key)}
-                className={`flex w-full items-center justify-between rounded-xl px-3.5 py-3 text-left text-xs font-semibold transition-all cursor-pointer ${
+                className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${
                   isActive
                     ? "bg-[#24384A] text-white shadow-xs"
-                    : "text-[#24384A] hover:bg-[#FFF9F5]"
+                    : "border border-border bg-surface text-[#24384A] hover:bg-[#FCE8E5]/50"
                 }`}
               >
-                <span className="flex items-center gap-2.5">
-                  <Icon
-                    className={`h-4 w-4 ${isActive ? "text-[#E8BC60]" : "text-[#D99A28]"}`}
-                  />
-                  {item.label}
-                </span>
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                    isActive
-                      ? "bg-white/15 text-white"
-                      : "bg-[#FDF5E8] text-[#B87E1A]"
-                  }`}
-                >
-                  {item.count}
-                </span>
+                <Icon className={`h-3.5 w-3.5 ${isActive ? "text-[#E8BC60]" : "text-[#D99A28]"}`} />
+                <span>{item.label}</span>
+                {typeof item.badge === "number" && item.badge > 0 && (
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                      isActive ? "bg-white/15 text-white" : "bg-[#FDF5E8] text-[#B87E1A]"
+                    }`}
+                  >
+                    {item.badge}
+                  </span>
+                )}
               </button>
             );
           })}
+        </div>
+      </div>
+
+      {/* Main Layout: Desktop Sidebar + Right Content */}
+      <div className="grid gap-6 lg:grid-cols-[270px_1fr] items-start">
+        {/* Desktop Sidebar */}
+        <aside className="hidden lg:block sticky top-24 rounded-3xl border border-border bg-surface p-3.5 shadow-xs space-y-5">
+          {navGroups.map((group) => (
+            <div key={group.heading} className="space-y-1.5">
+              <p className="px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
+                {group.heading}
+              </p>
+              <div className="space-y-1">
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = activeSection === item.key;
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => setActiveSection(item.key)}
+                      className={`flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-xs font-semibold transition-all cursor-pointer ${
+                        isActive
+                          ? "bg-[#24384A] text-white shadow-xs"
+                          : "text-[#24384A] hover:bg-[#FFF9F5]"
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <Icon
+                          className={`h-4 w-4 ${isActive ? "text-[#E8BC60]" : "text-[#D99A28]"}`}
+                        />
+                        {item.label}
+                      </span>
+                      {typeof item.badge === "number" && (
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            isActive
+                              ? "bg-white/15 text-white"
+                              : "bg-[#FDF5E8] text-[#B87E1A]"
+                          }`}
+                        >
+                          {item.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+
+          {/* Account Actions */}
+          <div className="border-t border-border pt-4 space-y-1.5">
+            <p className="px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
+              Account Actions
+            </p>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-xs font-semibold text-[#24384A] transition-colors hover:bg-[#FFF9F5] cursor-pointer"
+            >
+              <LogOut className="h-4 w-4 text-[#D99A28]" />
+              Logout
+            </button>
+            <button
+              type="button"
+              onClick={() => setDeleteModalOpen(true)}
+              className="flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-50 cursor-pointer"
+            >
+              <Trash2 className="h-4 w-4" />
+              Delete Account
+            </button>
+          </div>
         </aside>
 
         {/* Right Content Area */}
-        <section className="min-w-0 space-y-4">
-          {/* 1. MY BOOKINGS */}
+        <section className="min-w-0 space-y-6">
+          {activeSection === "personal" && (
+            <PersonalInfoSection
+              profile={mergedProfile}
+              onSave={(updates) => updateCustomerProfile(updates)}
+            />
+          )}
+
+          {activeSection === "addresses" && (
+            <AddressBookSection
+              addresses={mergedProfile.addresses || []}
+              onSaveAddresses={handleSaveAddresses}
+            />
+          )}
+
           {activeSection === "bookings" && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="font-serif text-xl font-semibold text-[#24384A]">
-                  My Bookings
-                </h2>
-                {bookings.length > 0 && (
-                  <div className="flex items-center gap-1.5">
-                    {(
-                      [
-                        { key: "all", label: "All" },
-                        { key: "active", label: "Active" },
-                        { key: "completed", label: "Completed" },
-                      ] as const
-                    ).map((tab) => (
-                      <button
-                        key={tab.key}
-                        type="button"
-                        onClick={() => setFilterTab(tab.key)}
-                        className={`rounded-full px-3.5 py-1 text-xs font-semibold cursor-pointer ${
-                          filterTab === tab.key
-                            ? "bg-[#24384A] text-white"
-                            : "border border-border bg-surface text-muted-foreground hover:text-[#24384A]"
-                        }`}
-                      >
-                        {tab.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {loading ? (
-                <div className="rounded-2xl border border-border bg-surface p-8 text-center text-xs text-muted-foreground">
-                  Loading bookings...
-                </div>
-              ) : filteredBookings.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-border bg-surface p-10 text-center space-y-3">
-                  <PackageCheck className="mx-auto h-8 w-8 text-[#D99A28]/70" />
-                  <p className="font-serif text-lg font-semibold text-[#24384A]">
-                    No bookings found
-                  </p>
-                  <Link
-                    href="/#collections"
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#D99A28] px-5 py-2 text-xs font-semibold text-white"
-                  >
-                    Explore Packages
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                </div>
-              ) : (
-                <div className="grid gap-4 md:grid-cols-2">
-                  {filteredBookings.map((b) => {
-                    const total = Number(b.totalAmount) || 0;
-                    const adv40 = b.advanceAmount ?? Math.round(total * 0.4);
-                    const rem60 = b.remainingAmount ?? total - adv40;
-                    const currentStage = b.workflowStage || "Booking Confirmed";
-                    const stageIdx = Math.max(0, WORKFLOW_STAGES.indexOf(currentStage));
-                    const progressPct = Math.round(
-                      ((stageIdx + 1) / WORKFLOW_STAGES.length) * 100
-                    );
-
-                    return (
-                      <div
-                        key={b.id}
-                        className="flex flex-col justify-between rounded-2xl border border-border bg-surface p-5 shadow-xs space-y-4"
-                      >
-                        <div className="space-y-3">
-                          <div className="flex items-start justify-between gap-2">
-                            <div>
-                              <span className="inline-block rounded bg-[#FFF9F5] border border-border px-2 py-0.5 text-[10px] font-mono font-semibold text-muted-foreground">
-                                {b.id}
-                              </span>
-                              <h3 className="mt-1 font-serif text-lg font-semibold text-[#24384A]">
-                                {b.eventTitle}
-                              </h3>
-                              <p className="text-xs font-medium text-[#D99A28]">
-                                {b.decoratorName}
-                              </p>
-                            </div>
-                            <span className="shrink-0 rounded-full bg-[#FDF5E8] border border-[#E8BC60]/50 px-2.5 py-0.5 text-[10px] font-semibold text-[#24384A]">
-                              {currentStage}
-                            </span>
-                          </div>
-
-                          <div className="space-y-1 text-xs text-muted-foreground border-t border-border pt-2.5">
-                            <p className="flex items-center gap-1.5">
-                              <CalendarDays className="h-3.5 w-3.5 text-[#D99A28] shrink-0" />
-                              <span>{b.eventDate || b.date}</span>
-                            </p>
-                            <p className="flex items-center gap-1.5">
-                              <MapPin className="h-3.5 w-3.5 text-[#D99A28] shrink-0" />
-                              <span className="truncate">{b.venue}</span>
-                            </p>
-                          </div>
-
-                          {total > 0 && (
-                            <div className="rounded-xl border border-border bg-[#FFF9F5] p-3 text-xs space-y-1">
-                              <div className="flex justify-between">
-                                <span className="text-muted-foreground flex items-center gap-1">
-                                  <CreditCard className="h-3 w-3 text-[#D99A28]" />
-                                  40% Advance
-                                </span>
-                                <span className="font-semibold text-emerald-700">
-                                  {formatINR(adv40)}
-                                </span>
-                              </div>
-                              <div className="flex justify-between">
-                                <span className="text-muted-foreground">
-                                  60% Balance {b.settled60 ? "(Settled)" : ""}
-                                </span>
-                                <span className="font-semibold text-[#24384A]">
-                                  {formatINR(rem60)}
-                                </span>
-                              </div>
-                              <div className="flex justify-between border-t border-border pt-1 font-bold text-[#24384A]">
-                                <span>Total</span>
-                                <span className="text-[#D99A28]">{formatINR(total)}</span>
-                              </div>
-                            </div>
-                          )}
-
-                          <div className="space-y-1">
-                            <div className="flex justify-between text-[11px]">
-                              <span className="text-[#24384A] font-medium">
-                                Step {stageIdx + 1}/{WORKFLOW_STAGES.length}
-                              </span>
-                              <span className="font-semibold text-[#D99A28]">
-                                {progressPct}%
-                              </span>
-                            </div>
-                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#FFF9F5] border border-border">
-                              <div
-                                className="h-full rounded-full bg-[#D99A28]"
-                                style={{ width: `${progressPct}%` }}
-                              />
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                          <Link
-                            href="/tracking"
-                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-border bg-white py-2 px-3 text-xs font-semibold text-[#24384A] hover:border-[#24384A]"
-                          >
-                            Track Setup
-                            <ArrowRight className="h-3.5 w-3.5" />
-                          </Link>
-                          {currentStage === "Upload Photos" && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                updateBookingWorkflow(b.id, {
-                                  workflowStage: "Customer Sign-Off",
-                                })
-                              }
-                              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#24384A] py-2 px-3 text-xs font-semibold text-white cursor-pointer"
-                            >
-                              <CheckCircle2 className="h-3.5 w-3.5 text-[#D99A28]" />
-                              Sign-Off
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+            <MyBookingsView
+              bookings={bookings}
+              loading={loading}
+              onSignOff={(bookingId) =>
+                updateBookingWorkflow(bookingId, { workflowStage: "Customer Sign-Off" })
+              }
+            />
           )}
 
-          {/* 2. SENT REQUESTS (CRQ) */}
-          {activeSection === "crq" && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="font-serif text-xl font-semibold text-[#24384A]">
-                  Sent Requests (CRQ)
-                </h2>
-                <Link
-                  href="/rfq"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#24384A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1B2B3A]"
-                >
-                  <Send className="h-3.5 w-3.5 text-[#E8BC60]" />
-                  New Request
-                </Link>
-              </div>
-
-              {loading ? (
-                <div className="rounded-2xl border border-border bg-surface p-8 text-center text-xs text-muted-foreground">
-                  Loading requests...
-                </div>
-              ) : apiRfqs.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-border bg-surface p-10 text-center space-y-3">
-                  <FileText className="mx-auto h-8 w-8 text-[#D99A28]/70" />
-                  <p className="font-serif text-lg font-semibold text-[#24384A]">
-                    No requests sent yet
-                  </p>
-                  <Link
-                    href="/rfq"
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#D99A28] px-5 py-2 text-xs font-semibold text-white"
-                  >
-                    Send Custom Request
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {apiRfqs.map((r) => {
-                    const budgetLabel =
-                      r.minBudget || r.maxBudget
-                        ? `${formatINR(r.minBudget || 0)} – ${formatINR(r.maxBudget || r.minBudget || 0)}`
-                        : r.budget
-                        ? formatINR(r.budget)
-                        : "Flexible";
-
-                    return (
-                      <div
-                        key={r.id}
-                        className="rounded-2xl border border-border bg-surface p-5 shadow-xs space-y-3"
-                      >
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="rounded bg-[#FFF9F5] border border-border px-2 py-0.5 text-[10px] font-mono font-semibold text-muted-foreground">
-                                {r.id}
-                              </span>
-                              <span className="rounded-full bg-[#FDF5E8] border border-[#E8BC60]/50 px-2.5 py-0.5 text-[10px] font-semibold text-[#24384A]">
-                                {r.status || "Submitted"}
-                              </span>
-                            </div>
-                            <h3 className="mt-1.5 font-serif text-lg font-semibold text-[#24384A]">
-                              {r.eventCategory || r.eventType || "Custom Event"}
-                            </h3>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => setActiveSection("replies")}
-                            className="rounded-full border border-border bg-[#FFF9F5] px-3 py-1 text-[11px] font-semibold text-[#24384A] hover:border-[#D99A28] cursor-pointer"
-                          >
-                            {r.quotes?.length || 0} Quotes
-                          </button>
-                        </div>
-
-                        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                          <span className="inline-flex items-center gap-1">
-                            <CalendarDays className="h-3.5 w-3.5 text-[#D99A28]" />
-                            {r.eventDate} {r.eventTime ? `• ${r.eventTime}` : ""}
-                          </span>
-                          <span className="inline-flex items-center gap-1">
-                            <MapPin className="h-3.5 w-3.5 text-[#D99A28]" />
-                            {[r.venueName, r.city, r.pincode].filter(Boolean).join(", ")}
-                          </span>
-                          {r.dimensions && <span>{r.dimensions}</span>}
-                          <span>Budget: {budgetLabel}</span>
-                        </div>
-
-                        {r.requirements && (
-                          <p className="rounded-xl bg-[#FFF9F5] border border-border/70 px-3.5 py-2.5 text-xs text-[#24384A]">
-                            {r.requirements}
-                          </p>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+          {activeSection === "quotations" && (
+            <MyQuotationsView
+              rfqs={apiRfqs}
+              replies={allReplies}
+              loading={loading}
+              refreshing={refreshingRfqs}
+              acceptingQuoteId={acceptingQuoteId}
+              onRefresh={refreshCustomerRfqs}
+              onAcceptQuote={handleAcceptQuote}
+            />
           )}
 
-          {/* 3. DECORATOR REPLIES & QUOTATIONS */}
-          {activeSection === "replies" && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="font-serif text-xl font-semibold text-[#24384A]">
-                  Decorator Quotations
-                </h2>
-                <button
-                  type="button"
-                  onClick={refreshCustomerRfqs}
-                  disabled={refreshingRfqs}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-4 py-1.5 text-xs font-semibold text-[#24384A] hover:border-[#D99A28] disabled:opacity-60 cursor-pointer"
-                >
-                  <RefreshCw
-                    className={`h-3.5 w-3.5 text-[#D99A28] ${refreshingRfqs ? "animate-spin" : ""}`}
-                  />
-                  {refreshingRfqs ? "Refreshing..." : "Refresh"}
-                </button>
-              </div>
-
-              {loading ? (
-                <div className="rounded-2xl border border-border bg-surface p-8 text-center text-xs text-muted-foreground">
-                  Loading decorator replies...
-                </div>
-              ) : allReplies.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-border bg-surface p-10 text-center space-y-2">
-                  <MessageSquareQuote className="mx-auto h-8 w-8 text-[#D99A28]/70" />
-                  <p className="font-serif text-lg font-semibold text-[#24384A]">
-                    No decorator replies yet
-                  </p>
-                </div>
-              ) : (
-                <div className="grid gap-4 md:grid-cols-2">
-                  {allReplies.map(({ rfq, quote }) => {
-                    const isAccepted = quote.status === "Accepted";
-                    return (
-                      <div
-                        key={quote.id}
-                        className={`flex flex-col justify-between rounded-2xl border p-5 shadow-xs space-y-4 ${
-                          isAccepted
-                            ? "border-emerald-300 bg-emerald-50/30"
-                            : "border-border bg-surface"
-                        }`}
-                      >
-                        <div className="space-y-3">
-                          <div className="flex items-start justify-between gap-2">
-                            <div>
-                              <span className="rounded bg-[#FFF9F5] border border-border px-2 py-0.5 text-[10px] font-mono font-semibold text-muted-foreground">
-                                {rfq.id} • {rfq.eventCategory || rfq.eventType}
-                              </span>
-                              <h3 className="mt-1.5 text-base font-semibold text-[#24384A]">
-                                {quote.decoratorName || quote.decoratorId}
-                              </h3>
-                              {quote.decoratorCity && (
-                                <p className="text-[11px] text-muted-foreground">
-                                  {quote.decoratorCity}
-                                </p>
-                              )}
-                            </div>
-                            <span
-                              className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
-                                isAccepted
-                                  ? "bg-emerald-100 text-emerald-800"
-                                  : "bg-[#FDF5E8] text-[#B87E1A]"
-                              }`}
-                            >
-                              {quote.status || "Submitted"}
-                            </span>
-                          </div>
-
-                          {quote.replyMessage && (
-                            <div className="rounded-xl bg-[#FFF9F5] border border-border/70 p-3 text-xs text-[#24384A] leading-relaxed">
-                              {quote.replyMessage}
-                            </div>
-                          )}
-
-                          <div className="rounded-xl border border-border/80 bg-[#FFF9F5]/60 p-3 text-xs space-y-1">
-                            {typeof quote.materialCost === "number" && (
-                              <div className="flex justify-between text-muted-foreground">
-                                <span>Material</span>
-                                <span>{formatINR(quote.materialCost)}</span>
-                              </div>
-                            )}
-                            {typeof quote.labourCost === "number" && (
-                              <div className="flex justify-between text-muted-foreground">
-                                <span>Labour</span>
-                                <span>{formatINR(quote.labourCost)}</span>
-                              </div>
-                            )}
-                            {typeof quote.transportCost === "number" && (
-                              <div className="flex justify-between text-muted-foreground">
-                                <span>Transport</span>
-                                <span>{formatINR(quote.transportCost)}</span>
-                              </div>
-                            )}
-                            {typeof quote.taxes === "number" && (
-                              <div className="flex justify-between text-muted-foreground">
-                                <span>Taxes</span>
-                                <span>{formatINR(quote.taxes)}</span>
-                              </div>
-                            )}
-                            <div className="flex justify-between border-t border-border pt-1.5 font-bold text-[#24384A]">
-                              <span>Total Quotation</span>
-                              <span className="text-[#D99A28]">{formatINR(quote.total)}</span>
-                            </div>
-                          </div>
-                        </div>
-
-                        {!isAccepted && rfq.status !== "Accepted" && (
-                          <button
-                            type="button"
-                            disabled={acceptingQuoteId === quote.id}
-                            onClick={() => handleAcceptQuote(rfq, quote)}
-                            className="w-full rounded-full bg-[#24384A] py-2 text-xs font-semibold text-white hover:bg-[#1B2B3A] disabled:opacity-60 cursor-pointer"
-                          >
-                            {acceptingQuoteId === quote.id
-                              ? "Accepting..."
-                              : "Accept Quotation & Book"}
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+          {activeSection === "saved" && (
+            <SavedDecoratorsView
+              savedIds={mergedProfile.savedDecoratorIds || []}
+              decorators={decoratorsList}
+              onRemoveSaved={handleRemoveSavedDecorator}
+            />
           )}
+
+          {activeSection === "reviews" && <MyReviewsView bookings={bookings} />}
+
+          {activeSection === "payments" && (
+            <PaymentHistoryView bookings={bookings} loading={loading} />
+          )}
+
+          {activeSection === "settings" && (
+            <AccountSettingsSection
+              profile={mergedProfile}
+              onUpdateEmail={(newEmail) => updateCustomerProfile({ email: newEmail })}
+              onUpdatePassword={(currentPassword, newPassword) =>
+                updateCustomerProfile({ currentPassword, password: newPassword })
+              }
+              onUpdateMobile={(newPhone) => updateCustomerProfile({ phone: newPhone })}
+              onUpdateNotifications={(prefs: NotificationPreferences) =>
+                updateCustomerProfile({ notificationPreferences: prefs })
+              }
+            />
+          )}
+
+          {activeSection === "help" && <HelpSupportSection />}
+
+          {/* Mobile / Tablet Account Actions Card */}
+          <div className="lg:hidden rounded-3xl border border-border bg-surface p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-border bg-[#FFF9F5] px-4 py-2.5 text-xs font-semibold text-[#24384A] cursor-pointer"
+            >
+              <LogOut className="h-4 w-4 text-[#D99A28]" />
+              Logout
+            </button>
+            <button
+              type="button"
+              onClick={() => setDeleteModalOpen(true)}
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-600 cursor-pointer"
+            >
+              <Trash2 className="h-4 w-4" />
+              Delete Account
+            </button>
+          </div>
         </section>
       </div>
+
+      {/* Delete Account Confirmation Modal */}
+      <DeleteAccountModal
+        open={deleteModalOpen}
+        customerEmail={mergedProfile.email}
+        onClose={() => setDeleteModalOpen(false)}
+        onConfirmDelete={handleConfirmDeleteAccount}
+      />
     </div>
   );
 }

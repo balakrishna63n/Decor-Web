@@ -1,22 +1,42 @@
 import { Router, Request, Response } from "express";
 import { getDb } from "../lib/mongodb";
 import { persistDataUrlToUpload } from "../lib/uploads";
+import { AdminRole, ROLE_PERMISSIONS } from "../lib/adminRbac";
 
 const router = Router();
 
-const DEFAULT_ADMIN = {
+const DEFAULT_SUPER_ADMIN = {
   id: "admin-1",
   role: "admin",
-  name: "Admin",
+  adminRole: "super_admin" as AdminRole,
+  name: "Super Admin",
   email: "admin@decoration.studio",
   password: "admin123",
 };
 
+const DEFAULT_OPERATIONS_ADMIN = {
+  id: "admin-ops-1",
+  role: "admin",
+  adminRole: "operations_admin" as AdminRole,
+  name: "Operations Admin",
+  email: "ops@decoration.studio",
+  password: "ops123",
+};
+
 async function ensureDefaultAdmin() {
   const db = await getDb();
-  const existing = await db.collection("admins").findOne({ id: "admin-1" });
-  if (!existing) {
-    await db.collection("admins").insertOne({ ...DEFAULT_ADMIN });
+  const existingSuper = await db.collection("admins").findOne({ id: "admin-1" });
+  if (!existingSuper) {
+    await db.collection("admins").insertOne({ ...DEFAULT_SUPER_ADMIN });
+  } else if (!existingSuper.adminRole) {
+    await db
+      .collection("admins")
+      .updateOne({ id: "admin-1" }, { $set: { adminRole: "super_admin" } });
+  }
+
+  const existingOps = await db.collection("admins").findOne({ id: "admin-ops-1" });
+  if (!existingOps) {
+    await db.collection("admins").insertOne({ ...DEFAULT_OPERATIONS_ADMIN });
   }
   return db;
 }
@@ -24,12 +44,36 @@ async function ensureDefaultAdmin() {
 // GET /api/auth
 router.get("/", async (req: Request, res: Response) => {
   const email = typeof req.query.email === "string" ? req.query.email.trim() : "";
+  const id = typeof req.query.id === "string" ? req.query.id.trim() : "";
   try {
     const db = await ensureDefaultAdmin();
-    if (email) {
-      const rx = new RegExp(`^${email}$`, "i");
+    if (id) {
+      const adminUser = await db.collection("admins").findOne({ id }, { projection: { _id: 0, password: 0 } });
+      if (adminUser) {
+        const adminRole: AdminRole =
+          adminUser.adminRole === "operations_admin" ? "operations_admin" : "super_admin";
+        return res.json({
+          ok: true,
+          user: { ...adminUser, adminRole, permissions: ROLE_PERMISSIONS[adminRole] },
+        });
+      }
       const user =
-        (await db.collection("admins").findOne({ email: rx }, { projection: { _id: 0, password: 0 } })) ||
+        (await db.collection("decorators").findOne({ id }, { projection: { _id: 0, password: 0 } })) ||
+        (await db.collection("customers").findOne({ id }, { projection: { _id: 0, password: 0 } }));
+      return res.json({ ok: true, user });
+    }
+    if (email) {
+      const rx = new RegExp(`^${email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i");
+      const adminUser = await db.collection("admins").findOne({ email: rx }, { projection: { _id: 0, password: 0 } });
+      if (adminUser) {
+        const adminRole: AdminRole =
+          adminUser.adminRole === "operations_admin" ? "operations_admin" : "super_admin";
+        return res.json({
+          ok: true,
+          user: { ...adminUser, adminRole, permissions: ROLE_PERMISSIONS[adminRole] },
+        });
+      }
+      const user =
         (await db.collection("decorators").findOne({ email: rx }, { projection: { _id: 0, password: 0 } })) ||
         (await db.collection("customers").findOne({ email: rx }, { projection: { _id: 0, password: 0 } }));
       return res.json({ ok: true, user });
@@ -139,9 +183,18 @@ router.post("/", async (req: Request, res: Response) => {
     const rx = new RegExp(`^${email?.trim()}$`, "i");
     const admin = await db.collection("admins").findOne({ email: rx });
     if (admin && admin.password === password) {
+      const adminRole: AdminRole =
+        admin.adminRole === "operations_admin" ? "operations_admin" : "super_admin";
       return res.json({
         ok: true,
-        session: { role: "admin", id: admin.id, name: admin.name, email: admin.email },
+        session: {
+          role: "admin",
+          adminRole,
+          permissions: ROLE_PERMISSIONS[adminRole],
+          id: admin.id,
+          name: admin.name,
+          email: admin.email,
+        },
       });
     }
 
@@ -184,17 +237,97 @@ router.post("/", async (req: Request, res: Response) => {
 
 // PUT /api/auth
 router.put("/", async (req: Request, res: Response) => {
-  const { id, role, email, password, name } = req.body || {};
+  const {
+    id,
+    role,
+    email,
+    password,
+    currentPassword,
+    name,
+    phone,
+    gender,
+    dateOfBirth,
+    city,
+    profileImage,
+    addresses,
+    notificationPreferences,
+    savedDecoratorIds,
+  } = req.body || {};
   try {
     const db = await ensureDefaultAdmin();
     const col = role === "admin" ? "admins" : role === "decorator" ? "decorators" : "customers";
-    const updates: Record<string, string> = {};
-    if (email?.trim()) updates.email = email.trim();
-    if (password?.trim()) updates.password = password.trim();
-    if (name?.trim()) updates[role === "decorator" ? "studioName" : "name"] = name.trim();
 
-    await db.collection(col).updateOne({ id }, { $set: updates });
-    return res.json({ ok: true, updates });
+    if (!id || typeof id !== "string") {
+      return res.status(400).json({ ok: false, error: "Account id is required." });
+    }
+
+    const existing = await db.collection(col).findOne({ id });
+    if (!existing) {
+      return res.status(404).json({ ok: false, error: "Account not found." });
+    }
+
+    const updates: Record<string, unknown> = {};
+
+    if (typeof email === "string" && email.trim()) {
+      const trimmedEmail = email.trim();
+      if (trimmedEmail.toLowerCase() !== String(existing.email || "").toLowerCase()) {
+        const rx = new RegExp(`^${trimmedEmail.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i");
+        const duplicate = await db.collection(col).findOne({ email: rx, id: { $ne: id } });
+        if (duplicate) {
+          return res.status(409).json({
+            ok: false,
+            error: "Another account is already using this email address.",
+          });
+        }
+      }
+      updates.email = trimmedEmail;
+    }
+
+    if (typeof password === "string" && password.trim()) {
+      if (typeof currentPassword === "string" && existing.password && existing.password !== currentPassword) {
+        return res.status(401).json({
+          ok: false,
+          error: "Current password is incorrect.",
+        });
+      }
+      updates.password = password.trim();
+    }
+
+    if (typeof name === "string" && name.trim()) {
+      updates[role === "decorator" ? "studioName" : "name"] = name.trim();
+    }
+
+    if (role !== "admin" && role !== "decorator") {
+      if (typeof phone === "string") updates.phone = phone.trim();
+      if (typeof gender === "string") updates.gender = gender.trim();
+      if (typeof dateOfBirth === "string") updates.dateOfBirth = dateOfBirth.trim();
+      if (typeof city === "string") updates.city = city.trim();
+      if (typeof profileImage === "string") {
+        updates.profileImage = profileImage.startsWith("data:")
+          ? await persistDataUrlToUpload(profileImage)
+          : profileImage.trim();
+      }
+      if (Array.isArray(addresses)) {
+        updates.addresses = addresses;
+      }
+      if (notificationPreferences && typeof notificationPreferences === "object") {
+        updates.notificationPreferences = notificationPreferences;
+      }
+      if (Array.isArray(savedDecoratorIds)) {
+        updates.savedDecoratorIds = savedDecoratorIds.filter((d): d is string => typeof d === "string");
+      }
+      updates.updatedAt = new Date().toISOString();
+    }
+
+    if (Object.keys(updates).length > 0) {
+      await db.collection(col).updateOne({ id }, { $set: updates });
+    }
+
+    const updatedUser = await db
+      .collection(col)
+      .findOne({ id }, { projection: { _id: 0, password: 0 } });
+
+    return res.json({ ok: true, updates, user: updatedUser });
   } catch {
     return res.json({ ok: false, fallback: true });
   }
