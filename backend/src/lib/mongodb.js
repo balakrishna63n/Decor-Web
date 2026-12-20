@@ -1,5 +1,5 @@
 import { MongoClient } from "mongodb";
-import { MONGODB_URI } from "../config/database.js";
+import { DB_NAME, MONGODB_URI } from "../config/database.js";
 
 let clientPromise = null;
 let activeClient = null;
@@ -22,7 +22,7 @@ export async function getDb() {
       });
   }
   const client = await clientPromise;
-  return client.db();
+  return client.db(DB_NAME);
 }
 
 export async function closeDb() {
