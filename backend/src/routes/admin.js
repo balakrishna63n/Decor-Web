@@ -1,0 +1,534 @@
+import { Router } from "express";
+import { getDb } from "../lib/mongodb.js";
+import { sendError } from "../lib/errors.js";
+import { getPermissionsForRole, normalizeAdminRole } from "../lib/rbac.js";
+import { getPlatformSettings } from "../lib/settings.js";
+import { authenticate, requireAdminPermission } from "../middleware/auth.js";
+
+const router = Router();
+
+// All /api/v1/admin/* endpoints require a verified JWT
+router.use(authenticate);
+
+// GET /api/v1/admin/users — Super Admin only
+router.get("/users", (req, res, next) => {
+  if (req.user.role !== "admin" || req.user.adminRole !== "super_admin") {
+    return sendError(res, 403, "FORBIDDEN", "Super Admin access required.");
+  }
+  return next();
+}, async (_req, res, next) => {
+  try {
+    const db = await getDb();
+    const [admins, customers, decorators] = await Promise.all([
+      db.collection("admins").find({}, { projection: { _id: 0, password: 0 } }).toArray(),
+      db.collection("customers").find({}, { projection: { _id: 0, password: 0 } }).toArray(),
+      db.collection("decorators").find({}, { projection: { _id: 0, password: 0 } }).toArray(),
+    ]);
+
+    return res.json({
+      ok: true,
+      admins: admins.map((a) => {
+        const adminRole = normalizeAdminRole(a.adminRole);
+        return { ...a, adminRole, permissions: getPermissionsForRole(adminRole) };
+      }),
+      customers,
+      decorators,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// GET /api/v1/admin/dashboard
+router.get("/dashboard", requireAdminPermission("dashboard"), async (req, res, next) => {
+  try {
+    const db = await getDb();
+    const [bookings, decorators, commissionConfig, customers] = await Promise.all([
+      db.collection("bookings").find({}, { projection: { _id: 0 } }).sort({ createdAt: -1 }).toArray(),
+      db.collection("decorators").find({}, { projection: { _id: 0, password: 0 } }).toArray(),
+      getPlatformSettings(),
+      db.collection("customers").find({}, { projection: { _id: 0, password: 0 } }).toArray(),
+    ]);
+
+    const totalBookings = bookings.length;
+    const completedBookings = bookings.filter(
+      (b) =>
+        b.workflowStage === "Teardown" ||
+        Boolean(b.settled60) ||
+        b.status === "Completed" ||
+        b.status === "Closed"
+    ).length;
+    const activeSetups = bookings.filter(
+      (b) =>
+        b.workflowStage === "Prepare Event" ||
+        b.workflowStage === "GPS Check-in" ||
+        b.workflowStage === "Upload Photos"
+    ).length;
+    const pendingKyc = decorators.filter((d) => d.status === "Pending").length;
+    const approvedDecorators = decorators.filter((d) => d.status === "Approved").length;
+
+    const slaMetrics = {
+      totalBookings,
+      completedBookings,
+      activeSetups,
+      pendingKyc,
+      approvedDecorators,
+      slaCompliancePct:
+        totalBookings > 0
+          ? Math.round(((totalBookings - activeSetups * 0) / totalBookings) * 100)
+          : 100,
+    };
+
+    const isSuperAdmin = req.user.adminRole === "super_admin";
+
+    const [disputes, escrowOverrides, policyExceptions] = isSuperAdmin
+      ? await Promise.all([
+          db.collection("disputes").find({}, { projection: { _id: 0 } }).sort({ createdAt: -1 }).toArray(),
+          db.collection("escrow_overrides").find({}, { projection: { _id: 0 } }).sort({ createdAt: -1 }).toArray(),
+          db.collection("policy_exceptions").find({}, { projection: { _id: 0 } }).sort({ createdAt: -1 }).toArray(),
+        ])
+      : [[], [], []];
+
+    return res.json({
+      ok: true,
+      admin: req.user,
+      slaMetrics,
+      commissionConfig: isSuperAdmin ? commissionConfig : null,
+      disputes,
+      escrowOverrides,
+      policyExceptions,
+      decorators,
+      bookings,
+      customers,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// PUT /api/v1/admin/settings/commission
+router.put(
+  "/settings/commission",
+  requireAdminPermission("commission_control"),
+  async (req, res, next) => {
+    try {
+      const { platformCommissionPct, advancePct, gstPct, settlementDays } = req.body || {};
+      const comm = Number(platformCommissionPct);
+      const adv = Number(advancePct);
+      const gst = Number(gstPct);
+      const days = Number(settlementDays);
+
+      if (
+        Number.isNaN(comm) || comm < 0 || comm > 50 ||
+        Number.isNaN(adv) || adv < 10 || adv > 90 ||
+        Number.isNaN(gst) || gst < 0 || gst > 30 ||
+        Number.isNaN(days) || days < 0 || days > 30
+      ) {
+        return sendError(
+          res,
+          400,
+          "VALIDATION_ERROR",
+          "Invalid commission or settlement values."
+        );
+      }
+
+      const db = await getDb();
+      const updated = {
+        id: "commission_config",
+        platformCommissionPct: comm,
+        advancePct: adv,
+        balancePct: 100 - adv,
+        gstPct: gst,
+        settlementDays: days,
+        updatedBy: req.user.email,
+        updatedAt: new Date().toISOString(),
+      };
+
+      await db
+        .collection("platform_settings")
+        .updateOne({ id: "commission_config" }, { $set: updated }, { upsert: true });
+
+      return res.json({ ok: true, commissionConfig: updated });
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
+
+// GET /api/v1/admin/disputes
+router.get("/disputes", requireAdminPermission("dispute_settlement"), async (_req, res, next) => {
+  try {
+    const db = await getDb();
+    const disputes = await db
+      .collection("disputes")
+      .find({}, { projection: { _id: 0 } })
+      .sort({ createdAt: -1 })
+      .toArray();
+    return res.json({ ok: true, disputes });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// POST /api/v1/admin/disputes
+router.post("/disputes", requireAdminPermission("dispute_settlement"), async (req, res, next) => {
+  try {
+    const { bookingId, party, reason, amount } = req.body || {};
+    if (!bookingId?.trim() || !reason?.trim()) {
+      return sendError(res, 400, "VALIDATION_ERROR", "Booking ID and reason are required.");
+    }
+
+    const db = await getDb();
+    const doc = {
+      id: `DSP-${Date.now().toString().slice(-5)}`,
+      bookingId: bookingId.trim(),
+      party: (party || "Customer vs Decorator").trim(),
+      reason: reason.trim(),
+      amount: Number(amount) || 0,
+      status: "Open",
+      createdBy: req.user.email,
+      createdAt: new Date().toISOString(),
+    };
+
+    await db.collection("disputes").insertOne({ ...doc });
+    return res.status(201).json({ ok: true, dispute: doc });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// PATCH /api/v1/admin/disputes/:disputeId
+router.patch(
+  "/disputes/:disputeId",
+  requireAdminPermission("dispute_settlement"),
+  async (req, res, next) => {
+    try {
+      const { disputeId } = req.params;
+      const { status, resolutionNote } = req.body || {};
+      if (!["Open", "Settled", "Refunded", "Dismissed"].includes(status)) {
+        return sendError(res, 400, "VALIDATION_ERROR", "Valid dispute status is required.");
+      }
+
+      const db = await getDb();
+      const updates = {
+        status,
+        resolutionNote: typeof resolutionNote === "string" ? resolutionNote.trim() : "",
+        resolvedBy: req.user.email,
+        resolvedAt: new Date().toISOString(),
+      };
+      const result = await db
+        .collection("disputes")
+        .updateOne({ id: disputeId }, { $set: updates });
+
+      if (result.matchedCount === 0) {
+        return sendError(res, 404, "NOT_FOUND", "Dispute not found.");
+      }
+      return res.json({ ok: true, updates });
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
+
+// GET /api/v1/admin/escrow-overrides
+router.get(
+  "/escrow-overrides",
+  requireAdminPermission("escrow_override"),
+  async (_req, res, next) => {
+    try {
+      const db = await getDb();
+      const escrowOverrides = await db
+        .collection("escrow_overrides")
+        .find({}, { projection: { _id: 0 } })
+        .sort({ createdAt: -1 })
+        .toArray();
+      return res.json({ ok: true, escrowOverrides });
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
+
+// POST /api/v1/admin/bookings/:bookingId/escrow-overrides
+router.post(
+  "/bookings/:bookingId/escrow-overrides",
+  requireAdminPermission("escrow_override"),
+  async (req, res, next) => {
+    try {
+      const { bookingId } = req.params;
+      const { action, reason } = req.body || {};
+      if (!["release_60", "hold_escrow"].includes(action) || !reason?.trim()) {
+        return sendError(
+          res,
+          400,
+          "VALIDATION_ERROR",
+          "Valid override action ('release_60' or 'hold_escrow') and reason are required."
+        );
+      }
+
+      const db = await getDb();
+      const booking = await db.collection("bookings").findOne({ id: bookingId });
+      if (!booking) {
+        return sendError(res, 404, "NOT_FOUND", "Booking not found.");
+      }
+
+      const overrideDoc = {
+        id: `ESC-${Date.now().toString().slice(-5)}`,
+        bookingId,
+        action,
+        reason: reason.trim(),
+        overriddenBy: req.user.email,
+        createdAt: new Date().toISOString(),
+      };
+      await db.collection("escrow_overrides").insertOne({ ...overrideDoc });
+
+      if (action === "release_60") {
+        await db.collection("bookings").updateOne(
+          { id: bookingId },
+          {
+            $set: {
+              settled60: true,
+              workflowStage: "Remaining 60% Payment Settlement",
+              escrowOverriddenBy: req.user.email,
+            },
+          }
+        );
+      } else {
+        await db.collection("bookings").updateOne(
+          { id: bookingId },
+          {
+            $set: {
+              settled60: false,
+              escrowHoldReason: reason.trim(),
+              escrowOverriddenBy: req.user.email,
+            },
+          }
+        );
+      }
+
+      return res.status(201).json({ ok: true, override: overrideDoc });
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
+
+// GET /api/v1/admin/policy-exceptions
+router.get(
+  "/policy-exceptions",
+  requireAdminPermission("policy_exceptions"),
+  async (_req, res, next) => {
+    try {
+      const db = await getDb();
+      const policyExceptions = await db
+        .collection("policy_exceptions")
+        .find({}, { projection: { _id: 0 } })
+        .sort({ createdAt: -1 })
+        .toArray();
+      return res.json({ ok: true, policyExceptions });
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
+
+// POST /api/v1/admin/policy-exceptions
+router.post(
+  "/policy-exceptions",
+  requireAdminPermission("policy_exceptions"),
+  async (req, res, next) => {
+    try {
+      const { targetId, policyType, justification } = req.body || {};
+      if (!targetId?.trim() || !policyType?.trim() || !justification?.trim()) {
+        return sendError(
+          res,
+          400,
+          "VALIDATION_ERROR",
+          "Target ID, policy type, and justification are required."
+        );
+      }
+
+      const db = await getDb();
+      const doc = {
+        id: `POL-${Date.now().toString().slice(-5)}`,
+        targetId: targetId.trim(),
+        policyType: policyType.trim(),
+        justification: justification.trim(),
+        status: "Active",
+        approvedBy: req.user.email,
+        createdAt: new Date().toISOString(),
+      };
+      await db.collection("policy_exceptions").insertOne({ ...doc });
+      return res.status(201).json({ ok: true, exception: doc });
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
+
+// PATCH /api/v1/admin/policy-exceptions/:exceptionId
+router.patch(
+  "/policy-exceptions/:exceptionId",
+  requireAdminPermission("policy_exceptions"),
+  async (req, res, next) => {
+    try {
+      const { exceptionId } = req.params;
+      const { status } = req.body || {};
+      if (!["Active", "Revoked"].includes(status)) {
+        return sendError(res, 400, "VALIDATION_ERROR", "Valid status ('Active' or 'Revoked') is required.");
+      }
+
+      const db = await getDb();
+      const result = await db
+        .collection("policy_exceptions")
+        .updateOne(
+          { id: exceptionId },
+          { $set: { status, updatedBy: req.user.email, updatedAt: new Date().toISOString() } }
+        );
+      if (result.matchedCount === 0) {
+        return sendError(res, 404, "NOT_FOUND", "Policy exception not found.");
+      }
+      return res.json({ ok: true });
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
+
+// PATCH /api/v1/admin/decorators/:decoratorId/kyc-status
+router.patch(
+  "/decorators/:decoratorId/kyc-status",
+  requireAdminPermission("decorator_kyc"),
+  async (req, res, next) => {
+    try {
+      const { decoratorId } = req.params;
+      const { status, reviewNote } = req.body || {};
+      if (!["Approved", "Rejected", "Pending"].includes(status)) {
+        return sendError(res, 400, "VALIDATION_ERROR", "Valid KYC status is required.");
+      }
+
+      const db = await getDb();
+      const updateFields = {
+        status,
+        reviewedAt: new Date().toISOString(),
+        reviewedBy: req.user.email,
+      };
+      if (typeof reviewNote === "string") {
+        updateFields.reviewNote = reviewNote.trim();
+      }
+
+      const result = await db
+        .collection("decorators")
+        .updateOne({ id: decoratorId }, { $set: updateFields });
+      if (result.matchedCount === 0) {
+        return sendError(res, 404, "NOT_FOUND", "Decorator not found.");
+      }
+      return res.json({ ok: true, status, reviewNote: updateFields.reviewNote || "" });
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
+
+// DELETE /api/v1/admin/decorators/:decoratorId/kyc-documents/:docType
+router.delete(
+  "/decorators/:decoratorId/kyc-documents/:docType",
+  requireAdminPermission("decorator_kyc"),
+  async (req, res, next) => {
+    try {
+      const { decoratorId, docType } = req.params;
+      const unsetMap = {};
+      if (docType === "gst") {
+        unsetMap.gstCertFile = "";
+        unsetMap.gstCertData = "";
+      } else if (docType === "pan") {
+        unsetMap.panCardFile = "";
+        unsetMap.panCardData = "";
+      } else if (docType === "aadhaar") {
+        unsetMap.aadhaarCardFile = "";
+        unsetMap.aadhaarCardData = "";
+      } else {
+        return sendError(res, 400, "VALIDATION_ERROR", "Invalid document type.");
+      }
+
+      const db = await getDb();
+      const result = await db
+        .collection("decorators")
+        .updateOne({ id: decoratorId }, { $set: unsetMap });
+      if (result.matchedCount === 0) {
+        return sendError(res, 404, "NOT_FOUND", "Decorator not found.");
+      }
+      return res.json({ ok: true });
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
+
+// DELETE /api/v1/admin/decorators/:decoratorId/portfolio-photos/:photoId
+router.delete(
+  "/decorators/:decoratorId/portfolio-photos/:photoId",
+  requireAdminPermission("portfolio_verification"),
+  async (req, res, next) => {
+    try {
+      const { decoratorId, photoId } = req.params;
+      const decodedPhoto = decodeURIComponent(photoId);
+
+      const db = await getDb();
+      const dec = await db.collection("decorators").findOne({ id: decoratorId });
+      if (!dec) {
+        return sendError(res, 404, "NOT_FOUND", "Decorator not found.");
+      }
+
+      const matchesPhoto = (u) => {
+        if (typeof u !== "string") return false;
+        return u === decodedPhoto || u.endsWith(`/${decodedPhoto}`);
+      };
+
+      const nextPrev = Array.isArray(dec.previousPhotos)
+        ? dec.previousPhotos.filter((u) => !matchesPhoto(u))
+        : [];
+
+      const nextCat = {};
+      if (dec.categoryPhotos && typeof dec.categoryPhotos === "object") {
+        for (const [k, urls] of Object.entries(dec.categoryPhotos)) {
+          if (Array.isArray(urls)) {
+            nextCat[k] = urls.filter((u) => !matchesPhoto(u));
+          }
+        }
+      }
+
+      await db
+        .collection("decorators")
+        .updateOne(
+          { id: decoratorId },
+          { $set: { previousPhotos: nextPrev, categoryPhotos: nextCat } }
+        );
+
+      return res.json({ ok: true });
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
+
+// DELETE /api/v1/admin/decorators/:decoratorId
+router.delete(
+  "/decorators/:decoratorId",
+  requireAdminPermission("decorator_kyc"),
+  async (req, res, next) => {
+    try {
+      const { decoratorId } = req.params;
+      const db = await getDb();
+      const result = await db.collection("decorators").deleteOne({ id: decoratorId });
+      if (result.deletedCount === 0) {
+        return sendError(res, 404, "NOT_FOUND", "Decorator not found.");
+      }
+      return res.json({ ok: true });
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
+
+export default router;
