@@ -5,9 +5,10 @@ import Footer from "./components/Footer.jsx";
 
 import HomePage from "./pages/HomePage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
-import DecoratorLoginPage from "./pages/DecoratorLoginPage.jsx";
+import DecoratorRegistrationPage from "./pages/DecoratorRegistrationPage.jsx";
 import AdminLoginPage from "./pages/AdminLoginPage.jsx";
 import AdminPage from "./pages/AdminPage.jsx";
+import AdminKycReviewPage from "./pages/AdminKycReviewPage.jsx";
 import BidsPage from "./pages/BidsPage.jsx";
 import BookingsPage from "./pages/BookingsPage.jsx";
 import DecoratorPage from "./pages/DecoratorPage.jsx";
@@ -27,9 +28,13 @@ export default function App() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/login/decorator" element={<DecoratorLoginPage />} />
+          <Route path="/login/decorator" element={<Navigate to="/login" replace />} />
+          <Route path="/decorator/register" element={<DecoratorRegistrationPage />} />
+          <Route path="/register/decorator" element={<DecoratorRegistrationPage />} />
           <Route path="/login/admin" element={<AdminLoginPage />} />
           <Route path="/admin" element={<AdminPage />} />
+          <Route path="/admin/decorators/new" element={<DecoratorRegistrationPage />} />
+          <Route path="/admin/kyc/:id" element={<AdminKycReviewPage />} />
           <Route path="/bids" element={<BidsPage />} />
           <Route path="/bookings" element={<BookingsPage />} />
           <Route path="/decorator" element={<DecoratorPage />} />

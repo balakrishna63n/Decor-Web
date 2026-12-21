@@ -136,6 +136,11 @@ export function EventProvider({ children }) {
     [loginWithEndpoint]
   );
 
+  const loginUnified = useCallback(
+    (email, password) => loginWithEndpoint("/auth/login", email, password),
+    [loginWithEndpoint]
+  );
+
   const loginDecorator = useCallback(
     (email, password) => loginWithEndpoint("/auth/login/decorator", email, password),
     [loginWithEndpoint]
@@ -420,6 +425,7 @@ export function EventProvider({ children }) {
     refreshStore,
     loginCustomer,
     loginDecorator,
+    loginUnified,
     loginAdmin,
     loginUser,
     logoutUser,

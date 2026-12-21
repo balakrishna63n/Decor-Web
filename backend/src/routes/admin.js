@@ -22,7 +22,7 @@ router.get("/users", (req, res, next) => {
     const [admins, customers, decorators] = await Promise.all([
       db.collection("admins").find({}, { projection: { _id: 0, password: 0 } }).toArray(),
       db.collection("customers").find({}, { projection: { _id: 0, password: 0 } }).toArray(),
-      db.collection("decorators").find({}, { projection: { _id: 0, password: 0 } }).toArray(),
+      db.collection("decorators").find({}, { projection: { _id: 0 } }).toArray(),
     ]);
 
     return res.json({
@@ -45,7 +45,7 @@ router.get("/dashboard", requireAdminPermission("dashboard"), async (req, res, n
     const db = await getDb();
     const [bookings, decorators, commissionConfig, customers] = await Promise.all([
       db.collection("bookings").find({}, { projection: { _id: 0 } }).sort({ createdAt: -1 }).toArray(),
-      db.collection("decorators").find({}, { projection: { _id: 0, password: 0 } }).toArray(),
+      db.collection("decorators").find({}, { projection: { _id: 0 } }).toArray(),
       getPlatformSettings(),
       db.collection("customers").find({}, { projection: { _id: 0, password: 0 } }).toArray(),
     ]);
@@ -89,6 +89,11 @@ router.get("/dashboard", requireAdminPermission("dashboard"), async (req, res, n
         ])
       : [[], [], []];
 
+    const safeDecorators = decorators.map(({ password, ...rest }) => ({
+      ...rest,
+      hasPassword: Boolean(password),
+    }));
+
     return res.json({
       ok: true,
       admin: req.user,
@@ -97,7 +102,7 @@ router.get("/dashboard", requireAdminPermission("dashboard"), async (req, res, n
       disputes,
       escrowOverrides,
       policyExceptions,
-      decorators,
+      decorators: safeDecorators,
       bookings,
       customers,
     });

@@ -12,8 +12,12 @@ export default function Navbar() {
   if (
     pathname === "/login" ||
     pathname === "/login/decorator" ||
+    pathname === "/decorator/register" ||
+    pathname === "/register/decorator" ||
     pathname === "/login/admin" ||
     pathname === "/admin" ||
+    pathname === "/admin/decorators/new" ||
+    pathname.startsWith("/admin/kyc/") ||
     pathname === "/decorator"
   ) {
     return null;

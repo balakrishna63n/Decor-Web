@@ -100,6 +100,53 @@ router.get("/me", authenticate, async (req, res, next) => {
   }
 });
 
+// POST /api/v1/auth/login — Unified role-based login (Customer or Decorator)
+router.post("/login", async (req, res, next) => {
+  try {
+    const email = typeof req.body?.email === "string" ? req.body.email.trim() : "";
+    const password = typeof req.body?.password === "string" ? req.body.password : "";
+
+    if (!email || !password) {
+      return sendError(res, 400, "VALIDATION_ERROR", "Email and password are required.");
+    }
+
+    const db = await getDb();
+    const emailRx = new RegExp(`^${escapeRegex(email)}$`, "i");
+    const [customer, decorator] = await Promise.all([
+      db.collection("customers").findOne({ email: emailRx }),
+      db.collection("decorators").findOne({ email: emailRx }),
+    ]);
+
+    if (customer && typeof customer.password === "string") {
+      const validCust = await bcrypt.compare(password, customer.password);
+      if (validCust) {
+        const payload = issueSession(res, customer, "customer");
+        return res.json({ ok: true, ...payload });
+      }
+    }
+
+    if (decorator && typeof decorator.password === "string") {
+      const validDec = await bcrypt.compare(password, decorator.password);
+      if (validDec) {
+        if (decorator.status === "Rejected") {
+          return sendError(
+            res,
+            403,
+            "ACCOUNT_REJECTED",
+            "Your decorator application was rejected by Admin."
+          );
+        }
+        const payload = issueSession(res, decorator, "decorator");
+        return res.json({ ok: true, ...payload });
+      }
+    }
+
+    return sendError(res, 401, "INVALID_CREDENTIALS", "Invalid email or password.");
+  } catch (err) {
+    return next(err);
+  }
+});
+
 // POST /api/v1/auth/login/customer — Customer collection ONLY
 router.post("/login/customer", async (req, res, next) => {
   try {
@@ -267,17 +314,26 @@ router.post("/register/decorator", async (req, res, next) => {
     const profile = req.body?.profile || req.body || {};
     const email = typeof profile.email === "string" ? profile.email.trim().toLowerCase() : "";
     const password = typeof profile.password === "string" ? profile.password : "";
-    const studioName = typeof profile.studioName === "string" ? profile.studioName.trim() : "";
+    const fullName =
+      typeof profile.fullName === "string"
+        ? profile.fullName.trim()
+        : typeof profile.ownerName === "string"
+        ? profile.ownerName.trim()
+        : "";
+    const studioName =
+      typeof profile.studioName === "string" && profile.studioName.trim()
+        ? profile.studioName.trim()
+        : fullName;
 
-    if (!studioName || !email || !password) {
+    if (!studioName || !email) {
       return sendError(
         res,
         400,
         "VALIDATION_ERROR",
-        "Studio name, email, and password are required."
+        "Full name (or studio name) and email are required."
       );
     }
-    if (password.length < 6) {
+    if (password && password.length < 6) {
       return sendError(res, 400, "VALIDATION_ERROR", "Password must be at least 6 characters long.");
     }
 
@@ -324,15 +380,17 @@ router.post("/register/decorator", async (req, res, next) => {
       ...cleanProfile
     } = profile;
 
-    const passwordHash = await bcrypt.hash(password, 12);
+    const passwordHash = password ? await bcrypt.hash(password, 12) : null;
 
     const doc = {
       ...cleanProfile,
       id,
       email,
       studioName,
+      ownerName: cleanProfile.ownerName || fullName || studioName,
       password: passwordHash,
       status: "Pending",
+      kycStatus: "Pending",
       active: true,
       createdAt: new Date().toLocaleDateString("en-GB", {
         day: "2-digit",
@@ -362,6 +420,13 @@ router.post("/register/decorator", async (req, res, next) => {
     }
 
     await db.collection("decorators").insertOne({ ...doc });
+    if (req.body?.skipSession) {
+      return res.status(201).json({
+        ok: true,
+        id,
+        user: buildSafeUser(doc, "decorator"),
+      });
+    }
     const payload = issueSession(res, doc, "decorator");
     return res.status(201).json({ ok: true, id, ...payload });
   } catch (err) {
