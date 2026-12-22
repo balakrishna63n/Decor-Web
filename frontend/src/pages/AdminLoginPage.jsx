@@ -48,13 +48,15 @@ export default function AdminLoginPage() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4">
           <div className="space-y-1">
             <label className="text-xs font-semibold text-[#24384A]">Admin Email</label>
             <div className="relative">
               <Mail className="absolute left-3.5 top-3 h-4 w-4 text-muted-foreground" />
               <input
                 type="email"
+                name="admin_email"
+                autoComplete="off"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="admin@example.com"
@@ -70,6 +72,8 @@ export default function AdminLoginPage() {
               <Lock className="absolute left-3.5 top-3 h-4 w-4 text-muted-foreground" />
               <input
                 type="password"
+                name="admin_password"
+                autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter admin password"

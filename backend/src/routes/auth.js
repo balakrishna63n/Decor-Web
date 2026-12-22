@@ -13,7 +13,7 @@ import {
 } from "../lib/jwt.js";
 import { getPermissionsForRole, normalizeAdminRole } from "../lib/rbac.js";
 import { persistDataUrlToUpload } from "../lib/uploads.js";
-import { authenticate } from "../middleware/auth.js";
+import { authenticate, optionalAuth } from "../middleware/auth.js";
 
 const router = Router();
 
@@ -72,13 +72,16 @@ function getCollectionForRole(role) {
 }
 
 // GET /api/v1/auth/me — Restore authenticated session from cookie or Bearer token
-router.get("/me", authenticate, async (req, res, next) => {
+router.get("/me", optionalAuth, async (req, res, next) => {
   try {
+    if (!req.user) {
+      return res.json({ ok: true, session: null, user: null });
+    }
     const db = await getDb();
     const col = getCollectionForRole(req.user.role);
     const doc = await db.collection(col).findOne({ id: req.user.id });
     if (!doc) {
-      return sendError(res, 401, "UNAUTHORIZED", "Session user no longer exists.");
+      return res.json({ ok: true, session: null, user: null });
     }
     const safeUser = buildSafeUser(doc, req.user.role);
     return res.json({

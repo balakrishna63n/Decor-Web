@@ -96,6 +96,8 @@ export function EventProvider({ children }) {
         if (active && me?.session) {
           setSession(me.session);
           await loadAuthenticatedData(me.session);
+        } else {
+          setStoredToken("");
         }
       } catch (err) {
         if (err.status !== 401 && active) {
