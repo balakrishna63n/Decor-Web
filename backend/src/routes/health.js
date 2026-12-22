@@ -5,12 +5,15 @@ const router = Router();
 
 router.get("/health", async (_req, res) => {
   let dbStatus = "disconnected";
+  let dbError = null;
   try {
     const db = await getDb();
     await db.command({ ping: 1 });
     dbStatus = "connected";
-  } catch {
+  } catch (err) {
     dbStatus = "unavailable";
+    dbError = err?.message || "Unknown database error";
+    console.error("[HEALTH] MongoDB connection failed:", dbError);
   }
 
   return res.status(200).json({
@@ -18,6 +21,7 @@ router.get("/health", async (_req, res) => {
     service: "decor-backend",
     version: "v1",
     database: dbStatus,
+    ...(dbError ? { databaseError: dbError } : {}),
     timestamp: new Date().toISOString(),
   });
 });

@@ -7,7 +7,7 @@ let activeClient = null;
 export async function getDb() {
   if (!clientPromise) {
     const client = new MongoClient(MONGODB_URI, {
-      serverSelectionTimeoutMS: 5000,
+      serverSelectionTimeoutMS: 10000,
     });
     clientPromise = client
       .connect()
