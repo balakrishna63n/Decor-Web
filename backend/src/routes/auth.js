@@ -71,8 +71,8 @@ function getCollectionForRole(role) {
   return "customers";
 }
 
-// GET /api/v1/auth/me — Restore authenticated session from cookie or Bearer token
-router.get("/me", optionalAuth, async (req, res, next) => {
+// GET /api/v1/auth/session — Restore authenticated session from cookie or Bearer token
+router.get("/session", optionalAuth, async (req, res, next) => {
   try {
     if (!req.user) {
       return res.json({ ok: true, session: null, user: null });

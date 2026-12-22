@@ -5,6 +5,7 @@ import Footer from "./components/Footer.jsx";
 
 import HomePage from "./pages/HomePage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
+import DecoratorLoginPage from "./pages/DecoratorLoginPage.jsx";
 import DecoratorRegistrationPage from "./pages/DecoratorRegistrationPage.jsx";
 import AdminLoginPage from "./pages/AdminLoginPage.jsx";
 import AdminPage from "./pages/AdminPage.jsx";
@@ -28,7 +29,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/login/decorator" element={<Navigate to="/login" replace />} />
+          <Route path="/login/decorator" element={<DecoratorLoginPage />} />
           <Route path="/decorator/register" element={<DecoratorRegistrationPage />} />
           <Route path="/register/decorator" element={<DecoratorRegistrationPage />} />
           <Route path="/login/admin" element={<AdminLoginPage />} />

@@ -68,11 +68,24 @@ router.get("/:fileId", async (req, res, next) => {
     const meta = await db.collection("files").findOne({ id: fileId });
 
     let safeName = "";
-    let contentType = "";
+    let contentType = meta?.mimeType || "";
+
+    if (meta?.data) {
+      const buffer = Buffer.isBuffer(meta.data)
+        ? meta.data
+        : meta.data?.buffer
+        ? Buffer.from(meta.data.buffer)
+        : null;
+      if (buffer) {
+        const ext = (meta.fileName || "").split(".").pop()?.toLowerCase() || "";
+        res.setHeader("Content-Type", contentType || MIME_MAP[ext] || "application/octet-stream");
+        res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+        return res.status(200).send(buffer);
+      }
+    }
 
     if (meta?.fileName) {
       safeName = path.basename(meta.fileName);
-      contentType = meta.mimeType || "";
     } else {
       // Allow serving legacy filename directly if strictly basename-safe
       const candidate = path.basename(fileId);

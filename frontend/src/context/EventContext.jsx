@@ -92,10 +92,10 @@ export function EventProvider({ children }) {
       setLoading(true);
       await loadPublicBootstrap();
       try {
-        const me = await api.get("/auth/me");
-        if (active && me?.session) {
-          setSession(me.session);
-          await loadAuthenticatedData(me.session);
+        const sessionRes = await api.get("/auth/session");
+        if (active && sessionRes?.session) {
+          setSession(sessionRes.session);
+          await loadAuthenticatedData(sessionRes.session);
         } else {
           setStoredToken("");
         }

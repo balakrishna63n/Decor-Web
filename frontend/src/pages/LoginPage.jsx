@@ -3,7 +3,6 @@ import { Link, useNavigate } from "react-router-dom";
 import {
   AlertCircle,
   ArrowLeft,
-  Building2,
   Eye,
   EyeOff,
   Lock,
@@ -16,7 +15,7 @@ import { useEventContext } from "../context/EventContext.jsx";
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const { registerCustomer, loginUnified } = useEventContext();
+  const { registerCustomer, loginCustomer } = useEventContext();
 
   const [mode, setMode] = useState("login");
   const [error, setError] = useState("");
@@ -44,17 +43,13 @@ export default function LoginPage() {
     e.preventDefault();
     setError("");
     setSubmitting(true);
-    const res = await loginUnified(loginEmail.trim(), loginPassword);
+    const res = await loginCustomer(loginEmail.trim(), loginPassword);
     setSubmitting(false);
     if (!res.ok) {
       setError(res.error || "Invalid email or password.");
       return;
     }
-    if (res.session?.role === "decorator") {
-      navigate("/decorator");
-    } else {
-      navigate("/profile");
-    }
+    navigate("/profile");
   };
 
   const handleCustomerRegister = async (e) => {
@@ -116,31 +111,10 @@ export default function LoginPage() {
             </h1>
             <p className="text-xs leading-relaxed text-muted-foreground">
               {mode === "login"
-                ? "Sign in with your Customer or Decorator account."
+                ? "Sign in to your Customer account."
                 : "Book verified studios, request custom quotes, and track live setups."}
             </p>
           </div>
-
-          {/* Customer / Decorator Switcher at Top of Register View */}
-          {mode === "register" && (
-            <div className="mb-5 grid grid-cols-2 rounded-xl bg-[#FFF9F5] p-1 border border-[#24384A]/10">
-              <button
-                type="button"
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#24384A] py-2 text-xs font-semibold text-white shadow-xs cursor-pointer"
-              >
-                <User className="h-3.5 w-3.5" />
-                Customer
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate("/decorator/register")}
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold text-[#24384A]/70 hover:text-[#24384A] transition-colors cursor-pointer"
-              >
-                <Building2 className="h-3.5 w-3.5" />
-                Decorator
-              </button>
-            </div>
-          )}
 
           {error && (
             <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50/90 px-3.5 py-2.5 text-xs text-red-700">

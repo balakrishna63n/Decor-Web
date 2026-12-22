@@ -1,6 +1,7 @@
 import { access, mkdir, unlink, writeFile } from "fs/promises";
 import path from "path";
 import crypto from "crypto";
+import { Binary } from "mongodb";
 import { getDb } from "./mongodb.js";
 
 export const UPLOAD_DIR = path.join(process.cwd(), "uploads");
@@ -62,7 +63,11 @@ export async function saveBufferToUploads({
     fileName = `${base}-${suffix}.${cleanExt}`;
   }
 
-  await writeFile(path.join(UPLOAD_DIR, fileName), buffer);
+  try {
+    await writeFile(path.join(UPLOAD_DIR, fileName), buffer);
+  } catch (err) {
+    console.warn("[UPLOAD] Disk write skipped:", err?.message || err);
+  }
 
   const resolvedMime = mimeType || MIME_MAP[cleanExt] || "application/octet-stream";
   const url = `/api/v1/files/${fileId}`;
@@ -80,9 +85,12 @@ export async function saveBufferToUploads({
 
   try {
     const db = await getDb();
-    await db.collection("files").insertOne({ ...metadata });
+    await db.collection("files").insertOne({
+      ...metadata,
+      data: new Binary(buffer),
+    });
   } catch (err) {
-    console.warn("[UPLOAD] Failed to persist file metadata:", err?.message || err);
+    console.warn("[UPLOAD] Failed to persist file in MongoDB:", err?.message || err);
   }
 
   return metadata;
