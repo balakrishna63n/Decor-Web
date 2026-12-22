@@ -2,10 +2,16 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
-if (!process.env.MONGODB_URI) {
+const rawMongoUri = (process.env.MONGODB_URI || "")
+  .trim()
+  .replace(/^MONGODB_URI\s*=\s*/i, "")
+  .replace(/^['"]|['"]$/g, "")
+  .trim();
+
+if (!rawMongoUri) {
   throw new Error("MONGODB_URI environment variable must be set in backend/.env.");
 }
 
-export const MONGODB_URI = process.env.MONGODB_URI;
+export const MONGODB_URI = rawMongoUri;
 export const DB_NAME = "decoration";
 
