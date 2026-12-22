@@ -289,8 +289,7 @@ export default function HomePage() {
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {approvedDecorators.map((dec) => {
                 const avatarImg = dec.profileImage || dec.previousPhotos?.[0];
-                const bannerImg =
-                  dec.previousPhotos?.[0] || dec.profileImage || "/images/hero-ballroom.jpg";
+                const bannerImg = dec.previousPhotos?.[0] || dec.profileImage || "";
                 const decPackages = packages.filter((p) => p.decoratorId === dec.id);
                 const minPrice = decPackages.length
                   ? Math.min(...decPackages.map((p) => Number(p.price) || 0))
@@ -302,11 +301,17 @@ export default function HomePage() {
                     className="group relative flex flex-col overflow-hidden rounded-none border border-[#E8DFD5] bg-white shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
                   >
                     <div className="relative h-40 w-full overflow-hidden bg-[#1A2634]">
-                      <img
-                        src={bannerImg}
-                        alt={`${dec.studioName} showcase`}
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      />
+                      {bannerImg ? (
+                        <img
+                          src={bannerImg}
+                          alt={`${dec.studioName} showcase`}
+                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#24384A] to-[#1A2634] font-serif text-3xl font-semibold text-white/25">
+                          {dec.studioName?.charAt(0)?.toUpperCase() || "D"}
+                        </div>
+                      )}
                       <div
                         aria-hidden="true"
                         className="absolute inset-0 bg-gradient-to-t from-[#1A2634]/70 via-[#1A2634]/20 to-transparent"
