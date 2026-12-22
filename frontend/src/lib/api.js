@@ -1,4 +1,5 @@
-export const API_BASE = "/api/v1";
+const API_ORIGIN = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+export const API_BASE = `${API_ORIGIN}/api/v1`;
 
 export class ApiError extends Error {
   constructor(message, status, code, data = null) {
@@ -32,7 +33,7 @@ export function setStoredToken(token) {
 
 function buildUrl(path) {
   if (path.startsWith("http://") || path.startsWith("https://")) return path;
-  if (path.startsWith("/api/v1")) return path;
+  if (path.startsWith("/api/v1")) return `${API_ORIGIN}${path}`;
   const normalized = path.startsWith("/") ? path : `/${path}`;
   return `${API_BASE}${normalized}`;
 }
