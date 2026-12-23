@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { getDb } from "../lib/mongodb.js";
 import { sendError } from "../lib/errors.js";
+import { persistDataUrlToUpload, persistImageList } from "../lib/uploads.js";
 import { authenticate } from "../middleware/auth.js";
 
 const router = Router();
@@ -31,8 +32,8 @@ router.get("/", async (req, res, next) => {
   }
 });
 
-// PATCH /api/v1/packages/:packageId
-router.patch("/:packageId", authenticate, async (req, res, next) => {
+// PUT /api/v1/packages/:packageId
+router.put("/:packageId", authenticate, async (req, res, next) => {
   try {
     const { packageId } = req.params;
     const db = await getDb();
@@ -49,6 +50,16 @@ router.patch("/:packageId", authenticate, async (req, res, next) => {
     const updates = { ...(req.body?.updates || req.body || {}) };
     delete updates._id;
     delete updates.id;
+    if (Array.isArray(updates.photos)) {
+      updates.photos = await persistImageList(updates.photos, existing.decoratorId || req.user.id);
+    }
+    if (typeof updates.image === "string") {
+      updates.image = await persistDataUrlToUpload(
+        updates.image,
+        "",
+        existing.decoratorId || req.user.id
+      );
+    }
     updates.updatedAt = new Date().toISOString();
 
     await db.collection("packages").updateOne({ id: packageId }, { $set: updates });

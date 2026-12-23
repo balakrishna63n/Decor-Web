@@ -1,4 +1,5 @@
-import { Routes, Route, Navigate } from "react-router-dom";
+import { useLayoutEffect } from "react";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { EventProvider } from "./context/EventContext.jsx";
 import Navbar from "./components/Navbar.jsx";
 import Footer from "./components/Footer.jsx";
@@ -16,16 +17,28 @@ import DecoratorPage from "./pages/DecoratorPage.jsx";
 import DecoratorDetailPage from "./pages/DecoratorDetailPage.jsx";
 import OccasionSlugPage from "./pages/OccasionSlugPage.jsx";
 import OccasionDetailPage from "./pages/OccasionDetailPage.jsx";
+import BookPackagePage from "./pages/BookPackagePage.jsx";
 import PrivacyPolicyPage from "./pages/PrivacyPolicyPage.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
 import RfqPage from "./pages/RfqPage.jsx";
 import TrackingPage from "./pages/TrackingPage.jsx";
 
+function ScrollToTop() {
+  const { pathname, hash } = useLocation();
+  useLayoutEffect(() => {
+    if (!hash) {
+      window.scrollTo(0, 0);
+    }
+  }, [pathname, hash]);
+  return null;
+}
+
 export default function App() {
   return (
     <EventProvider>
+      <ScrollToTop />
       <Navbar />
-      <main className="flex-1">
+      <main className="flex-1 overflow-x-hidden">
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/login" element={<LoginPage />} />
@@ -44,6 +57,7 @@ export default function App() {
           <Route path="/occasions" element={<Navigate to="/occasions/all" replace />} />
           <Route path="/occasions/:slug" element={<OccasionSlugPage />} />
           <Route path="/occasions/:slug/:id" element={<OccasionDetailPage />} />
+          <Route path="/book/:packageId" element={<BookPackagePage />} />
           <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/rfq" element={<RfqPage />} />

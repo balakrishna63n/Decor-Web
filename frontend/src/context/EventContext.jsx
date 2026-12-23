@@ -206,7 +206,7 @@ export function EventProvider({ children }) {
       });
     }
     if (Object.keys(rest).length > 0 && id) {
-      const res = await api.patch(`/users/${id}`, rest);
+      const res = await api.put(`/users/${id}`, rest);
       if (res?.user && session?.id === id) {
         setSession((prev) =>
           prev
@@ -248,7 +248,7 @@ export function EventProvider({ children }) {
   );
 
   const updateDecoratorPackage = useCallback(async (id, updates) => {
-    const res = await api.patch(`/packages/${id}`, updates);
+    const res = await api.put(`/packages/${id}`, updates);
     if (res?.pkg) {
       setPackages((prev) => prev.map((p) => (p.id === id ? res.pkg : p)));
     }
@@ -261,7 +261,7 @@ export function EventProvider({ children }) {
   }, []);
 
   const approveDecorator = useCallback(async (id, status, reviewNote = "") => {
-    await api.patch(`/admin/decorators/${id}/kyc-status`, { status, reviewNote });
+    await api.put(`/admin/decorators/${id}/kyc-status`, { status, reviewNote });
     setDecoratorsList((prev) =>
       prev.map((d) => (d.id === id ? { ...d, status, reviewNote } : d))
     );
@@ -320,7 +320,7 @@ export function EventProvider({ children }) {
   }, []);
 
   const updateCategory = useCallback(async (id, updates) => {
-    await api.patch(`/categories/${id}`, updates);
+    await api.put(`/categories/${id}`, updates);
     setCategoriesList((prev) => prev.map((c) => (c.id === id ? { ...c, ...updates } : c)));
   }, []);
 
@@ -331,20 +331,41 @@ export function EventProvider({ children }) {
 
   const updateBookingStatus = useCallback(async (id, status, workflowStage) => {
     const body = workflowStage ? { status, workflowStage } : { status };
-    await api.patch(`/bookings/${id}/status`, body);
+    await api.put(`/bookings/${id}/status`, body);
     setBookingsList((prev) =>
       prev.map((b) => (b.id === id ? { ...b, ...body } : b))
     );
   }, []);
 
   const placeDecoratorOrder = useCallback(async (params) => {
+    const total = Number(params.totalAmount) || 0;
+    const advPct = publicSettings.advancePct || 40;
+    const adv =
+      params.advanceAmount !== undefined
+        ? Number(params.advanceAmount)
+        : Math.round((total * advPct) / 100);
+    const rem =
+      params.remainingAmount !== undefined ? Number(params.remainingAmount) : total - adv;
+
     const res = await api.post("/bookings", {
       eventTitle: params.packageTitle || "Custom Event Decoration",
       category: params.category || "Event",
       date: params.eventDate,
       eventDate: params.eventDate,
-      eventTime: params.eventTime || "",
+      startTime: params.startTime || "",
+      endTime: params.endTime || "",
+      eventTime:
+        params.startTime && params.endTime
+          ? `${params.startTime} - ${params.endTime}`
+          : params.eventTime || "",
       venue: params.venue,
+      venueName: params.venueName || "",
+      venueAddress: params.venueAddress || "",
+      city: params.city || "",
+      pincode: params.pincode || "",
+      venueLat: params.venueLat ?? null,
+      venueLng: params.venueLng ?? null,
+      specialInstructions: params.specialInstructions || "",
       decoratorId: params.decoratorId,
       decoratorName: params.decoratorName,
       customerId: params.customerId || session?.id || "",
@@ -352,15 +373,18 @@ export function EventProvider({ children }) {
       customerEmail: params.customerEmail || session?.email || "",
       customerPhone: params.customerPhone || "",
       packageId: params.packageId || "",
-      totalAmount: Number(params.totalAmount) || 0,
-      advanceAmount: Math.round(
-        ((Number(params.totalAmount) || 0) * (publicSettings.advancePct || 40)) / 100
-      ),
-      remainingAmount:
-        (Number(params.totalAmount) || 0) -
-        Math.round(((Number(params.totalAmount) || 0) * (publicSettings.advancePct || 40)) / 100),
+      packageImage: params.packageImage || "",
+      basePrice: Number(params.basePrice) || total,
+      addonsTotal: Number(params.addonsTotal) || 0,
+      transportFee: Number(params.transportFee) || 0,
+      taxAmount: Number(params.taxAmount) || 0,
+      totalAmount: total,
+      advanceAmount: adv,
+      remainingAmount: rem,
       advancePaid: true,
+      paymentStatus: params.paymentStatus || "Paid",
       contractAccepted: true,
+      contractId: params.contractId || "",
       workflowStage: "Booking Confirmed",
       status: "Confirmed",
       lockId: params.lockId || "",

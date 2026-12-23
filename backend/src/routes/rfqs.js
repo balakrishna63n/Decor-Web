@@ -66,14 +66,16 @@ function calculateVenueToDecoratorDistanceKm(venue, decorator) {
   }
 
   const decCity = typeof decorator.city === "string" ? decorator.city.trim().toLowerCase() : "";
-  if (
-    venue.city &&
-    decCity &&
-    (decCity === venue.city.toLowerCase() ||
-      decCity.includes(venue.city.toLowerCase()) ||
-      venue.city.toLowerCase().includes(decCity))
-  ) {
-    return 12;
+  const vCity = typeof venue.city === "string" ? venue.city.trim().toLowerCase() : "";
+  if (vCity && decCity) {
+    if (decCity === vCity || decCity.includes(vCity) || vCity.includes(decCity)) {
+      return 12;
+    }
+    const decTokens = decCity.split(/[\s,.-]+/).filter((t) => t.length >= 3);
+    const vTokens = vCity.split(/[\s,.-]+/).filter((t) => t.length >= 3);
+    if (decTokens.some((t) => vTokens.includes(t))) {
+      return 12;
+    }
   }
 
   return 999;
@@ -236,6 +238,32 @@ router.post("/", async (req, res, next) => {
           decoratorId: decId,
           studioName: typeof dec.studioName === "string" ? dec.studioName : "Decorator Studio",
           distanceKm,
+        });
+      }
+    }
+
+    // Fallback: if no decorator matched by coordinates/pincode/city, assign to approved active decorators
+    if (matchedDecorators.length === 0 && approvedDecorators.length > 0) {
+      for (const dec of approvedDecorators) {
+        const decId = typeof dec.id === "string" ? dec.id : "";
+        if (!decId) continue;
+        await db.collection("rfq_assignments").updateOne(
+          { rfqId, decoratorId: decId },
+          {
+            $setOnInsert: {
+              rfqId,
+              decoratorId: decId,
+              distanceKm: null,
+              status: "Submitted",
+              assignedAt: submittedAt,
+            },
+          },
+          { upsert: true }
+        );
+        matchedDecorators.push({
+          decoratorId: decId,
+          studioName: typeof dec.studioName === "string" ? dec.studioName : "Decorator Studio",
+          distanceKm: null,
         });
       }
     }

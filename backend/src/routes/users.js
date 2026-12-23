@@ -54,8 +54,8 @@ router.get("/:userId", authenticate, async (req, res, next) => {
   }
 });
 
-// PATCH /api/v1/users/:userId
-router.patch("/:userId", authenticate, async (req, res, next) => {
+// PUT /api/v1/users/:userId
+router.put("/:userId", authenticate, async (req, res, next) => {
   try {
     const { userId } = req.params;
     if (!canAccessUser(req.user, userId)) {
@@ -126,7 +126,11 @@ router.patch("/:userId", authenticate, async (req, res, next) => {
       ];
       for (const key of allowed) {
         if (body[key] !== undefined) {
-          updates[key] = typeof body[key] === "string" ? body[key].trim() : body[key];
+          if (key === "profileImage" && typeof body[key] === "string") {
+            updates[key] = await persistDataUrlToUpload(body[key], "", userId);
+          } else {
+            updates[key] = typeof body[key] === "string" ? body[key].trim() : body[key];
+          }
         }
       }
     }

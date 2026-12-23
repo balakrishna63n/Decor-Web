@@ -110,12 +110,12 @@ router.post("/", async (req, res, next) => {
         }
       }
 
-      if (data.paymentStatus === "Failed") {
+      if (data.paymentStatus === "Failed" || (data.packageId && data.paymentStatus !== "Paid")) {
         return sendError(
           res,
           402,
           "PAYMENT_FAILED",
-          "Advance payment failed. Booking cannot be confirmed without successful payment."
+          "Advance payment failed or not completed. Booking cannot be confirmed without successful payment."
         );
       }
 
@@ -176,8 +176,8 @@ router.post("/", async (req, res, next) => {
   }
 });
 
-// PATCH /api/v1/bookings/:bookingId/status
-router.patch("/:bookingId/status", async (req, res, next) => {
+// PUT /api/v1/bookings/:bookingId/status
+router.put("/:bookingId/status", async (req, res, next) => {
   try {
     const { bookingId } = req.params;
     const { status, workflowStage } = req.body || {};
@@ -278,6 +278,21 @@ router.post("/:bookingId/event-photos", async (req, res, next) => {
       createdAt: new Date().toISOString(),
     };
     await db.collection("before_after_photos").insertOne({ ...doc });
+    await db.collection("bookings").updateOne(
+      { id: bookingId },
+      {
+        $push: {
+          verificationPhotos: {
+            id: doc.id,
+            url: doc.url,
+            label: doc.label || "Setup Photo",
+            verified: true,
+            createdAt: doc.createdAt,
+          },
+        },
+        $set: { updatedAt: doc.createdAt },
+      }
+    );
     return res.status(201).json({ ok: true, photo: doc });
   } catch (err) {
     return next(err);
@@ -315,7 +330,14 @@ router.post("/:bookingId/signoff", async (req, res, next) => {
       .collection("bookings")
       .updateOne(
         { id: bookingId },
-        { $set: { status: "Settled", settled60: true, updatedAt: new Date().toISOString() } }
+        {
+          $set: {
+            status: "Settled",
+            settled60: true,
+            workflowStage: "Customer Sign-Off",
+            updatedAt: new Date().toISOString(),
+          },
+        }
       );
     return res.status(201).json({ ok: true, signoff: doc });
   } catch (err) {

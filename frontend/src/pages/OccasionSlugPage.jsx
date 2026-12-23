@@ -21,7 +21,7 @@ export default function OccasionSlugPage() {
         );
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pb-20 pt-8 sm:px-6 lg:px-8 space-y-8">
+    <div className="mx-auto min-h-[calc(100vh-4rem)] max-w-7xl px-4 pb-20 pt-8 sm:px-6 lg:px-8 space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-5">
         <div className="space-y-1.5">
           <Link
@@ -105,7 +105,7 @@ export default function OccasionSlugPage() {
                 </div>
 
                 <Link
-                  to={`/occasions/${slug}/${item.id}`}
+                  to={`/book/${item.id}`}
                   className="block w-full rounded-none bg-[#D99A28] py-2.5 text-center text-xs font-semibold text-white shadow-[0_0_16px_rgba(217,154,40,0.4)] transition-all hover:brightness-105"
                 >
                   Book Now

@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
+  ArrowRight,
   CalendarDays,
   CheckCircle2,
   CreditCard,
@@ -25,6 +26,15 @@ export default function OccasionDetailPage() {
   const decorator = decoratorsList.find((d) => d.id === pkg?.decoratorId);
   const advPct = publicSettings?.advancePct || 40;
 
+  const galleryImages = useMemo(() => {
+    if (!pkg) return [];
+    const pkgPhotos = [pkg.image, ...(Array.isArray(pkg.photos) ? pkg.photos : [])].filter(Boolean);
+    const decPhotos = Array.isArray(decorator?.previousPhotos) ? decorator.previousPhotos : [];
+    const merged = Array.from(new Set([...pkgPhotos, ...decPhotos]));
+    return merged.length > 0 ? merged : ["/images/wedding-1.jpg"];
+  }, [decorator, pkg]);
+
+  const [selectedImage, setSelectedImage] = useState("");
   const [eventDate, setEventDate] = useState("");
   const [venue, setVenue] = useState("");
   const [phone, setPhone] = useState("");
@@ -33,6 +43,17 @@ export default function OccasionDetailPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [celebrate, setCelebrate] = useState(false);
+
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [id]);
+
+  useEffect(() => {
+    setSelectedImage(galleryImages[0] || "");
+    setCelebrate(false);
+    setError("");
+    setLockInfo(null);
+  }, [id, galleryImages]);
 
   useEffect(() => {
     if (!session?.id) return;
@@ -46,13 +67,25 @@ export default function OccasionDetailPage() {
       });
   }, [session]);
 
+  const relatedPackages = useMemo(() => {
+    if (!pkg) return [];
+    const others = packages.filter((p) => p.id !== pkg.id);
+    const sameCategoryOrStudio = others.filter(
+      (p) =>
+        p.category?.toLowerCase() === pkg.category?.toLowerCase() ||
+        p.decoratorId === pkg.decoratorId
+    );
+    const list = sameCategoryOrStudio.length > 0 ? sameCategoryOrStudio : others;
+    return list.slice(0, 8);
+  }, [packages, pkg]);
+
   if (!pkg) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-20 text-center space-y-4">
+      <div className="mx-auto min-h-[calc(100vh-4rem)] max-w-4xl px-4 py-20 text-center space-y-4">
         <h1 className="font-serif text-3xl font-semibold text-[#24384A]">Package Not Found</h1>
         <Link
           to={`/occasions/${slug}`}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#24384A] px-5 py-2.5 text-xs font-semibold text-white"
+          className="inline-flex items-center gap-1.5 bg-[#24384A] px-5 py-2.5 text-xs font-semibold text-white"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> Back to Occasions
         </Link>
@@ -124,199 +157,186 @@ export default function OccasionDetailPage() {
     }
   };
 
+  const activeImg = selectedImage || galleryImages[0];
+
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-20 pt-8 sm:px-6 lg:px-8 space-y-8">
-      {celebrate && <ConfettiCanvas />}
+    <div className="bg-[#FFF9F5]/40 pb-20">
+      <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 lg:px-8 space-y-12">
+        <Link
+          to={pkg.decoratorId ? `/decorators/${pkg.decoratorId}` : `/occasions/${slug}`}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#24384A]/75 hover:text-[#D99A28]"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" /> Back
+        </Link>
 
-      <Link
-        to={`/occasions/${slug}`}
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#24384A]/75 hover:text-[#D99A28]"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" /> Back to {slug === "all" ? "Collections" : slug}
-      </Link>
+        {/* Flipkart / Meesho Style 2-Column Product + Booking Layout */}
+        <div className="grid gap-8 lg:grid-cols-12 items-start">
+          {/* Left Column: Sticky Thumbnail Strip + Main Square Image */}
+          <div className="lg:col-span-6 lg:sticky lg:top-24">
+            <div className="flex flex-col-reverse sm:flex-row gap-3">
+              {galleryImages.length > 1 && (
+                <div className="flex sm:flex-col gap-2 overflow-x-auto sm:overflow-y-auto sm:max-h-[460px] shrink-0">
+                  {galleryImages.map((imgUrl, idx) => {
+                    const isSelected = activeImg === imgUrl;
+                    return (
+                      <button
+                        key={`${imgUrl}-${idx}`}
+                        type="button"
+                        onClick={() => setSelectedImage(imgUrl)}
+                        className={`h-16 w-16 sm:h-18 sm:w-18 shrink-0 overflow-hidden rounded-none border-2 transition-all cursor-pointer ${
+                          isSelected
+                            ? "border-[#D99A28]"
+                            : "border-[#E8DFD5] opacity-75 hover:opacity-100"
+                        }`}
+                      >
+                        <img
+                          src={imgUrl}
+                          alt={`${pkg.title} view ${idx + 1}`}
+                          className="h-full w-full object-cover"
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
 
-      <div className="grid gap-8 lg:grid-cols-12">
-        <div className="lg:col-span-7 space-y-5">
-          <div className="overflow-hidden rounded-3xl border border-border bg-surface shadow-sm">
-            <img
-              src={pkg.image || pkg.photos?.[0] || "/images/wedding-1.jpg"}
-              alt={pkg.title}
-              className="h-80 sm:h-96 w-full object-cover"
-            />
+              <div className="flex-1 aspect-square overflow-hidden rounded-none border border-[#E8DFD5] bg-white shadow-xs">
+                <img
+                  src={activeImg}
+                  alt={pkg.title}
+                  className="h-full w-full object-cover"
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="rounded-3xl border border-border bg-surface p-6 space-y-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#D99A28]">
-                  {pkg.decoratorName} • {pkg.location}
-                </span>
-                <h1 className="font-serif text-3xl font-semibold text-[#24384A] mt-1">
+          {/* Right Column: Package Details + Instant Booking */}
+          <div className="lg:col-span-6 space-y-5">
+            <div className="border border-[#E8DFD5] bg-white p-6 shadow-xs space-y-5">
+              <div className="space-y-2 border-b border-[#E8DFD5] pb-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[#D99A28]">
+                    {pkg.decoratorName || decorator?.studioName}
+                    {pkg.location ? ` • ${pkg.location}` : ""}
+                  </span>
+                  <span className="inline-flex items-center gap-1 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                    <ShieldCheck className="h-3.5 w-3.5" /> Verified Studio
+                  </span>
+                </div>
+
+                <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#24384A]">
                   {pkg.title}
                 </h1>
-              </div>
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#FCE8E5] px-3 py-1 text-xs font-semibold text-[#D99A28]">
-                <Star className="h-3.5 w-3.5 fill-[#D99A28]" /> {pkg.rating || "4.9"}
-              </span>
-            </div>
 
-            {Array.isArray(pkg.includes) && pkg.includes.length > 0 && (
-              <div className="border-t border-border pt-4 space-y-2">
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-[#24384A]">
-                  What&apos;s Included
-                </h2>
-                <ul className="grid gap-2 sm:grid-cols-2 text-xs text-muted-foreground">
-                  {pkg.includes.map((inc) => (
-                    <li key={inc} className="flex items-center gap-2">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                      {inc}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="lg:col-span-5">
-          <div className="sticky top-24 rounded-3xl border border-border bg-surface p-6 shadow-sm space-y-5">
-            <div className="flex items-baseline justify-between border-b border-border pb-4">
-              <div>
-                <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
-                  Package Price
-                </p>
-                <p className="font-serif text-3xl font-bold text-[#24384A]">
-                  {formatINR(totalAmount)}
-                </p>
-              </div>
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
-                <ShieldCheck className="h-3.5 w-3.5" /> Verified Studio
-              </span>
-            </div>
-
-            <div className="rounded-2xl bg-[#FFF9F5] border border-border p-4 text-xs space-y-1.5">
-              <div className="flex items-center gap-1.5 font-semibold text-[#24384A] pb-1">
-                <CreditCard className="h-3.5 w-3.5 text-[#D99A28]" /> Milestone Payment Plan
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">{advPct}% Advance (to lock date)</span>
-                <span className="font-semibold text-emerald-700">{formatINR(advanceAmount)}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">
-                  {100 - advPct}% Balance (on sign-off)
-                </span>
-                <span className="font-semibold text-[#24384A]">{formatINR(balanceAmount)}</span>
-              </div>
-            </div>
-
-            {error && (
-              <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
-                {error}
-              </div>
-            )}
-
-            {celebrate ? (
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center space-y-3">
-                <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" />
-                <h3 className="font-serif text-2xl font-semibold text-[#24384A]">
-                  Booking Confirmed!
-                </h3>
-                <p className="text-xs text-muted-foreground">
-                  Your slot has been reserved and the studio has been notified.
-                </p>
-                <Link
-                  to="/bookings"
-                  className="inline-block w-full rounded-full bg-[#24384A] py-2.5 text-xs font-semibold text-white"
-                >
-                  View My Bookings
-                </Link>
-              </div>
-            ) : !session ? (
-              <div className="rounded-2xl border border-border bg-[#FFF9F5] p-5 text-center space-y-3">
-                <Lock className="mx-auto h-7 w-7 text-[#D99A28]" />
-                <p className="text-xs text-muted-foreground">
-                  Please sign in to lock your date and confirm this booking.
-                </p>
-                <Link
-                  to="/login"
-                  className="inline-block w-full rounded-full bg-[#D99A28] py-2.5 text-xs font-semibold text-white"
-                >
-                  Sign In / Register
-                </Link>
-              </div>
-            ) : (
-              <form onSubmit={handleConfirm} className="space-y-3.5">
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-[#24384A] flex items-center gap-1.5">
-                    <CalendarDays className="h-3.5 w-3.5 text-[#D99A28]" /> Event Date
-                  </label>
-                  <div className="flex gap-2">
-                    <input
-                      type="date"
-                      value={eventDate}
-                      onChange={(e) => {
-                        setEventDate(e.target.value);
-                        setLockInfo(null);
-                      }}
-                      className="h-10 flex-1 rounded-xl border border-border bg-white px-3 text-sm outline-none"
-                      required
-                    />
-                    <button
-                      type="button"
-                      disabled={locking || !eventDate}
-                      onClick={handleLockSlot}
-                      className="rounded-xl border border-[#24384A] px-3 text-xs font-semibold text-[#24384A] hover:bg-[#24384A] hover:text-white transition-colors disabled:opacity-50 cursor-pointer"
-                    >
-                      {locking ? "Locking..." : lockInfo ? "Locked" : "Lock Slot"}
-                    </button>
+                <div className="flex flex-wrap items-baseline justify-between gap-3 pt-1">
+                  <div className="flex items-baseline gap-2">
+                    <span className="font-serif text-3xl font-bold text-[#24384A]">
+                      {formatINR(totalAmount)}
+                    </span>
+                    <span className="text-xs text-muted-foreground capitalize">
+                      ({pkg.category || "Event"})
+                    </span>
                   </div>
-                  {lockInfo?.lockId && (
-                    <p className="text-[11px] font-medium text-emerald-700">
-                      Slot reserved ({lockInfo.lockId}). Complete booking before expiry.
-                    </p>
-                  )}
+                  <span className="inline-flex items-center gap-1 bg-[#FFF9F5] border border-[#E8DFD5] px-2.5 py-1 text-xs font-semibold text-[#24384A]">
+                    <Star className="h-3.5 w-3.5 fill-[#D99A28] text-[#D99A28]" />
+                    {pkg.rating || "4.9"}
+                  </span>
                 </div>
+              </div>
 
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-[#24384A] flex items-center gap-1.5">
-                    <MapPin className="h-3.5 w-3.5 text-[#D99A28]" /> Venue / Hall Address
-                  </label>
-                  <input
-                    type="text"
-                    value={venue}
-                    onChange={(e) => setVenue(e.target.value)}
-                    placeholder="Enter event venue and city"
-                    className="h-10 w-full rounded-xl border border-border bg-white px-3 text-sm outline-none"
-                    required
-                  />
+              {/* Milestone Payment Summary */}
+              <div className="bg-[#FFF9F5] border border-[#E8DFD5] p-4 text-xs space-y-1.5">
+                <div className="flex items-center gap-1.5 font-semibold text-[#24384A] pb-1">
+                  <CreditCard className="h-3.5 w-3.5 text-[#D99A28]" /> Milestone Payment Plan
                 </div>
-
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-[#24384A]">Contact Phone</label>
-                  <input
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+91 98400 00000"
-                    className="h-10 w-full rounded-xl border border-border bg-white px-3 text-sm outline-none"
-                    required
-                  />
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">{advPct}% Advance (to lock date)</span>
+                  <span className="font-semibold text-emerald-700">{formatINR(advanceAmount)}</span>
                 </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">
+                    {100 - advPct}% Balance (on sign-off)
+                  </span>
+                  <span className="font-semibold text-[#24384A]">{formatINR(balanceAmount)}</span>
+                </div>
+              </div>
 
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full rounded-full bg-[#D99A28] py-3 text-sm font-semibold text-white shadow-md hover:brightness-105 disabled:opacity-60 cursor-pointer"
+              {Array.isArray(pkg.includes) && pkg.includes.length > 0 && (
+                <div className="space-y-2 border-t border-[#E8DFD5] pt-4">
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-[#24384A]">
+                    What&apos;s Included
+                  </h2>
+                  <ul className="grid gap-2 sm:grid-cols-2 text-xs text-muted-foreground">
+                    {pkg.includes.map((inc) => (
+                      <li key={inc} className="flex items-center gap-2">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                        {inc}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              <div className="border-t border-[#E8DFD5] pt-4 space-y-3">
+                <Link
+                  to={`/book/${pkg.id}`}
+                  className="block w-full bg-[#D99A28] py-3 text-center text-sm font-semibold text-white shadow-sm hover:bg-[#C88E26] transition-colors"
                 >
-                  {submitting
-                    ? "Confirming Booking..."
-                    : `Pay ${formatINR(advanceAmount)} Advance & Book`}
-                </button>
-              </form>
-            )}
+                  Book Now
+                </Link>
+              </div>
+            </div>
           </div>
         </div>
+
+        {/* Bottom Section: Related Decoration Packages */}
+        {relatedPackages.length > 0 && (
+          <section className="space-y-4 border-t border-[#E8DFD5] pt-8">
+            <div className="flex items-center justify-between">
+              <h2 className="font-serif text-2xl font-semibold text-[#24384A]">
+                Related Decorations
+              </h2>
+              <Link
+                to={`/occasions/${pkg.category || "all"}`}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#D99A28] hover:underline"
+              >
+                View All <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+              {relatedPackages.map((rel) => {
+                const relImg = rel.image || rel.photos?.[0] || "/images/wedding-1.jpg";
+                return (
+                  <Link
+                    key={rel.id}
+                    to={`/occasions/${rel.category || "all"}/${rel.id}`}
+                    className="group flex flex-col overflow-hidden rounded-none border border-[#E8DFD5] bg-white shadow-xs transition-all hover:shadow-md"
+                  >
+                    <div className="aspect-square w-full overflow-hidden rounded-none bg-[#1A2634]">
+                      <img
+                        src={relImg}
+                        alt={rel.title}
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                    </div>
+                    <div className="p-3 space-y-1">
+                      <h3 className="truncate font-serif text-sm font-semibold text-[#24384A]">
+                        {rel.title}
+                      </h3>
+                      <p className="text-[11px] capitalize text-muted-foreground">
+                        {rel.category || "Event"}
+                      </p>
+                      <p className="text-sm font-bold text-[#24384A] pt-0.5">
+                        {formatINR(rel.price)}
+                      </p>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        )}
       </div>
     </div>
   );

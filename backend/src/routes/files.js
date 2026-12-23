@@ -1,16 +1,9 @@
 import { Router } from "express";
 import multer from "multer";
-import path from "path";
-import { readFile } from "fs/promises";
 import { config } from "../config/env.js";
 import { getDb } from "../lib/mongodb.js";
 import { sendError } from "../lib/errors.js";
-import {
-  deleteUploadedFile,
-  MIME_MAP,
-  saveBufferToUploads,
-  UPLOAD_DIR,
-} from "../lib/uploads.js";
+import { MIME_MAP, saveBufferToUploads } from "../lib/uploads.js";
 import { authenticate, optionalAuth } from "../middleware/auth.js";
 
 const router = Router();
@@ -67,44 +60,28 @@ router.get("/:fileId", async (req, res, next) => {
     const db = await getDb();
     const meta = await db.collection("files").findOne({ id: fileId });
 
-    let safeName = "";
-    let contentType = meta?.mimeType || "";
-
-    if (meta?.data) {
-      const buffer = Buffer.isBuffer(meta.data)
-        ? meta.data
-        : meta.data?.buffer
-        ? Buffer.from(meta.data.buffer)
-        : null;
-      if (buffer) {
-        const ext = (meta.fileName || "").split(".").pop()?.toLowerCase() || "";
-        res.setHeader("Content-Type", contentType || MIME_MAP[ext] || "application/octet-stream");
-        res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
-        return res.status(200).send(buffer);
-      }
+    if (!meta?.data) {
+      return sendError(res, 404, "NOT_FOUND", "File not found.");
     }
 
-    if (meta?.fileName) {
-      safeName = path.basename(meta.fileName);
-    } else {
-      // Allow serving legacy filename directly if strictly basename-safe
-      const candidate = path.basename(fileId);
-      if (!candidate || candidate !== fileId) {
-        return sendError(res, 400, "INVALID_FILE_ID", "Invalid file identifier.");
-      }
-      safeName = candidate;
+    const buffer = Buffer.isBuffer(meta.data)
+      ? meta.data
+      : meta.data?.buffer
+      ? Buffer.from(meta.data.buffer)
+      : null;
+
+    if (!buffer) {
+      return sendError(res, 404, "NOT_FOUND", "File data unavailable.");
     }
 
-    const filePath = path.join(UPLOAD_DIR, safeName);
-    const buffer = await readFile(filePath);
-    const ext = safeName.split(".").pop()?.toLowerCase() || "";
-    res.setHeader("Content-Type", contentType || MIME_MAP[ext] || "application/octet-stream");
+    const ext = (meta.fileName || "").split(".").pop()?.toLowerCase() || "";
+    res.setHeader(
+      "Content-Type",
+      meta.mimeType || MIME_MAP[ext] || "application/octet-stream"
+    );
     res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
     return res.status(200).send(buffer);
   } catch (err) {
-    if (err?.code === "ENOENT") {
-      return sendError(res, 404, "NOT_FOUND", "File not found.");
-    }
     return next(err);
   }
 });
@@ -125,7 +102,6 @@ router.delete("/:fileId", authenticate, async (req, res, next) => {
       return sendError(res, 403, "FORBIDDEN", "Not authorized to delete this file.");
     }
 
-    await deleteUploadedFile(meta.fileName);
     await db.collection("files").deleteOne({ id: fileId });
     return res.json({ ok: true });
   } catch (err) {

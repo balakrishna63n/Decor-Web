@@ -16,6 +16,7 @@ import {
   Lock,
   MapPin,
   ShieldCheck,
+  Star,
   Trash2,
   Upload,
   UserCheck,
@@ -104,6 +105,10 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
   const [password, setPassword] = useState(initialDraft?.password || "");
   const [showPassword, setShowPassword] = useState(false);
   const [showReviewPassword, setShowReviewPassword] = useState(false);
+  const [profileImage, setProfileImage] = useState(initialDraft?.profileImage || null);
+  const [uploadingProfileImage, setUploadingProfileImage] = useState(false);
+  const [bannerImage, setBannerImage] = useState(initialDraft?.bannerImage || null);
+  const [uploadingBannerImage, setUploadingBannerImage] = useState(false);
 
   // Step 2: Business Details & KYC
   const [businessDetails, setBusinessDetails] = useState(initialDraft?.businessDetails || "");
@@ -132,7 +137,19 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
   const [portfolioImages, setPortfolioImages] = useState(
     Array.isArray(initialDraft?.portfolioImages) ? initialDraft.portfolioImages : []
   );
+  const [categoryPhotosMap, setCategoryPhotosMap] = useState(
+    initialDraft?.categoryPhotosMap && typeof initialDraft.categoryPhotosMap === "object"
+      ? initialDraft.categoryPhotosMap
+      : {}
+  );
+  const [activePortfolioTag, setActivePortfolioTag] = useState(
+    initialDraft?.activePortfolioTag || ""
+  );
+  const [featuredPortfolioImage, setFeaturedPortfolioImage] = useState(
+    initialDraft?.featuredPortfolioImage || ""
+  );
   const [uploadingPortfolio, setUploadingPortfolio] = useState(false);
+  const [uploadingCategoryTag, setUploadingCategoryTag] = useState("");
   const [portfolioTags, setPortfolioTags] = useState(
     Array.isArray(initialDraft?.portfolioTags) ? initialDraft.portfolioTags : []
   );
@@ -151,6 +168,8 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
         email,
         mobileNumber,
         password,
+        profileImage,
+        bannerImage,
         businessDetails,
         gstNumber,
         panNumber,
@@ -166,6 +185,9 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
         baseLocation,
         serviceRadiusKm,
         portfolioImages,
+        categoryPhotosMap,
+        activePortfolioTag,
+        featuredPortfolioImage,
         portfolioTags,
       };
       localStorage.setItem(draftStorageKey, JSON.stringify(draft));
@@ -182,6 +204,8 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
     email,
     mobileNumber,
     password,
+    profileImage,
+    bannerImage,
     businessDetails,
     gstNumber,
     panNumber,
@@ -197,6 +221,9 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
     baseLocation,
     serviceRadiusKm,
     portfolioImages,
+    categoryPhotosMap,
+    activePortfolioTag,
+    featuredPortfolioImage,
     portfolioTags,
   ]);
 
@@ -284,11 +311,15 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
     }
 
     if (step === 5) {
-      if (portfolioImages.length === 0) {
-        errors.portfolioImages = "Please upload at least 1 portfolio image.";
-      }
       if (portfolioTags.length === 0) {
-        errors.portfolioTags = "Please select at least 1 portfolio tag.";
+        errors.portfolioTags = "Please select at least 1 portfolio category.";
+      }
+      const totalCategoryPhotos = portfolioTags.reduce(
+        (sum, tag) => sum + (Array.isArray(categoryPhotosMap[tag]) ? categoryPhotosMap[tag].length : 0),
+        0
+      );
+      if (totalCategoryPhotos === 0 && portfolioImages.length === 0) {
+        errors.portfolioImages = "Please upload at least 1 portfolio image for your selected categories.";
       }
     }
 
@@ -403,6 +434,41 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
     }
   };
 
+  const handleProfileImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    clearFieldError("profileImage");
+    if (!PORTFOLIO_ACCEPTED_TYPES.includes(file.type)) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        profileImage: `"${file.name}" is not supported (JPG, PNG, WEBP only).`,
+      }));
+      return;
+    }
+    if (file.size > PORTFOLIO_MAX_BYTES) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        profileImage: `"${file.name}" exceeds the 5 MB size limit.`,
+      }));
+      return;
+    }
+
+    setUploadingProfileImage(true);
+    try {
+      const url = await uploadFile(file);
+      setProfileImage({ name: file.name, size: file.size, url });
+    } catch (err) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        profileImage: err?.message || "Failed to upload business logo. Please try again.",
+      }));
+    } finally {
+      setUploadingProfileImage(false);
+    }
+  };
+
   const handlePortfolioUpload = async (e) => {
     const files = Array.from(e.target.files || []);
     e.target.value = "";
@@ -436,6 +502,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
         })
       );
       setPortfolioImages((prev) => [...prev, ...uploaded]);
+      setFeaturedPortfolioImage((prev) => prev || uploaded[0]?.url || "");
     } catch (err) {
       setFieldErrors((prev) => ({
         ...prev,
@@ -446,11 +513,132 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
     }
   };
 
+  const handleRemovePortfolioImage = (idx) => {
+    setPortfolioImages((prev) => {
+      const targetUrl = prev[idx]?.url;
+      const next = prev.filter((_, i) => i !== idx);
+      if (targetUrl && featuredPortfolioImage === targetUrl) {
+        setFeaturedPortfolioImage(next[0]?.url || "");
+      }
+      return next;
+    });
+  };
+
+  const handleBannerImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    clearFieldError("bannerImage");
+    if (!PORTFOLIO_ACCEPTED_TYPES.includes(file.type)) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        bannerImage: `"${file.name}" is not supported (JPG, PNG, WEBP only).`,
+      }));
+      return;
+    }
+    if (file.size > PORTFOLIO_MAX_BYTES) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        bannerImage: `"${file.name}" exceeds the 5 MB size limit.`,
+      }));
+      return;
+    }
+
+    setUploadingBannerImage(true);
+    try {
+      const url = await uploadFile(file);
+      setBannerImage({ name: file.name, size: file.size, url });
+    } catch (err) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        bannerImage: err?.message || "Failed to upload banner image. Please try again.",
+      }));
+    } finally {
+      setUploadingBannerImage(false);
+    }
+  };
+
+  const handleCategoryPortfolioUpload = async (tag, e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = "";
+    if (files.length === 0) return;
+
+    clearFieldError("portfolioImages");
+
+    for (const file of files) {
+      if (!PORTFOLIO_ACCEPTED_TYPES.includes(file.type)) {
+        setFieldErrors((prev) => ({
+          ...prev,
+          portfolioImages: `"${file.name}" is not supported (JPG, PNG, WEBP only).`,
+        }));
+        return;
+      }
+      if (file.size > PORTFOLIO_MAX_BYTES) {
+        setFieldErrors((prev) => ({
+          ...prev,
+          portfolioImages: `"${file.name}" exceeds the 5 MB per-image limit.`,
+        }));
+        return;
+      }
+    }
+
+    setUploadingCategoryTag(tag);
+    setUploadingPortfolio(true);
+    try {
+      const uploaded = await Promise.all(
+        files.map(async (file) => {
+          const url = await uploadFile(file);
+          return { name: file.name, size: file.size, url };
+        })
+      );
+      setCategoryPhotosMap((prev) => ({
+        ...prev,
+        [tag]: [...(Array.isArray(prev[tag]) ? prev[tag] : []), ...uploaded],
+      }));
+      setFeaturedPortfolioImage((prev) => prev || uploaded[0]?.url || "");
+    } catch (err) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        portfolioImages: err?.message || "Failed to upload portfolio images. Please try again.",
+      }));
+    } finally {
+      setUploadingCategoryTag("");
+      setUploadingPortfolio(false);
+    }
+  };
+
+  const handleRemoveCategoryImage = (tag, idx) => {
+    setCategoryPhotosMap((prev) => {
+      const current = Array.isArray(prev[tag]) ? prev[tag] : [];
+      const removedUrl = current[idx]?.url;
+      const nextList = current.filter((_, i) => i !== idx);
+      const nextMap = { ...prev, [tag]: nextList };
+      if (removedUrl && featuredPortfolioImage === removedUrl) {
+        const remainingUrl =
+          nextList[0]?.url ||
+          Object.values(nextMap)
+            .flat()
+            .find((item) => item?.url)?.url ||
+          "";
+        setFeaturedPortfolioImage(remainingUrl);
+      }
+      return nextMap;
+    });
+  };
+
   const togglePortfolioTag = (tag) => {
     clearFieldError("portfolioTags");
-    setPortfolioTags((prev) =>
-      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
-    );
+    setPortfolioTags((prev) => {
+      const exists = prev.includes(tag);
+      const next = exists ? prev.filter((t) => t !== tag) : [...prev, tag];
+      if (!exists) {
+        setActivePortfolioTag(tag);
+      } else if (activePortfolioTag === tag) {
+        setActivePortfolioTag(next[0] || "");
+      }
+      return next;
+    });
   };
 
   const handleSubmitRegistration = async () => {
@@ -465,10 +653,22 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
 
     setSubmitting(true);
     try {
-      const imageUrls = portfolioImages.map((img) => img.url);
       const categoryPhotos = {};
+      const allUrls = [];
       for (const tag of portfolioTags) {
-        categoryPhotos[tag] = imageUrls;
+        const tagImgs = Array.isArray(categoryPhotosMap[tag]) ? categoryPhotosMap[tag] : [];
+        const urls = tagImgs.map((img) => img.url).filter(Boolean);
+        if (urls.length > 0) {
+          categoryPhotos[tag] = urls;
+          allUrls.push(...urls);
+        }
+      }
+      const fallbackUrls = portfolioImages.map((img) => img.url).filter(Boolean);
+      const imageUrls = Array.from(new Set(allUrls.length > 0 ? allUrls : fallbackUrls));
+      if (Object.keys(categoryPhotos).length === 0 && imageUrls.length > 0) {
+        for (const tag of portfolioTags) {
+          categoryPhotos[tag] = imageUrls;
+        }
       }
 
       const profile = {
@@ -498,6 +698,9 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
         baseLocation: baseLocation.trim(),
         serviceRadiusKm: Number(serviceRadiusKm),
         portfolioTags,
+        profileImage: profileImage?.url || "",
+        bannerImage: bannerImage?.url || "",
+        featuredPortfolioImage: featuredPortfolioImage || imageUrls[0] || "",
         previousPhotos: imageUrls,
         categoryPhotos,
         kycStatus: "Pending",
@@ -541,6 +744,8 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
     setEmail("");
     setMobileNumber("");
     setPassword("");
+    setProfileImage(null);
+    setBannerImage(null);
     setBusinessDetails("");
     setGstNumber("");
     setPanNumber("");
@@ -556,6 +761,9 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
     setBaseLocation("");
     setServiceRadiusKm("25");
     setPortfolioImages([]);
+    setCategoryPhotosMap({});
+    setActivePortfolioTag("");
+    setFeaturedPortfolioImage("");
     setPortfolioTags([]);
   };
 
@@ -800,6 +1008,115 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                     </div>
                     {fieldErrors.password && (
                       <p className="text-xs text-red-600">{fieldErrors.password}</p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Business Logo / Profile Image & Studio Banner Image */}
+                <div className="grid gap-5 sm:grid-cols-2 pt-1">
+                  <div className="space-y-2">
+                    <label className="block text-xs font-semibold text-[#24384A]">
+                      Business Logo / Profile Image{" "}
+                      <span className="text-[11px] font-normal text-[#24384A]/55">(Optional)</span>
+                    </label>
+                    <div className="flex flex-wrap items-center gap-3">
+                      {profileImage?.url ? (
+                        <div className="relative h-16 w-16 overflow-hidden rounded-2xl border border-[#24384A]/15 bg-[#FFF9F5] shrink-0">
+                          <img
+                            src={profileImage.url}
+                            alt="Business logo preview"
+                            className="h-full w-full object-cover"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setProfileImage(null)}
+                            aria-label="Remove business logo"
+                            className="absolute top-1 right-1 rounded-md bg-white/90 p-0.5 text-red-600 shadow-xs hover:bg-red-600 hover:text-white transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
+                      ) : null}
+
+                      <label className="inline-flex items-center gap-2 rounded-xl border border-dashed border-[#24384A]/25 bg-[#FFF9F5]/60 px-4 py-2.5 text-xs font-semibold text-[#24384A] hover:border-[#D99A28] transition-colors cursor-pointer">
+                        {uploadingProfileImage ? (
+                          <Loader2 className="h-4 w-4 animate-spin text-[#24384A]" />
+                        ) : (
+                          <Upload className="h-4 w-4 text-[#D99A28]" />
+                        )}
+                        <span>
+                          {uploadingProfileImage
+                            ? "Uploading logo..."
+                            : profileImage?.url
+                            ? "Change Logo"
+                            : "Upload Business Logo"}
+                        </span>
+                        <input
+                          type="file"
+                          accept=".jpg,.jpeg,.png,.webp"
+                          onChange={handleProfileImageUpload}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
+                    <p className="text-[11px] text-[#24384A]/55">
+                      Square avatar on Home Page &amp; Profile (JPG, PNG, WEBP · Max 5 MB).
+                    </p>
+                    {fieldErrors.profileImage && (
+                      <p className="text-xs text-red-600">{fieldErrors.profileImage}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="block text-xs font-semibold text-[#24384A]">
+                      Studio Banner Image{" "}
+                      <span className="text-[11px] font-normal text-[#24384A]/55">(Optional)</span>
+                    </label>
+                    <div className="flex flex-wrap items-center gap-3">
+                      {bannerImage?.url ? (
+                        <div className="relative h-16 w-28 overflow-hidden rounded-xl border border-[#24384A]/15 bg-[#FFF9F5] shrink-0">
+                          <img
+                            src={bannerImage.url}
+                            alt="Banner preview"
+                            className="h-full w-full object-cover"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setBannerImage(null)}
+                            aria-label="Remove banner image"
+                            className="absolute top-1 right-1 rounded-md bg-white/90 p-0.5 text-red-600 shadow-xs hover:bg-red-600 hover:text-white transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
+                      ) : null}
+
+                      <label className="inline-flex items-center gap-2 rounded-xl border border-dashed border-[#24384A]/25 bg-[#FFF9F5]/60 px-4 py-2.5 text-xs font-semibold text-[#24384A] hover:border-[#D99A28] transition-colors cursor-pointer">
+                        {uploadingBannerImage ? (
+                          <Loader2 className="h-4 w-4 animate-spin text-[#24384A]" />
+                        ) : (
+                          <ImagePlus className="h-4 w-4 text-[#D99A28]" />
+                        )}
+                        <span>
+                          {uploadingBannerImage
+                            ? "Uploading banner..."
+                            : bannerImage?.url
+                            ? "Change Banner"
+                            : "Upload Studio Banner"}
+                        </span>
+                        <input
+                          type="file"
+                          accept=".jpg,.jpeg,.png,.webp"
+                          onChange={handleBannerImageUpload}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
+                    <p className="text-[11px] text-[#24384A]/55">
+                      Wide cover banner shown at the top of your profile &amp; card.
+                    </p>
+                    {fieldErrors.bannerImage && (
+                      <p className="text-xs text-red-600">{fieldErrors.bannerImage}</p>
                     )}
                   </div>
                 </div>
@@ -1188,11 +1505,17 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
               <div className="space-y-6">
                 <div className="space-y-2">
                   <label className="block text-xs font-semibold text-[#24384A]">
-                    Portfolio Tags <span className="text-red-500">*</span>
+                    Select Portfolio Categories <span className="text-red-500">*</span>
                   </label>
+                  <p className="text-[11px] text-[#24384A]/60">
+                    Click each category you offer, then upload decoration images for that category below.
+                  </p>
                   <div className="grid gap-3 sm:grid-cols-2">
                     {PORTFOLIO_TAGS.map((tag) => {
                       const selected = portfolioTags.includes(tag);
+                      const count = Array.isArray(categoryPhotosMap[tag])
+                        ? categoryPhotosMap[tag].length
+                        : 0;
                       return (
                         <button
                           key={tag}
@@ -1204,7 +1527,10 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                               : "border-[#24384A]/15 bg-[#FFF9F5]/50 text-[#24384A] hover:border-[#D99A28]"
                           }`}
                         >
-                          <span>{tag}</span>
+                          <span>
+                            {tag}
+                            {selected && count > 0 ? ` (${count})` : ""}
+                          </span>
                           {selected && <Check className="h-4 w-4 text-[#D99A28]" />}
                         </button>
                       );
@@ -1215,68 +1541,133 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                   )}
                 </div>
 
-                <div className="space-y-2">
-                  <label className="block text-xs font-semibold text-[#24384A]">
-                    Portfolio Images <span className="text-red-500">*</span>
-                  </label>
-                  <p className="text-[11px] text-[#24384A]/60">
-                    JPG, PNG, WEBP · Max 5 MB per image (multiple allowed)
-                  </p>
-
-                  <label className="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#24384A]/20 bg-[#FFF9F5]/50 p-6 text-center hover:border-[#D99A28] transition-colors cursor-pointer">
-                    {uploadingPortfolio ? (
-                      <Loader2 className="h-6 w-6 animate-spin text-[#24384A]" />
-                    ) : (
-                      <ImagePlus className="h-6 w-6 text-[#24384A]/65" />
-                    )}
-                    <span className="text-xs font-semibold text-[#24384A]">
-                      {uploadingPortfolio
-                        ? "Uploading portfolio images..."
-                        : "Click to upload portfolio images"}
-                    </span>
-                    <input
-                      type="file"
-                      multiple
-                      accept=".jpg,.jpeg,.png,.webp"
-                      onChange={handlePortfolioUpload}
-                      className="hidden"
-                    />
-                  </label>
-
-                  {fieldErrors.portfolioImages && (
-                    <p className="text-xs text-red-600">{fieldErrors.portfolioImages}</p>
-                  )}
-
-                  {portfolioImages.length > 0 && (
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-                      {portfolioImages.map((img, idx) => (
-                        <div
-                          key={`${img.url}-${idx}`}
-                          className="group relative overflow-hidden rounded-xl border border-[#24384A]/12 bg-[#FFF9F5]"
-                        >
-                          <img
-                            src={img.url}
-                            alt={img.name}
-                            className="h-24 w-full object-cover"
-                          />
+                {portfolioTags.length > 0 && (
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap items-center gap-2 border-b border-[#24384A]/10 pb-3">
+                      {portfolioTags.map((tag) => {
+                        const isActive = (activePortfolioTag || portfolioTags[0]) === tag;
+                        const count = Array.isArray(categoryPhotosMap[tag])
+                          ? categoryPhotosMap[tag].length
+                          : 0;
+                        return (
                           <button
+                            key={tag}
                             type="button"
-                            onClick={() =>
-                              setPortfolioImages((prev) => prev.filter((_, i) => i !== idx))
-                            }
-                            aria-label={`Remove ${img.name}`}
-                            className="absolute top-1.5 right-1.5 rounded-lg bg-white/90 p-1 text-red-600 shadow-xs hover:bg-red-600 hover:text-white transition-colors cursor-pointer"
+                            onClick={() => setActivePortfolioTag(tag)}
+                            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                              isActive
+                                ? "bg-[#D99A28] text-white"
+                                : "border border-[#24384A]/15 bg-[#FFF9F5] text-[#24384A] hover:border-[#D99A28]"
+                            }`}
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            {tag} ({count})
                           </button>
-                          <p className="truncate px-2 py-1 text-[10px] text-[#24384A]/75">
-                            {img.name}
-                          </p>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
-                  )}
-                </div>
+
+                    {(() => {
+                      const currentTag = portfolioTags.includes(activePortfolioTag)
+                        ? activePortfolioTag
+                        : portfolioTags[0];
+                      const currentList = Array.isArray(categoryPhotosMap[currentTag])
+                        ? categoryPhotosMap[currentTag]
+                        : [];
+                      const isUploadingThis = uploadingCategoryTag === currentTag;
+
+                      return (
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between">
+                            <label className="block text-xs font-semibold text-[#24384A]">
+                              Upload {currentTag} Photos <span className="text-red-500">*</span>
+                            </label>
+                            <span className="text-[11px] text-[#24384A]/60">
+                              JPG, PNG, WEBP · Max 5 MB per image
+                            </span>
+                          </div>
+
+                          <label className="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#24384A]/20 bg-[#FFF9F5]/50 p-6 text-center hover:border-[#D99A28] transition-colors cursor-pointer">
+                            {isUploadingThis ? (
+                              <Loader2 className="h-6 w-6 animate-spin text-[#24384A]" />
+                            ) : (
+                              <ImagePlus className="h-6 w-6 text-[#24384A]/65" />
+                            )}
+                            <span className="text-xs font-semibold text-[#24384A]">
+                              {isUploadingThis
+                                ? `Uploading ${currentTag} images...`
+                                : `Click to upload ${currentTag} images`}
+                            </span>
+                            <input
+                              type="file"
+                              multiple
+                              accept=".jpg,.jpeg,.png,.webp"
+                              onChange={(e) => handleCategoryPortfolioUpload(currentTag, e)}
+                              className="hidden"
+                            />
+                          </label>
+
+                          {currentList.length > 0 && (
+                            <div className="space-y-2 pt-1">
+                              <p className="text-[11px] font-medium text-[#24384A]/70">
+                                Click <strong>Set Featured</strong> to mark a photo as your Featured Portfolio Image:
+                              </p>
+                              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                {currentList.map((img, idx) => {
+                                  const isFeatured = featuredPortfolioImage === img.url;
+                                  return (
+                                    <div
+                                      key={`${img.url}-${idx}`}
+                                      className={`group relative overflow-hidden rounded-xl border bg-[#FFF9F5] transition-all ${
+                                        isFeatured
+                                          ? "border-[#D99A28] ring-2 ring-[#D99A28]/30"
+                                          : "border-[#24384A]/12"
+                                      }`}
+                                    >
+                                      <img
+                                        src={img.url}
+                                        alt={img.name}
+                                        className="h-24 w-full object-cover"
+                                      />
+                                      <button
+                                        type="button"
+                                        onClick={() => setFeaturedPortfolioImage(img.url)}
+                                        className={`absolute top-1.5 left-1.5 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-semibold shadow-xs transition-colors cursor-pointer ${
+                                          isFeatured
+                                            ? "bg-[#D99A28] text-white"
+                                            : "bg-white/90 text-[#24384A] hover:bg-[#D99A28] hover:text-white"
+                                        }`}
+                                      >
+                                        <Star
+                                          className={`h-3 w-3 ${isFeatured ? "fill-white" : ""}`}
+                                        />
+                                        {isFeatured ? "Featured" : "Set Featured"}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleRemoveCategoryImage(currentTag, idx)}
+                                        aria-label={`Remove ${img.name}`}
+                                        className="absolute top-1.5 right-1.5 rounded-lg bg-white/90 p-1 text-red-600 shadow-xs hover:bg-red-600 hover:text-white transition-colors cursor-pointer"
+                                      >
+                                        <Trash2 className="h-3.5 w-3.5" />
+                                      </button>
+                                      <p className="truncate px-2 py-1 text-[10px] text-[#24384A]/75">
+                                        {img.name}
+                                      </p>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
+                  </div>
+                )}
+
+                {fieldErrors.portfolioImages && (
+                  <p className="text-xs text-red-600">{fieldErrors.portfolioImages}</p>
+                )}
               </div>
             )}
 
@@ -1452,21 +1843,46 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                     </div>
                     <div className="grid grid-cols-[140px_1fr] sm:grid-cols-[180px_1fr] items-start gap-3 pt-1">
                       <span className="font-medium text-[#24384A]/70">
-                        Portfolio Images ({portfolioImages.length}) :
+                        Portfolio Images :
                       </span>
-                      <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
-                        {portfolioImages.map((img, idx) => (
-                          <div
-                            key={`${img.url}-${idx}`}
-                            className="overflow-hidden rounded-lg border border-[#24384A]/15 bg-[#FFF9F5]"
-                          >
-                            <img
-                              src={img.url}
-                              alt={img.name}
-                              className="h-14 w-full object-cover"
-                            />
-                          </div>
-                        ))}
+                      <div className="space-y-3">
+                        {portfolioTags.map((tag) => {
+                          const list = Array.isArray(categoryPhotosMap[tag])
+                            ? categoryPhotosMap[tag]
+                            : [];
+                          if (list.length === 0) return null;
+                          return (
+                            <div key={tag} className="space-y-1.5">
+                              <p className="text-[11px] font-semibold text-[#24384A]">{tag}</p>
+                              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
+                                {list.map((img, idx) => {
+                                  const isFeatured = featuredPortfolioImage === img.url;
+                                  return (
+                                    <div
+                                      key={`${img.url}-${idx}`}
+                                      className={`relative overflow-hidden rounded-lg border bg-[#FFF9F5] ${
+                                        isFeatured
+                                          ? "border-[#D99A28] ring-1 ring-[#D99A28]"
+                                          : "border-[#24384A]/15"
+                                      }`}
+                                    >
+                                      <img
+                                        src={img.url}
+                                        alt={img.name}
+                                        className="h-14 w-full object-cover"
+                                      />
+                                      {isFeatured && (
+                                        <span className="absolute bottom-0.5 left-0.5 rounded bg-[#D99A28] px-1 py-0.5 text-[8px] font-bold text-white">
+                                          Featured
+                                        </span>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
                   </div>
@@ -1493,7 +1909,12 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                 <button
                   type="button"
                   onClick={handleNext}
-                  disabled={Boolean(uploadingDocKey) || uploadingPortfolio}
+                  disabled={
+                    Boolean(uploadingDocKey) ||
+                    uploadingPortfolio ||
+                    uploadingProfileImage ||
+                    uploadingBannerImage
+                  }
                   className="rounded-xl bg-[#24384A] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#1B2B3A] disabled:opacity-60 transition-colors cursor-pointer"
                 >
                   {currentStep === 5 ? "Save & Review" : "Save & Next"}

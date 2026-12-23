@@ -40,24 +40,8 @@ export default function ConfettiCanvas() {
       });
     }
 
-    const spawnTop = () => {
-      particles.push({
-        x: Math.random() * canvas.width,
-        y: -15,
-        vx: (Math.random() - 0.5) * 2.5,
-        vy: 2.5 + Math.random() * 3.5,
-        w: 7 + Math.random() * 5,
-        h: 10 + Math.random() * 5,
-        color: COLORS[Math.floor(Math.random() * COLORS.length)],
-        rot: Math.random() * 360,
-        vRot: (Math.random() - 0.5) * 10,
-        gravity: 0.04,
-      });
-    };
-
     const tick = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      for (let k = 0; k < 3; k++) spawnTop();
 
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
@@ -78,7 +62,9 @@ export default function ConfettiCanvas() {
         }
       }
 
-      animId = requestAnimationFrame(tick);
+      if (particles.length > 0) {
+        animId = requestAnimationFrame(tick);
+      }
     };
 
     animId = requestAnimationFrame(tick);

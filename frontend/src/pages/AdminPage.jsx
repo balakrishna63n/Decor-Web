@@ -100,6 +100,12 @@ export default function AdminPage() {
     loadDashboard();
   }, [loadDashboard]);
 
+  useEffect(() => {
+    if (!notice) return undefined;
+    const t = setTimeout(() => setNotice(""), 3000);
+    return () => clearTimeout(t);
+  }, [notice]);
+
   const handleAddCategory = async (e) => {
     e.preventDefault();
     setError("");
@@ -173,7 +179,7 @@ export default function AdminPage() {
 
   const handleResolveDispute = async (disputeId, status) => {
     try {
-      await api.patch(`/admin/disputes/${encodeURIComponent(disputeId)}`, {
+      await api.put(`/admin/disputes/${encodeURIComponent(disputeId)}`, {
         status,
         resolutionNote: `Marked ${status} by Super Admin`,
       });
@@ -200,6 +206,66 @@ export default function AdminPage() {
       await loadDashboard();
     } catch (err) {
       setError(err.message || "Failed to apply escrow override.");
+    }
+  };
+
+  const [togglingId, setTogglingId] = useState("");
+
+  const handleToggleCustomerActive = async (customer) => {
+    const nextActive = customer.active === false;
+    setTogglingId(customer.id);
+    setError("");
+    setNotice("");
+    try {
+      await api.put(`/admin/customers/${encodeURIComponent(customer.id)}/status`, {
+        active: nextActive,
+      });
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              customers: (prev.customers || []).map((c) =>
+                c.id === customer.id ? { ...c, active: nextActive } : c
+              ),
+            }
+          : prev
+      );
+      setNotice(
+        `${customer.name || customer.email} is now ${nextActive ? "Active" : "Inactive"}.`
+      );
+    } catch (err) {
+      setError(err.message || "Failed to update customer status.");
+    } finally {
+      setTogglingId("");
+    }
+  };
+
+  const handleToggleDecoratorActive = async (decorator) => {
+    const nextActive = decorator.active === false;
+    setTogglingId(decorator.id);
+    setError("");
+    setNotice("");
+    try {
+      await api.put(`/admin/decorators/${encodeURIComponent(decorator.id)}/active-status`, {
+        active: nextActive,
+      });
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              decorators: (prev.decorators || []).map((d) =>
+                d.id === decorator.id ? { ...d, active: nextActive } : d
+              ),
+            }
+          : prev
+      );
+      setNotice(
+        `${decorator.studioName || decorator.email} is now ${nextActive ? "Active" : "Inactive"}.`
+      );
+    } catch (err) {
+      setError(err.message || "Failed to update decorator status.");
+    } finally {
+      setTogglingId("");
     }
   };
 
@@ -388,6 +454,7 @@ export default function AdminPage() {
     },
     { key: "categories", label: "Categories", icon: Layers },
     { key: "bookings", label: "Bookings", icon: FileText, count: bookings.length },
+    { key: "decorators", label: "Decorators", icon: ShieldCheck, count: decorators.length },
     ...(isSuperAdmin
       ? [
           { key: "users", label: "Users", icon: Users, count: customers.length },
@@ -546,11 +613,6 @@ export default function AdminPage() {
           {error && (
             <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
               <AlertCircle className="h-4 w-4 shrink-0" /> {error}
-            </div>
-          )}
-          {notice && (
-            <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800">
-              <CheckCircle2 className="h-4 w-4 shrink-0" /> {notice}
             </div>
           )}
 
@@ -759,6 +821,75 @@ export default function AdminPage() {
                 </tbody>
               </table>
             </div>
+          ) : tab === "decorators" ? (
+            <div className="rounded-2xl border border-[#24384A]/10 bg-white overflow-x-auto shadow-2xs">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-[#24384A]/10 bg-[#F8FAFC] text-[#24384A]/65">
+                  <tr>
+                    <th className="p-3.5 font-semibold">Studio</th>
+                    <th className="p-3.5 font-semibold">Email</th>
+                    <th className="p-3.5 font-semibold">City</th>
+                    <th className="p-3.5 font-semibold">KYC</th>
+                    <th className="p-3.5 font-semibold">Status</th>
+                    <th className="p-3.5 font-semibold text-right">Access</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#24384A]/8">
+                  {decorators.map((d) => {
+                    const isActive = d.active !== false;
+                    return (
+                      <tr key={d.id} className="hover:bg-[#F8FAFC]/60">
+                        <td className="p-3.5 font-semibold text-[#24384A]">
+                          {d.studioName || d.ownerName || "Decorator"}
+                        </td>
+                        <td className="p-3.5">{d.email}</td>
+                        <td className="p-3.5">{d.city || "—"}</td>
+                        <td className="p-3.5">{d.status || "Pending"}</td>
+                        <td className="p-3.5">
+                          <span
+                            className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-semibold border ${
+                              isActive
+                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                : "bg-red-50 text-red-700 border-red-200"
+                            }`}
+                          >
+                            {isActive ? "Active" : "Inactive"}
+                          </span>
+                        </td>
+                        <td className="p-3.5 text-right">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={togglingId === d.id || isActive}
+                              onClick={() => handleToggleDecoratorActive(d)}
+                              className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                                isActive
+                                  ? "bg-emerald-600 text-white opacity-90 cursor-default"
+                                  : "border border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white"
+                              }`}
+                            >
+                              Active
+                            </button>
+                            <button
+                              type="button"
+                              disabled={togglingId === d.id || !isActive}
+                              onClick={() => handleToggleDecoratorActive(d)}
+                              className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                                !isActive
+                                  ? "bg-red-600 text-white opacity-90 cursor-default"
+                                  : "border border-red-200 bg-red-50 text-red-700 hover:bg-red-600 hover:text-white"
+                              }`}
+                            >
+                              Inactive
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           ) : tab === "users" && isSuperAdmin ? (
             <div className="rounded-2xl border border-[#24384A]/10 bg-white overflow-x-auto shadow-2xs">
               <table className="w-full text-left text-xs">
@@ -768,17 +899,61 @@ export default function AdminPage() {
                     <th className="p-3.5 font-semibold">Email</th>
                     <th className="p-3.5 font-semibold">City</th>
                     <th className="p-3.5 font-semibold">Phone</th>
+                    <th className="p-3.5 font-semibold">Status</th>
+                    <th className="p-3.5 font-semibold text-right">Access</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#24384A]/8">
-                  {customers.map((c) => (
-                    <tr key={c.id} className="hover:bg-[#F8FAFC]/60">
-                      <td className="p-3.5 font-semibold text-[#24384A]">{c.name}</td>
-                      <td className="p-3.5">{c.email}</td>
-                      <td className="p-3.5">{c.city || "—"}</td>
-                      <td className="p-3.5">{c.phone || "—"}</td>
-                    </tr>
-                  ))}
+                  {customers.map((c) => {
+                    const isActive = c.active !== false;
+                    return (
+                      <tr key={c.id} className="hover:bg-[#F8FAFC]/60">
+                        <td className="p-3.5 font-semibold text-[#24384A]">{c.name}</td>
+                        <td className="p-3.5">{c.email}</td>
+                        <td className="p-3.5">{c.city || "—"}</td>
+                        <td className="p-3.5">{c.phone || "—"}</td>
+                        <td className="p-3.5">
+                          <span
+                            className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-semibold border ${
+                              isActive
+                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                : "bg-red-50 text-red-700 border-red-200"
+                            }`}
+                          >
+                            {isActive ? "Active" : "Inactive"}
+                          </span>
+                        </td>
+                        <td className="p-3.5 text-right">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={togglingId === c.id || isActive}
+                              onClick={() => handleToggleCustomerActive(c)}
+                              className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                                isActive
+                                  ? "bg-emerald-600 text-white opacity-90 cursor-default"
+                                  : "border border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white"
+                              }`}
+                            >
+                              Active
+                            </button>
+                            <button
+                              type="button"
+                              disabled={togglingId === c.id || !isActive}
+                              onClick={() => handleToggleCustomerActive(c)}
+                              className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                                !isActive
+                                  ? "bg-red-600 text-white opacity-90 cursor-default"
+                                  : "border border-red-200 bg-red-50 text-red-700 hover:bg-red-600 hover:text-white"
+                              }`}
+                            >
+                              Inactive
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -984,6 +1159,14 @@ export default function AdminPage() {
           ) : null}
         </main>
       </div>
+
+      {/* Floating Toast Notice */}
+      {notice && (
+        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-3 text-xs font-semibold text-emerald-800 shadow-lg">
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+          <span>{notice}</span>
+        </div>
+      )}
     </div>
   );
 }

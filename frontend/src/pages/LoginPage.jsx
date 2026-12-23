@@ -12,6 +12,7 @@ import {
   User,
 } from "lucide-react";
 import { useEventContext } from "../context/EventContext.jsx";
+import SilkWaveBackground from "../components/SilkWaveBackground.jsx";
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -49,7 +50,7 @@ export default function LoginPage() {
       setError(res.error || "Invalid email or password.");
       return;
     }
-    navigate("/profile");
+    navigate("/");
   };
 
   const handleCustomerRegister = async (e) => {
@@ -80,19 +81,11 @@ export default function LoginPage() {
     "h-11 w-full rounded-xl border border-border bg-[#FFF9F5]/60 text-sm text-[#24384A] placeholder:text-[#24384A]/40 outline-none transition-all focus:border-[#D99A28] focus:bg-white focus:ring-3 focus:ring-[#D99A28]/15";
 
   return (
-    <div className="relative min-h-screen bg-[#FFF9F5] flex flex-col items-center justify-center px-4 py-8 sm:px-6 overflow-hidden">
-      {/* Subtle ambient background accents */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-28 -right-28 h-80 w-80 rounded-full bg-[#D99A28]/8 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-28 -left-28 h-80 w-80 rounded-full bg-[#24384A]/6 blur-3xl"
-      />
+    <div className="relative min-h-screen flex flex-col items-center justify-center px-4 py-8 sm:px-6 overflow-hidden">
+      <SilkWaveBackground />
 
       {/* Centered Wrapper */}
-      <main className="relative z-10 w-full max-w-md space-y-3">
+      <main className="relative z-10 w-full max-w-md space-y-3 animate-fade-up">
         <div className="flex items-center">
           <Link
             to="/"

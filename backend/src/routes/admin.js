@@ -202,8 +202,8 @@ router.post("/disputes", requireAdminPermission("dispute_settlement"), async (re
   }
 });
 
-// PATCH /api/v1/admin/disputes/:disputeId
-router.patch(
+// PUT /api/v1/admin/disputes/:disputeId
+router.put(
   "/disputes/:disputeId",
   requireAdminPermission("dispute_settlement"),
   async (req, res, next) => {
@@ -371,8 +371,8 @@ router.post(
   }
 );
 
-// PATCH /api/v1/admin/policy-exceptions/:exceptionId
-router.patch(
+// PUT /api/v1/admin/policy-exceptions/:exceptionId
+router.put(
   "/policy-exceptions/:exceptionId",
   requireAdminPermission("policy_exceptions"),
   async (req, res, next) => {
@@ -400,8 +400,8 @@ router.patch(
   }
 );
 
-// PATCH /api/v1/admin/decorators/:decoratorId/kyc-status
-router.patch(
+// PUT /api/v1/admin/decorators/:decoratorId/kyc-status
+router.put(
   "/decorators/:decoratorId/kyc-status",
   requireAdminPermission("decorator_kyc"),
   async (req, res, next) => {
@@ -511,6 +511,70 @@ router.delete(
         );
 
       return res.json({ ok: true });
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
+
+// PUT /api/v1/admin/customers/:customerId/status
+router.put(
+  "/customers/:customerId/status",
+  requireAdminPermission("dashboard"),
+  async (req, res, next) => {
+    try {
+      const { customerId } = req.params;
+      if (typeof req.body?.active !== "boolean") {
+        return sendError(res, 400, "VALIDATION_ERROR", "Boolean 'active' field is required.");
+      }
+
+      const db = await getDb();
+      const result = await db.collection("customers").updateOne(
+        { id: customerId },
+        {
+          $set: {
+            active: req.body.active,
+            updatedBy: req.user.email,
+            updatedAt: new Date().toISOString(),
+          },
+        }
+      );
+      if (result.matchedCount === 0) {
+        return sendError(res, 404, "NOT_FOUND", "Customer not found.");
+      }
+      return res.json({ ok: true, id: customerId, active: req.body.active });
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
+
+// PUT /api/v1/admin/decorators/:decoratorId/active-status
+router.put(
+  "/decorators/:decoratorId/active-status",
+  requireAdminPermission("decorator_kyc"),
+  async (req, res, next) => {
+    try {
+      const { decoratorId } = req.params;
+      if (typeof req.body?.active !== "boolean") {
+        return sendError(res, 400, "VALIDATION_ERROR", "Boolean 'active' field is required.");
+      }
+
+      const db = await getDb();
+      const result = await db.collection("decorators").updateOne(
+        { id: decoratorId },
+        {
+          $set: {
+            active: req.body.active,
+            updatedBy: req.user.email,
+            updatedAt: new Date().toISOString(),
+          },
+        }
+      );
+      if (result.matchedCount === 0) {
+        return sendError(res, 404, "NOT_FOUND", "Decorator not found.");
+      }
+      return res.json({ ok: true, id: decoratorId, active: req.body.active });
     } catch (err) {
       return next(err);
     }

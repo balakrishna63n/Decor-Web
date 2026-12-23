@@ -152,3 +152,29 @@ body {
 .animate-party-burst {
   animation: partyBurst 1.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+@keyframes waveDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-18px, -10px, 0) scale(1.03);
+  }
+}
+
+@keyframes waveDriftReverse {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1.02);
+  }
+  50% {
+    transform: translate3d(18px, 12px, 0) scale(0.99);
+  }
+}
+
+.animate-wave-slow {
+  animation: waveDrift 14s ease-in-out infinite;
+}
+
+.animate-wave-reverse {
+  animation: waveDriftReverse 18s ease-in-out infinite;
+}

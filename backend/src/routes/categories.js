@@ -63,8 +63,8 @@ router.post(
   }
 );
 
-// PATCH /api/v1/categories/:categoryId (admin only)
-router.patch(
+// PUT /api/v1/categories/:categoryId (admin only)
+router.put(
   "/:categoryId",
   authenticate,
   requireAdminPermission("category_management"),

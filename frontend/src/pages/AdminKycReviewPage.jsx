@@ -68,7 +68,7 @@ export default function AdminKycReviewPage() {
     setNotice("");
     setSavingAction(status);
     try {
-      await api.patch(`/admin/decorators/${encodeURIComponent(decorator.id)}/kyc-status`, {
+      await api.put(`/admin/decorators/${encodeURIComponent(decorator.id)}/kyc-status`, {
         status,
         reviewNote: reviewNote.trim(),
       });
@@ -152,9 +152,9 @@ export default function AdminKycReviewPage() {
       if (value === undefined || value === null || String(value).trim() === "") return;
       formRows.push({ type: "text", label, value: String(value).trim(), mono });
     };
-    const pushDoc = (label, docKey, url, title) => {
+    const pushDoc = (label, docKey, url, title, fileName = "") => {
       if (!url) return;
-      formRows.push({ type: "doc", label, docKey, url, title });
+      formRows.push({ type: "doc", label, docKey, url, title, fileName });
     };
 
     pushText(
@@ -169,13 +169,13 @@ export default function AdminKycReviewPage() {
     pushText("Business Details", decorator.businessDetails);
 
     pushText("PAN Number", decorator.pan, true);
-    pushDoc("Copy of PAN Card", "pan", decorator.panCardData, "PAN Card Document");
+    pushDoc("Copy of PAN Card", "pan", decorator.panCardData, "PAN Card Document", decorator.panCardFile);
 
     pushText("Aadhaar Number", decorator.aadhaar, true);
-    pushDoc("Copy of Aadhaar Card", "aadhaar", decorator.aadhaarCardData, "Aadhaar Card Document");
+    pushDoc("Copy of Aadhaar Card", "aadhaar", decorator.aadhaarCardData, "Aadhaar Card Document", decorator.aadhaarCardFile);
 
     pushText("GST Number", decorator.gst, true);
-    pushDoc("Copy of GST Certificate", "gst", decorator.gstCertData, "GST Certificate Document");
+    pushDoc("Copy of GST Certificate", "gst", decorator.gstCertData, "GST Certificate Document", decorator.gstCertFile);
 
     pushText("Bank Account Holder Name", decorator.bankAccountName);
     pushText("Bank Name", decorator.bankName);
@@ -359,13 +359,26 @@ export default function AdminKycReviewPage() {
                         <div className="flex flex-wrap items-center gap-2.5">
                           <button
                             type="button"
-                            onClick={() =>
-                              setPreviewItem({
-                                title: row.title,
-                                url: row.url,
-                                isPdf: row.url.toLowerCase().includes(".pdf"),
-                              })
-                            }
+                            onClick={async () => {
+                              let isPdf =
+                                row.url.toLowerCase().includes(".pdf") ||
+                                String(row.fileName || "").toLowerCase().includes(".pdf") ||
+                                row.url.startsWith("data:application/pdf");
+                              setPreviewItem({ title: row.title, url: row.url, isPdf });
+                              if (!isPdf && row.url.startsWith("/")) {
+                                try {
+                                  const headRes = await fetch(row.url, { method: "HEAD" });
+                                  const ct = headRes.headers.get("content-type") || "";
+                                  if (ct.toLowerCase().includes("pdf")) {
+                                    setPreviewItem((prev) =>
+                                      prev && prev.url === row.url ? { ...prev, isPdf: true } : prev
+                                    );
+                                  }
+                                } catch {
+                                  // Ignore probe errors
+                                }
+                              }
+                            }}
                             className="inline-flex items-center gap-1.5 rounded-lg border border-[#24384A]/20 bg-[#F8FAFC] px-3.5 py-1.5 text-xs font-semibold text-[#24384A] hover:bg-[#24384A] hover:text-white transition-colors cursor-pointer"
                           >
                             <Eye className="h-3.5 w-3.5 text-[#D99A28]" />
@@ -450,33 +463,37 @@ export default function AdminKycReviewPage() {
                 </div>
 
                 <div className="space-y-2.5 pt-1">
-                  <button
-                    type="button"
-                    disabled={Boolean(savingAction)}
-                    onClick={() => handleKycStatus("Approved")}
-                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700 disabled:opacity-60 transition-colors cursor-pointer"
-                  >
-                    {savingAction === "Approved" ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <CheckCircle2 className="h-4 w-4" />
-                    )}
-                    Approve Studio
-                  </button>
+                  {decorator.status !== "Approved" && (
+                    <button
+                      type="button"
+                      disabled={Boolean(savingAction)}
+                      onClick={() => handleKycStatus("Approved")}
+                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700 disabled:opacity-60 transition-colors cursor-pointer"
+                    >
+                      {savingAction === "Approved" ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <CheckCircle2 className="h-4 w-4" />
+                      )}
+                      Approve Studio
+                    </button>
+                  )}
 
-                  <button
-                    type="button"
-                    disabled={Boolean(savingAction)}
-                    onClick={() => handleKycStatus("Rejected")}
-                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 py-3 text-xs font-semibold text-red-700 hover:bg-red-600 hover:text-white disabled:opacity-60 transition-colors cursor-pointer"
-                  >
-                    {savingAction === "Rejected" ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <XCircle className="h-4 w-4" />
-                    )}
-                    Reject Application
-                  </button>
+                  {decorator.status !== "Rejected" && (
+                    <button
+                      type="button"
+                      disabled={Boolean(savingAction)}
+                      onClick={() => handleKycStatus("Rejected")}
+                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 py-3 text-xs font-semibold text-red-700 hover:bg-red-600 hover:text-white disabled:opacity-60 transition-colors cursor-pointer"
+                    >
+                      {savingAction === "Rejected" ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <XCircle className="h-4 w-4" />
+                      )}
+                      Reject Application
+                    </button>
+                  )}
                 </div>
               </div>
             </aside>
@@ -532,6 +549,9 @@ export default function AdminKycReviewPage() {
               <img
                 src={previewItem.url}
                 alt={previewItem.title}
+                onError={() =>
+                  setPreviewItem((prev) => (prev ? { ...prev, isPdf: true } : prev))
+                }
                 className="max-h-[85vh] max-w-full rounded-xl object-contain shadow-2xl"
               />
             )}

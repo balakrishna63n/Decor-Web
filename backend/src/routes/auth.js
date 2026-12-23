@@ -80,7 +80,7 @@ router.get("/session", optionalAuth, async (req, res, next) => {
     const db = await getDb();
     const col = getCollectionForRole(req.user.role);
     const doc = await db.collection(col).findOne({ id: req.user.id });
-    if (!doc) {
+    if (!doc || doc.active === false) {
       return res.json({ ok: true, session: null, user: null });
     }
     const safeUser = buildSafeUser(doc, req.user.role);
@@ -123,6 +123,14 @@ router.post("/login", async (req, res, next) => {
     if (customer && typeof customer.password === "string") {
       const validCust = await bcrypt.compare(password, customer.password);
       if (validCust) {
+        if (customer.active === false) {
+          return sendError(
+            res,
+            403,
+            "ACCOUNT_INACTIVE",
+            "Your account is inactive. Please contact Admin to activate your account."
+          );
+        }
         const payload = issueSession(res, customer, "customer");
         return res.json({ ok: true, ...payload });
       }
@@ -137,6 +145,14 @@ router.post("/login", async (req, res, next) => {
             403,
             "ACCOUNT_REJECTED",
             "Your decorator application was rejected by Admin."
+          );
+        }
+        if (decorator.active === false) {
+          return sendError(
+            res,
+            403,
+            "ACCOUNT_INACTIVE",
+            "Your decorator account is inactive. Please contact Admin to activate your account."
           );
         }
         const payload = issueSession(res, decorator, "decorator");
@@ -171,6 +187,15 @@ router.post("/login/customer", async (req, res, next) => {
     const valid = await bcrypt.compare(password, customer.password);
     if (!valid) {
       return sendError(res, 401, "INVALID_CREDENTIALS", "Invalid customer email or password.");
+    }
+
+    if (customer.active === false) {
+      return sendError(
+        res,
+        403,
+        "ACCOUNT_INACTIVE",
+        "Your account is inactive. Please contact Admin to activate your account."
+      );
     }
 
     const payload = issueSession(res, customer, "customer");
@@ -209,6 +234,15 @@ router.post("/login/decorator", async (req, res, next) => {
         403,
         "ACCOUNT_REJECTED",
         "Your decorator application was rejected by Admin."
+      );
+    }
+
+    if (decorator.active === false) {
+      return sendError(
+        res,
+        403,
+        "ACCOUNT_INACTIVE",
+        "Your decorator account is inactive. Please contact Admin to activate your account."
       );
     }
 
@@ -385,6 +419,21 @@ router.post("/register/decorator", async (req, res, next) => {
 
     const passwordHash = password ? await bcrypt.hash(password, 12) : null;
 
+    const persistedPrevPhotos = Array.isArray(rawPrevPhotos)
+      ? (
+          await Promise.all(
+            rawPrevPhotos.map((u) =>
+              persistDataUrlToUpload(typeof u === "string" ? u : "", "", id)
+            )
+          )
+        ).filter(Boolean)
+      : [];
+
+    const firstCategoryPhoto = Object.values(normalizedCategoryPhotos).flat()[0] || "";
+    const persistedFeatured = profile.featuredPortfolioImage
+      ? await persistDataUrlToUpload(profile.featuredPortfolioImage, "", id)
+      : "";
+
     const doc = {
       ...cleanProfile,
       id,
@@ -408,19 +457,15 @@ router.post("/register/decorator", async (req, res, next) => {
         id
       ),
       profileImage: await persistDataUrlToUpload(profile.profileImage || "", "", id),
+      bannerImage: await persistDataUrlToUpload(profile.bannerImage || "", "", id),
+      featuredPortfolioImage: persistedFeatured || persistedPrevPhotos[0] || firstCategoryPhoto || "",
       categoryPhotos: normalizedCategoryPhotos,
+      previousPhotos:
+        persistedPrevPhotos.length > 0
+          ? persistedPrevPhotos
+          : Object.values(normalizedCategoryPhotos).flat(),
       registeredAt: new Date().toISOString(),
     };
-
-    if (!hasCategoryPhotos && Array.isArray(rawPrevPhotos) && rawPrevPhotos.length > 0) {
-      doc.previousPhotos = (
-        await Promise.all(
-          rawPrevPhotos.map((u) =>
-            persistDataUrlToUpload(typeof u === "string" ? u : "", "", id)
-          )
-        )
-      ).filter(Boolean);
-    }
 
     await db.collection("decorators").insertOne({ ...doc });
     if (req.body?.skipSession) {

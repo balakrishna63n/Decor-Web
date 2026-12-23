@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   ClipboardList,
   ExternalLink,
+  FileText,
   Inbox,
   LayoutDashboard,
   Lock,
@@ -21,6 +22,16 @@ import {
 import { api, uploadFile } from "../lib/api.js";
 import { formatINR } from "../lib/format.js";
 import { useEventContext } from "../context/EventContext.jsx";
+
+const BOOKING_STAGES = [
+  "Booking Confirmed",
+  "Prepare Event",
+  "GPS Check-in",
+  "Upload Photos",
+  "Customer Sign-Off",
+  "Remaining 60% Payment Settlement",
+  "Teardown",
+];
 
 export default function DecoratorPage() {
   const navigate = useNavigate();
@@ -49,12 +60,12 @@ export default function DecoratorPage() {
   const [quoteTotal, setQuoteTotal] = useState("");
   const [quoteMessage, setQuoteMessage] = useState("");
 
-  const loadWorkspace = useCallback(async () => {
+  const loadWorkspace = useCallback(async (silent = false) => {
     if (!session || session.role !== "decorator") {
       setLoading(false);
       return;
     }
-    setLoading(true);
+    if (!silent) setLoading(true);
     setError("");
     try {
       const data = await api.get(`/decorators/${encodeURIComponent(session.id)}/workspace`);
@@ -64,13 +75,19 @@ export default function DecoratorPage() {
     } catch (err) {
       setError(err.message || "Failed to load decorator workspace.");
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [session]);
 
   useEffect(() => {
     loadWorkspace();
   }, [loadWorkspace]);
+
+  useEffect(() => {
+    if (!notice) return undefined;
+    const t = setTimeout(() => setNotice(""), 3000);
+    return () => clearTimeout(t);
+  }, [notice]);
 
   const handleCreatePackage = async (e) => {
     e.preventDefault();
@@ -151,31 +168,87 @@ export default function DecoratorPage() {
     }
   };
 
-  const handleCheckIn = async (bookingId) => {
+  const [updatingBookingId, setUpdatingBookingId] = useState("");
+
+  const handleAdvanceBookingStage = async (booking, nextStage, nextStatus) => {
+    setUpdatingBookingId(booking.id);
+    setError("");
+    setNotice("");
     try {
-      await api.post(`/bookings/${encodeURIComponent(bookingId)}/check-ins`, {
-        note: "Team arrived at venue",
-      });
-      await api.patch(`/bookings/${encodeURIComponent(bookingId)}/status`, {
-        status: "Setup In Progress",
-        workflowStage: "GPS Check-in",
-      });
-      setNotice("GPS Check-in recorded.");
-      await loadWorkspace();
+      if (nextStage === "GPS Check-in") {
+        await api.post(`/bookings/${encodeURIComponent(booking.id)}/check-ins`, {
+          note: "Team arrived at venue",
+        });
+      }
+      if (nextStage === "Customer Sign-Off") {
+        await api.post(`/bookings/${encodeURIComponent(booking.id)}/signoff`, {
+          note: "Customer sign-off completed",
+        });
+      }
+      if (nextStage === "Teardown") {
+        await api.post(`/bookings/${encodeURIComponent(booking.id)}/teardown`, {
+          note: "Teardown complete",
+        });
+      } else {
+        await api.put(`/bookings/${encodeURIComponent(booking.id)}/status`, {
+          status: nextStatus,
+          workflowStage: nextStage,
+        });
+      }
+      setWorkspace((prev) =>
+        prev
+          ? {
+              ...prev,
+              bookings: (prev.bookings || []).map((b) =>
+                b.id === booking.id
+                  ? { ...b, workflowStage: nextStage, status: nextStatus }
+                  : b
+              ),
+            }
+          : prev
+      );
+      setNotice(`Booking ${booking.id} updated: ${nextStage} completed.`);
+      loadWorkspace(true);
     } catch (err) {
-      setError(err.message || "Failed to record check-in.");
+      setError(err.message || "Failed to update booking stage.");
+    } finally {
+      setUpdatingBookingId("");
     }
   };
 
-  const handleTeardown = async (bookingId) => {
+  const handleUploadEventPhotoAndComplete = async (booking, file) => {
+    if (!file) return;
+    setUpdatingBookingId(booking.id);
+    setError("");
+    setNotice("");
     try {
-      await api.post(`/bookings/${encodeURIComponent(bookingId)}/teardown`, {
-        note: "Teardown complete",
+      const url = await uploadFile(file);
+      await api.post(`/bookings/${encodeURIComponent(booking.id)}/event-photos`, {
+        url,
+        label: "Setup Photo",
       });
-      setNotice("Teardown confirmed and booking closed.");
-      await loadWorkspace();
+      await api.put(`/bookings/${encodeURIComponent(booking.id)}/status`, {
+        status: "Photos Uploaded",
+        workflowStage: "Upload Photos",
+      });
+      setWorkspace((prev) =>
+        prev
+          ? {
+              ...prev,
+              bookings: (prev.bookings || []).map((b) =>
+                b.id === booking.id
+                  ? { ...b, workflowStage: "Upload Photos", status: "Photos Uploaded" }
+                  : b
+              ),
+            }
+          : prev
+      );
+      setNotice(`Setup photo uploaded & Upload Photos completed for ${booking.id}.`);
+      loadWorkspace(true);
     } catch (err) {
-      setError(err.message || "Failed to confirm teardown.");
+      setError(err.message || "Failed to upload setup photo.");
+    } finally {
+      setUpdatingBookingId("");
     }
   };
 
@@ -204,12 +277,14 @@ export default function DecoratorPage() {
   const dec = workspace?.decorator;
   const packages = workspace?.packages || [];
   const rfqs = workspace?.rfqs || [];
+  const quotes = workspace?.quotes || [];
   const bookings = workspace?.bookings || [];
   const blockedDates = workspace?.blockedDates || [];
 
   const navItems = [
     { key: "overview", label: "Overview", icon: LayoutDashboard },
     { key: "leads", label: "Lead Inbox", icon: Inbox, count: rfqs.length },
+    { key: "quotes", label: "Sent Quotations", icon: FileText, count: quotes.length },
     { key: "packages", label: "Packages", icon: Package, count: packages.length },
     { key: "bookings", label: "Bookings", icon: ClipboardList, count: bookings.length },
     { key: "availability", label: "Availability", icon: CalendarDays },
@@ -218,7 +293,7 @@ export default function DecoratorPage() {
   const activeNav = navItems.find((item) => item.key === tab) || navItems[0];
 
   const SidebarContent = () => (
-    <div className="flex h-full flex-col justify-between bg-[#24384A] text-white">
+    <div className="flex min-h-full h-full flex-col justify-between bg-[#24384A] text-white">
       <div className="p-5 space-y-6">
         <div className="flex items-center justify-between">
           <div>
@@ -307,8 +382,8 @@ export default function DecoratorPage() {
 
   return (
     <div className="min-h-screen bg-[#F5F7FA] text-[#24384A] flex">
-      {/* Desktop Left Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
+      {/* Desktop Fixed Left Sidebar */}
+      <aside className="hidden lg:block lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:w-64 bg-[#24384A]">
         <SidebarContent />
       </aside>
 
@@ -326,7 +401,7 @@ export default function DecoratorPage() {
       )}
 
       {/* Main Content Area */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="flex-1 min-w-0 flex flex-col lg:pl-64">
         <header className="sticky top-0 z-20 border-b border-[#24384A]/10 bg-white/95 backdrop-blur-md px-4 sm:px-8 py-4 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <button
@@ -361,15 +436,10 @@ export default function DecoratorPage() {
           </span>
         </header>
 
-        <main className="flex-1 p-4 sm:p-8 max-w-6xl w-full mx-auto space-y-6">
+        <main className="flex-1 min-w-0 p-4 sm:p-8 max-w-6xl w-full mx-auto space-y-6">
           {error && (
             <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
               <AlertCircle className="h-4 w-4 shrink-0" /> {error}
-            </div>
-          )}
-          {notice && (
-            <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800">
-              <CheckCircle2 className="h-4 w-4 shrink-0" /> {notice}
             </div>
           )}
 
@@ -419,30 +489,158 @@ export default function DecoratorPage() {
                   No matching RFQs assigned yet.
                 </div>
               ) : (
-                rfqs.map((r) => (
-                  <div
-                    key={r.id}
-                    className="rounded-2xl border border-[#24384A]/10 bg-white p-5 flex flex-wrap items-center justify-between gap-4 shadow-2xs"
-                  >
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-mono text-[#24384A]/55">{r.id}</span>
-                      <h3 className="font-semibold text-sm text-[#24384A]">
-                        {r.eventCategory} — {r.city}
-                      </h3>
-                      <p className="text-xs text-[#24384A]/65">
-                        {r.eventDate} • {r.dimensions} • Distance: {r.distanceKm ?? "—"} km
-                      </p>
-                      <p className="text-xs text-[#24384A]/80 max-w-xl">{r.requirements}</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setQuoteRfq(r)}
-                      className="rounded-xl bg-[#D99A28] px-5 py-2 text-xs font-semibold text-white cursor-pointer hover:brightness-105"
+                rfqs.map((r) => {
+                  const existingQuote = quotes.find((q) => q.rfqId === r.id);
+                  const budgetText =
+                    r.minBudget || r.maxBudget
+                      ? `${formatINR(r.minBudget || 0)} – ${formatINR(r.maxBudget || r.minBudget || 0)}`
+                      : r.budget
+                      ? formatINR(r.budget)
+                      : "Not specified";
+                  const leadPhotos = [
+                    ...(Array.isArray(r.moodboardImages) ? r.moodboardImages : []),
+                    ...(Array.isArray(r.venueImages) ? r.venueImages : []),
+                  ].filter(Boolean);
+
+                  return (
+                    <div
+                      key={r.id}
+                      className="rounded-2xl border border-[#24384A]/10 bg-white p-5 space-y-3 shadow-2xs"
                     >
-                      Send Quote
-                    </button>
-                  </div>
-                ))
+                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                        <div className="min-w-0 flex-1 space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-[10px] font-mono text-[#24384A]/55">{r.id}</span>
+                            <span className="rounded-full bg-[#FDF5E8] border border-[#E8BC60]/40 px-2.5 py-0.5 text-[10px] font-semibold text-[#B87E1A]">
+                              {r.assignmentStatus || r.status || "Submitted"}
+                            </span>
+                            {existingQuote && (
+                              <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                                Quoted: {formatINR(existingQuote.total)}
+                              </span>
+                            )}
+                          </div>
+
+                          <h3 className="font-semibold text-base text-[#24384A]">
+                            {r.eventCategory} — {r.city}
+                            {r.pincode ? ` (${r.pincode})` : ""}
+                          </h3>
+
+                          <div className="grid gap-1.5 sm:grid-cols-2 text-xs text-[#24384A]/75 pt-0.5">
+                            <p>
+                              <strong className="text-[#24384A]">Date &amp; Time:</strong>{" "}
+                              {r.eventDate}
+                              {r.eventTime ? ` • ${r.eventTime}` : ""}
+                            </p>
+                            <p>
+                              <strong className="text-[#24384A]">Dimensions:</strong>{" "}
+                              {r.dimensions || "—"}
+                            </p>
+                            <p className="sm:col-span-2">
+                              <strong className="text-[#24384A]">Venue:</strong>{" "}
+                              {[r.venueName, r.venueAddress, r.city, r.pincode]
+                                .filter(Boolean)
+                                .join(", ")}
+                            </p>
+                            <p>
+                              <strong className="text-[#24384A]">Budget:</strong> {budgetText}
+                            </p>
+                            <p>
+                              <strong className="text-[#24384A]">Customer:</strong>{" "}
+                              {r.customerName}
+                              {r.customerPhone ? ` • ${r.customerPhone}` : ""}
+                            </p>
+                          </div>
+
+                          <p className="text-xs text-[#24384A]/85 bg-[#F8FAFC] border border-[#24384A]/10 rounded-xl p-3">
+                            <strong className="text-[#24384A]">Requirements:</strong>{" "}
+                            {r.requirements}
+                          </p>
+
+                          {leadPhotos.length > 0 && (
+                            <div className="flex flex-wrap gap-2 pt-1">
+                              {leadPhotos.map((url, idx) => (
+                                <a
+                                  key={`${url}-${idx}`}
+                                  href={url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="h-14 w-14 overflow-hidden border border-[#24384A]/15"
+                                >
+                                  <img
+                                    src={url}
+                                    alt={`Reference ${idx + 1}`}
+                                    className="h-full w-full object-cover"
+                                  />
+                                </a>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => setQuoteRfq(r)}
+                            className="rounded-xl bg-[#D99A28] px-5 py-2.5 text-xs font-semibold text-white cursor-pointer hover:brightness-105"
+                          >
+                            {existingQuote ? "Send Another Quote" : "Send Quote"}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          ) : tab === "quotes" ? (
+            <div className="space-y-4">
+              {quotes.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-[#24384A]/15 bg-white p-10 text-center text-xs text-[#24384A]/55">
+                  No quotations sent yet. Open Lead Inbox to quote on a customer request.
+                </div>
+              ) : (
+                quotes.map((q) => {
+                  const linkedRfq = rfqs.find((r) => r.id === q.rfqId);
+                  return (
+                    <div
+                      key={q.id}
+                      className="rounded-2xl border border-[#24384A]/10 bg-white p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs"
+                    >
+                      <div className="min-w-0 space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-[10px] font-mono text-[#24384A]/55">{q.id}</span>
+                          <span className="text-[10px] font-mono text-[#24384A]/55">
+                            • RFQ: {q.rfqId}
+                          </span>
+                          <span
+                            className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${
+                              q.status === "Accepted"
+                                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                                : "border-[#E8BC60]/40 bg-[#FDF5E8] text-[#B87E1A]"
+                            }`}
+                          >
+                            {q.status || "Submitted"}
+                          </span>
+                        </div>
+                        <h3 className="font-semibold text-sm text-[#24384A]">
+                          {linkedRfq
+                            ? `${linkedRfq.eventCategory} — ${linkedRfq.city} (${linkedRfq.eventDate})`
+                            : `Quotation for ${q.rfqId}`}
+                        </h3>
+                        {q.replyMessage && (
+                          <p className="text-xs text-[#24384A]/75 break-words">{q.replyMessage}</p>
+                        )}
+                      </div>
+                      <div className="shrink-0 text-left sm:text-right">
+                        <p className="text-[11px] text-[#24384A]/55">Quoted Total</p>
+                        <p className="font-serif text-xl font-bold text-[#D99A28]">
+                          {formatINR(q.total)}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })
               )}
             </div>
           ) : tab === "packages" ? (
@@ -538,40 +736,150 @@ export default function DecoratorPage() {
                   No confirmed bookings yet.
                 </div>
               ) : (
-                bookings.map((b) => (
-                  <div
-                    key={b.id}
-                    className="rounded-2xl border border-[#24384A]/10 bg-white p-5 flex flex-wrap items-center justify-between gap-4 shadow-2xs"
-                  >
-                    <div className="space-y-1">
-                      <p className="text-[10px] font-mono text-[#24384A]/55">{b.id}</p>
-                      <h3 className="font-semibold text-sm text-[#24384A]">{b.eventTitle}</h3>
-                      <p className="text-xs text-[#24384A]/65 flex items-center gap-2">
-                        <CalendarDays className="h-3.5 w-3.5 text-[#D99A28]" /> {b.eventDate || b.date}
-                        <MapPin className="h-3.5 w-3.5 text-[#D99A28]" /> {b.venue}
-                      </p>
-                      <p className="text-xs font-semibold text-[#24384A]">
-                        {formatINR(b.totalAmount)} • {b.workflowStage || b.status}
-                      </p>
+                bookings.map((b) => {
+                  const currentStage = b.workflowStage || "Booking Confirmed";
+                  const currentIdx = Math.max(0, BOOKING_STAGES.indexOf(currentStage));
+                  const isClosed = currentStage === "Teardown" || b.status === "Closed";
+                  const isBusy = updatingBookingId === b.id;
+
+                  return (
+                    <div
+                      key={b.id}
+                      className="rounded-2xl border border-[#24384A]/10 bg-white p-5 space-y-4 shadow-2xs overflow-hidden"
+                    >
+                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                        <div className="min-w-0 flex-1 space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-[10px] font-mono text-[#24384A]/55">{b.id}</span>
+                            <span className="rounded-full bg-[#FDF5E8] border border-[#E8BC60]/40 px-2.5 py-0.5 text-[10px] font-semibold text-[#B87E1A]">
+                              {currentStage}
+                            </span>
+                          </div>
+                          <h3 className="font-semibold text-sm text-[#24384A]">{b.eventTitle}</h3>
+                          <p className="text-xs text-[#24384A]/65 flex flex-wrap items-center gap-x-3 gap-y-1 break-words">
+                            <span className="inline-flex items-center gap-1">
+                              <CalendarDays className="h-3.5 w-3.5 shrink-0 text-[#D99A28]" />
+                              {b.eventDate || b.date}
+                              {b.eventTime ? ` (${b.eventTime})` : ""}
+                            </span>
+                            <span className="inline-flex items-center gap-1 min-w-0">
+                              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#D99A28]" />
+                              <span className="break-words">{b.venue}</span>
+                            </span>
+                          </p>
+                          <p className="text-xs font-semibold text-[#24384A]">
+                            {formatINR(b.totalAmount)} • Advance Paid:{" "}
+                            <span className="text-emerald-700">{formatINR(b.advanceAmount)}</span>
+                          </p>
+                        </div>
+
+                        <div className="flex shrink-0 flex-wrap items-center gap-2">
+                          {isClosed ? (
+                            <span className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-semibold text-emerald-700">
+                              <CheckCircle2 className="h-3.5 w-3.5" /> Completed
+                            </span>
+                          ) : currentStage === "Booking Confirmed" ? (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() =>
+                                handleAdvanceBookingStage(b, "Prepare Event", "Preparing")
+                              }
+                              className="rounded-xl bg-[#24384A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1B2B3A] disabled:opacity-50 cursor-pointer"
+                            >
+                              {isBusy ? "Updating..." : "Complete Prepare Event"}
+                            </button>
+                          ) : currentStage === "Prepare Event" ? (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() =>
+                                handleAdvanceBookingStage(b, "GPS Check-in", "Setup In Progress")
+                              }
+                              className="rounded-xl bg-[#24384A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1B2B3A] disabled:opacity-50 cursor-pointer"
+                            >
+                              {isBusy ? "Updating..." : "Complete GPS Check-in"}
+                            </button>
+                          ) : currentStage === "GPS Check-in" ? (
+                            <label className="inline-flex items-center gap-1.5 rounded-xl bg-[#D99A28] px-4 py-2 text-xs font-semibold text-white hover:brightness-105 cursor-pointer">
+                              <span>
+                                {isBusy ? "Uploading..." : "Upload Setup Photo & Complete"}
+                              </span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                disabled={isBusy}
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0];
+                                  e.target.value = "";
+                                  handleUploadEventPhotoAndComplete(b, f);
+                                }}
+                                className="hidden"
+                              />
+                            </label>
+                          ) : currentStage === "Upload Photos" ? (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() =>
+                                handleAdvanceBookingStage(b, "Customer Sign-Off", "Settled")
+                              }
+                              className="rounded-xl bg-[#24384A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1B2B3A] disabled:opacity-50 cursor-pointer"
+                            >
+                              {isBusy ? "Updating..." : "Complete Customer Sign-Off"}
+                            </button>
+                          ) : currentStage === "Customer Sign-Off" ? (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() =>
+                                handleAdvanceBookingStage(
+                                  b,
+                                  "Remaining 60% Payment Settlement",
+                                  "Settled"
+                                )
+                              }
+                              className="rounded-xl bg-[#24384A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1B2B3A] disabled:opacity-50 cursor-pointer"
+                            >
+                              {isBusy ? "Updating..." : "Complete 60% Settlement"}
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => handleAdvanceBookingStage(b, "Teardown", "Closed")}
+                              className="rounded-xl border border-emerald-300 bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
+                            >
+                              {isBusy ? "Completing..." : "Complete Teardown"}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Clean Wrapping Step Progress Pills */}
+                      <div className="flex flex-wrap items-center gap-2 border-t border-[#24384A]/10 pt-3">
+                        {BOOKING_STAGES.map((stage, idx) => {
+                          const done = idx < currentIdx || isClosed;
+                          const active = idx === currentIdx && !isClosed;
+                          return (
+                            <span
+                              key={stage}
+                              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold ${
+                                done
+                                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                                  : active
+                                  ? "border-[#D99A28] bg-[#FDF5E8] text-[#B87E1A]"
+                                  : "border-[#24384A]/10 bg-[#F8FAFC] text-[#24384A]/45"
+                              }`}
+                            >
+                              {done ? "✓" : `${idx + 1}.`} {stage}
+                            </span>
+                          );
+                        })}
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleCheckIn(b.id)}
-                        className="rounded-xl bg-[#24384A] px-4 py-1.5 text-xs font-semibold text-white cursor-pointer"
-                      >
-                        GPS Check-In
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleTeardown(b.id)}
-                        className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-1.5 text-xs font-semibold text-emerald-800 cursor-pointer"
-                      >
-                        Complete Teardown
-                      </button>
-                    </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
           ) : (
@@ -678,6 +986,13 @@ export default function DecoratorPage() {
               </button>
             </div>
           </form>
+        </div>
+      )}
+      {/* Floating Toast Notice (does not shift layout) */}
+      {notice && (
+        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-3 text-xs font-semibold text-emerald-800 shadow-lg">
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+          <span>{notice}</span>
         </div>
       )}
     </div>

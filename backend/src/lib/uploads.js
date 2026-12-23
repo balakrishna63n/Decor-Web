@@ -1,10 +1,6 @@
-import { access, mkdir, unlink, writeFile } from "fs/promises";
-import path from "path";
 import crypto from "crypto";
 import { Binary } from "mongodb";
 import { getDb } from "./mongodb.js";
-
-export const UPLOAD_DIR = path.join(process.cwd(), "uploads");
 
 export const MIME_MAP = {
   jpg: "image/jpeg",
@@ -36,15 +32,6 @@ function sanitizeBaseName(originalName = "") {
     .slice(0, 60);
 }
 
-async function fileExists(filePath) {
-  try {
-    await access(filePath);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 export async function saveBufferToUploads({
   buffer,
   ext,
@@ -52,22 +39,10 @@ export async function saveBufferToUploads({
   mimeType,
   uploadedBy = "",
 }) {
-  await mkdir(UPLOAD_DIR, { recursive: true });
   const cleanExt = String(ext || "").replace(/[^a-z0-9]/gi, "").toLowerCase() || "bin";
   const base = sanitizeBaseName(originalName) || Date.now().toString(36);
   const fileId = `file-${crypto.randomBytes(8).toString("hex")}`;
-
-  let fileName = `${base}-${fileId.slice(-6)}.${cleanExt}`;
-  if (await fileExists(path.join(UPLOAD_DIR, fileName))) {
-    const suffix = crypto.randomBytes(3).toString("hex");
-    fileName = `${base}-${suffix}.${cleanExt}`;
-  }
-
-  try {
-    await writeFile(path.join(UPLOAD_DIR, fileName), buffer);
-  } catch (err) {
-    console.warn("[UPLOAD] Disk write skipped:", err?.message || err);
-  }
+  const fileName = `${base}-${fileId.slice(-6)}.${cleanExt}`;
 
   const resolvedMime = mimeType || MIME_MAP[cleanExt] || "application/octet-stream";
   const url = `/api/v1/files/${fileId}`;
@@ -83,29 +58,28 @@ export async function saveBufferToUploads({
     createdAt: new Date().toISOString(),
   };
 
-  try {
-    const db = await getDb();
-    await db.collection("files").insertOne({
-      ...metadata,
-      data: new Binary(buffer),
-    });
-  } catch (err) {
-    console.warn("[UPLOAD] Failed to persist file in MongoDB:", err?.message || err);
-  }
+  const db = await getDb();
+  await db.collection("files").insertOne({
+    ...metadata,
+    data: new Binary(buffer),
+  });
 
   return metadata;
 }
 
 export async function persistDataUrlToUpload(value, originalName, uploadedBy = "") {
   if (!value || typeof value !== "string") return "";
-  if (!value.startsWith("data:")) return value;
+  const trimmed = value.trim();
+  if (!trimmed.startsWith("data:")) return trimmed;
 
-  const match = value.match(/^data:([^;]+);base64,(.+)$/);
-  if (!match) return value;
+  const match = trimmed.match(/^data:([^;,]+)(?:;[^,]+)*;base64,([\s\S]+)$/i);
+  if (!match) return trimmed;
 
-  const mime = match[1];
-  const base64Body = match[2];
+  const mime = match[1].trim();
+  const base64Body = match[2].replace(/\s+/g, "");
   const buffer = Buffer.from(base64Body, "base64");
+  if (!buffer.length) return "";
+
   const ext = getExtFromMime(mime);
   const saved = await saveBufferToUploads({
     buffer,
@@ -117,13 +91,23 @@ export async function persistDataUrlToUpload(value, originalName, uploadedBy = "
   return saved.url;
 }
 
-export async function deleteUploadedFile(fileName) {
-  if (!fileName) return;
-  const safeName = path.basename(fileName);
-  const target = path.join(UPLOAD_DIR, safeName);
-  try {
-    await unlink(target);
-  } catch (err) {
-    if (err?.code !== "ENOENT") throw err;
+export async function persistImageList(items, uploadedBy = "") {
+  if (!Array.isArray(items)) return [];
+  const results = await Promise.all(
+    items.map((item) =>
+      typeof item === "string" ? persistDataUrlToUpload(item, "", uploadedBy) : Promise.resolve("")
+    )
+  );
+  return results.filter(Boolean);
+}
+
+export async function persistCategoryPhotosMap(categoryPhotos, uploadedBy = "") {
+  if (!categoryPhotos || typeof categoryPhotos !== "object") return {};
+  const next = {};
+  for (const [tag, urls] of Object.entries(categoryPhotos)) {
+    if (Array.isArray(urls)) {
+      next[tag] = await persistImageList(urls, uploadedBy);
+    }
   }
+  return next;
 }

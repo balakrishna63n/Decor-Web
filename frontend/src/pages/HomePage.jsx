@@ -288,8 +288,9 @@ export default function HomePage() {
           ) : (
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {approvedDecorators.map((dec) => {
-                const avatarImg = dec.profileImage || dec.previousPhotos?.[0];
-                const bannerImg = dec.previousPhotos?.[0] || dec.profileImage || "";
+                const bannerImg =
+                  dec.bannerImage || dec.featuredPortfolioImage || dec.previousPhotos?.[0] || "";
+                const avatarImg = dec.profileImage || "";
                 const decPackages = packages.filter((p) => p.decoratorId === dec.id);
                 const minPrice = decPackages.length
                   ? Math.min(...decPackages.map((p) => Number(p.price) || 0))

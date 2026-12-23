@@ -3,7 +3,11 @@ import crypto from "crypto";
 import { config } from "../config/env.js";
 import { getDb } from "../lib/mongodb.js";
 import { parsePagination, sendError } from "../lib/errors.js";
-import { persistDataUrlToUpload } from "../lib/uploads.js";
+import {
+  persistCategoryPhotosMap,
+  persistDataUrlToUpload,
+  persistImageList,
+} from "../lib/uploads.js";
 import { authenticate, optionalAuth } from "../middleware/auth.js";
 
 const router = Router();
@@ -174,8 +178,8 @@ router.get("/:decoratorId", optionalAuth, async (req, res, next) => {
   }
 });
 
-// PATCH /api/v1/decorators/:decoratorId
-router.patch("/:decoratorId", authenticate, async (req, res, next) => {
+// PUT /api/v1/decorators/:decoratorId
+router.put("/:decoratorId", authenticate, async (req, res, next) => {
   try {
     const { decoratorId } = req.params;
     if (!ensureDecoratorOwnerOrAdmin(req, res, decoratorId)) return;
@@ -207,6 +211,8 @@ router.patch("/:decoratorId", authenticate, async (req, res, next) => {
       "city",
       "businessDetails",
       "profileImage",
+      "bannerImage",
+      "featuredPortfolioImage",
       "serviceRadiusKm",
       "gst",
       "pan",
@@ -223,10 +229,21 @@ router.patch("/:decoratorId", authenticate, async (req, res, next) => {
     const safeUpdates = { updatedAt: new Date().toISOString() };
     for (const key of allowedKeys) {
       if (key in updates && updates[key] !== undefined) {
-        if (key === "profileImage" && typeof updates[key] === "string") {
-          safeUpdates[key] = updates[key].startsWith("data:")
-            ? await persistDataUrlToUpload(updates[key], "", decoratorId)
-            : updates[key].trim();
+        if (
+          (key === "profileImage" ||
+            key === "bannerImage" ||
+            key === "featuredPortfolioImage") &&
+          typeof updates[key] === "string"
+        ) {
+          safeUpdates[key] = await persistDataUrlToUpload(updates[key], "", decoratorId);
+        } else if (key === "previousPhotos" && Array.isArray(updates[key])) {
+          safeUpdates[key] = await persistImageList(updates[key], decoratorId);
+        } else if (
+          key === "categoryPhotos" &&
+          updates[key] &&
+          typeof updates[key] === "object"
+        ) {
+          safeUpdates[key] = await persistCategoryPhotosMap(updates[key], decoratorId);
         } else {
           safeUpdates[key] =
             typeof updates[key] === "string" ? updates[key].trim() : updates[key];
@@ -298,13 +315,28 @@ router.get("/:decoratorId/workspace", authenticate, async (req, res, next) => {
     }
 
     const assignedRfqIds = assignments.map((a) => a.rfqId).filter(Boolean);
-    const rfqDocs = assignedRfqIds.length
-      ? await db
-          .collection("rfqs")
-          .find({ id: { $in: assignedRfqIds } }, { projection: { _id: 0 } })
-          .toArray()
-      : [];
-    const rfqMap = new Map(rfqDocs.map((r) => [r.id, r]));
+    const [assignedRfqDocs, allRecentRfqs, allAssignments] = await Promise.all([
+      assignedRfqIds.length
+        ? db
+            .collection("rfqs")
+            .find({ id: { $in: assignedRfqIds } }, { projection: { _id: 0 } })
+            .toArray()
+        : Promise.resolve([]),
+      decorator.status === "Approved"
+        ? db
+            .collection("rfqs")
+            .find({}, { projection: { _id: 0 } })
+            .sort({ submittedAt: -1 })
+            .limit(50)
+            .toArray()
+        : Promise.resolve([]),
+      decorator.status === "Approved"
+        ? db.collection("rfq_assignments").find({}, { projection: { _id: 0, rfqId: 1 } }).toArray()
+        : Promise.resolve([]),
+    ]);
+
+    const rfqMap = new Map(assignedRfqDocs.map((r) => [r.id, r]));
+    const assignedAnywhereSet = new Set(allAssignments.map((a) => a.rfqId).filter(Boolean));
     const rfqs = assignments
       .map((a) => {
         const rfq = rfqMap.get(a.rfqId);
@@ -317,6 +349,18 @@ router.get("/:decoratorId/workspace", authenticate, async (req, res, next) => {
         };
       })
       .filter(Boolean);
+
+    // Include any unassigned RFQs for approved decorators so no customer request is orphaned
+    for (const rfq of allRecentRfqs) {
+      if (rfq.id && !rfqMap.has(rfq.id) && !assignedAnywhereSet.has(rfq.id)) {
+        rfqs.push({
+          ...rfq,
+          distanceKm: null,
+          assignedAt: rfq.submittedAt,
+          assignmentStatus: rfq.status || "Submitted",
+        });
+      }
+    }
 
     const maxEventsPerDay = capacityDoc?.maxEventsPerDay ?? config.defaultMaxEventsPerDay;
     const blockedDates = availability
@@ -367,6 +411,47 @@ router.put("/:decoratorId/onboarding", authenticate, async (req, res, next) => {
     delete payload.id;
     if (req.user.role !== "admin") {
       delete payload.status;
+    }
+
+    if (typeof payload.profileImage === "string") {
+      payload.profileImage = await persistDataUrlToUpload(payload.profileImage, "", decoratorId);
+    }
+    if (typeof payload.bannerImage === "string") {
+      payload.bannerImage = await persistDataUrlToUpload(payload.bannerImage, "", decoratorId);
+    }
+    if (typeof payload.featuredPortfolioImage === "string") {
+      payload.featuredPortfolioImage = await persistDataUrlToUpload(
+        payload.featuredPortfolioImage,
+        "",
+        decoratorId
+      );
+    }
+    if (typeof payload.gstCertData === "string") {
+      payload.gstCertData = await persistDataUrlToUpload(
+        payload.gstCertData,
+        payload.gstCertFile || "",
+        decoratorId
+      );
+    }
+    if (typeof payload.panCardData === "string") {
+      payload.panCardData = await persistDataUrlToUpload(
+        payload.panCardData,
+        payload.panCardFile || "",
+        decoratorId
+      );
+    }
+    if (typeof payload.aadhaarCardData === "string") {
+      payload.aadhaarCardData = await persistDataUrlToUpload(
+        payload.aadhaarCardData,
+        payload.aadhaarCardFile || "",
+        decoratorId
+      );
+    }
+    if (Array.isArray(payload.previousPhotos)) {
+      payload.previousPhotos = await persistImageList(payload.previousPhotos, decoratorId);
+    }
+    if (payload.categoryPhotos && typeof payload.categoryPhotos === "object") {
+      payload.categoryPhotos = await persistCategoryPhotosMap(payload.categoryPhotos, decoratorId);
     }
     payload.updatedAt = new Date().toISOString();
 
@@ -475,6 +560,13 @@ router.post("/:decoratorId/packages", authenticate, async (req, res, next) => {
     }
 
     const pkg = req.body || {};
+    const rawPhotos = Array.isArray(pkg.photos) ? pkg.photos : pkg.image ? [pkg.image] : [];
+    const photos = await persistImageList(rawPhotos, decoratorId);
+    const image =
+      typeof pkg.image === "string"
+        ? await persistDataUrlToUpload(pkg.image, "", decoratorId)
+        : photos[0] || "";
+
     const doc = {
       ...pkg,
       id:
@@ -483,7 +575,8 @@ router.post("/:decoratorId/packages", authenticate, async (req, res, next) => {
           : `pkg-${Date.now().toString(36)}-${crypto.randomBytes(2).toString("hex")}`,
       decoratorId,
       decoratorName: pkg.decoratorName || decorator.studioName || "",
-      photos: Array.isArray(pkg.photos) ? pkg.photos : pkg.image ? [pkg.image] : [],
+      image,
+      photos,
       additionalServices: Array.isArray(pkg.additionalServices) ? pkg.additionalServices : [],
       createdAt: new Date().toISOString(),
     };
