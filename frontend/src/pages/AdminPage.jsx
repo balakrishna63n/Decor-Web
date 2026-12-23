@@ -562,9 +562,9 @@ export default function AdminPage() {
   );
 
   return (
-    <div className="min-h-screen bg-[#F5F7FA] text-[#24384A] flex">
-      {/* Desktop Left Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-[#F5F7FA] text-[#24384A] flex">
+      {/* Desktop Fixed Left Sidebar */}
+      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 lg:h-full bg-[#24384A]">
         <SidebarContent />
       </aside>
 
@@ -581,8 +581,8 @@ export default function AdminPage() {
         </div>
       )}
 
-      {/* Main Content Area */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      {/* Main Content Area (scrolls independently on desktop) */}
+      <div className="flex-1 min-w-0 flex flex-col lg:h-full lg:overflow-y-auto">
         <header className="sticky top-0 z-20 border-b border-[#24384A]/10 bg-white/95 backdrop-blur-md px-4 sm:px-8 py-4 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <button
