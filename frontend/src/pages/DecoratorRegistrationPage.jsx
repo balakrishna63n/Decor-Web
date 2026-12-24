@@ -22,6 +22,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import { api, uploadFile } from "../lib/api.js";
+import { useEventContext } from "../context/EventContext.jsx";
 
 const STEPS = [
   { id: 1, title: "Basic Details", icon: UserCheck },
@@ -29,13 +30,6 @@ const STEPS = [
   { id: 3, title: "Bank Account", icon: Landmark },
   { id: 4, title: "Service Location", icon: MapPin },
   { id: 5, title: "Portfolio", icon: ImagePlus },
-];
-
-const PORTFOLIO_TAGS = [
-  "Wedding Decoration",
-  "Birthday Decoration",
-  "Haldi Decoration",
-  "Corporate Decoration",
 ];
 
 const KYC_MAX_BYTES = 5 * 1024 * 1024;
@@ -81,6 +75,19 @@ function clearDraft(storageKey) {
 
 export default function DecoratorRegistrationPage({ embedded = false, onSuccess } = {}) {
   const { pathname } = useLocation();
+  const {
+    categoriesList,
+    loading: categoriesLoading,
+    error: categoriesError,
+    refreshStore,
+  } = useEventContext();
+  const availablePortfolioCategories = Array.from(
+    new Set(
+      (Array.isArray(categoriesList) ? categoriesList : [])
+        .filter((c) => c && c.active !== false && typeof c.label === "string" && c.label.trim())
+        .map((c) => c.label.trim())
+    )
+  );
   const isAdminMode = embedded || pathname.startsWith("/admin");
   const draftStorageKey = isAdminMode
     ? "decor_admin_create_draft_v1"
@@ -1510,32 +1517,54 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                   <p className="text-[11px] text-[#24384A]/60">
                     Click each category you offer, then upload decoration images for that category below.
                   </p>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {PORTFOLIO_TAGS.map((tag) => {
-                      const selected = portfolioTags.includes(tag);
-                      const count = Array.isArray(categoryPhotosMap[tag])
-                        ? categoryPhotosMap[tag].length
-                        : 0;
-                      return (
-                        <button
-                          key={tag}
-                          type="button"
-                          onClick={() => togglePortfolioTag(tag)}
-                          className={`flex items-center justify-between rounded-xl border px-4 py-3 text-left text-xs font-semibold transition-all cursor-pointer ${
-                            selected
-                              ? "border-[#24384A] bg-[#24384A] text-white"
-                              : "border-[#24384A]/15 bg-[#FFF9F5]/50 text-[#24384A] hover:border-[#D99A28]"
-                          }`}
-                        >
-                          <span>
-                            {tag}
-                            {selected && count > 0 ? ` (${count})` : ""}
-                          </span>
-                          {selected && <Check className="h-4 w-4 text-[#D99A28]" />}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  {categoriesLoading && availablePortfolioCategories.length === 0 ? (
+                    <div className="flex items-center gap-2 rounded-xl border border-[#24384A]/15 bg-[#FFF9F5]/50 px-4 py-4 text-xs text-[#24384A]/70">
+                      <Loader2 className="h-4 w-4 animate-spin text-[#D99A28]" />
+                      <span>Loading active categories...</span>
+                    </div>
+                  ) : categoriesError && availablePortfolioCategories.length === 0 ? (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
+                      <span>{categoriesError}</span>
+                      <button
+                        type="button"
+                        onClick={() => refreshStore()}
+                        className="rounded-lg border border-red-300 bg-white px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-100 cursor-pointer"
+                      >
+                        Retry
+                      </button>
+                    </div>
+                  ) : availablePortfolioCategories.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-[#24384A]/20 bg-[#FFF9F5]/50 px-4 py-4 text-xs text-[#24384A]/70">
+                      No active categories are currently available. Please contact an administrator to add or activate categories.
+                    </div>
+                  ) : (
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {availablePortfolioCategories.map((tag) => {
+                        const selected = portfolioTags.includes(tag);
+                        const count = Array.isArray(categoryPhotosMap[tag])
+                          ? categoryPhotosMap[tag].length
+                          : 0;
+                        return (
+                          <button
+                            key={tag}
+                            type="button"
+                            onClick={() => togglePortfolioTag(tag)}
+                            className={`flex items-center justify-between rounded-xl border px-4 py-3 text-left text-xs font-semibold transition-all cursor-pointer ${
+                              selected
+                                ? "border-[#24384A] bg-[#24384A] text-white"
+                                : "border-[#24384A]/15 bg-[#FFF9F5]/50 text-[#24384A] hover:border-[#D99A28]"
+                            }`}
+                          >
+                            <span>
+                              {tag}
+                              {selected && count > 0 ? ` (${count})` : ""}
+                            </span>
+                            {selected && <Check className="h-4 w-4 text-[#D99A28]" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                   {fieldErrors.portfolioTags && (
                     <p className="text-xs text-red-600">{fieldErrors.portfolioTags}</p>
                   )}

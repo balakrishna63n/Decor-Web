@@ -1,0 +1,161 @@
+import { useNavigate } from "react-router-dom";
+import {
+  FileText,
+  Layers,
+  LayoutDashboard,
+  LogOut,
+  Plus,
+  Scale,
+  Settings,
+  ShieldAlert,
+  ShieldCheck,
+  Users,
+  X,
+} from "lucide-react";
+import { BRAND } from "../config/brand.js";
+
+export function getAdminNavItems(isSuperAdmin, counts = {}) {
+  const {
+    pendingKycCount = 0,
+    bookingsCount,
+    decoratorsCount,
+    customersCount,
+    disputesCount,
+  } = counts;
+
+  return [
+    { key: "dashboard", label: "Overview", icon: LayoutDashboard },
+    {
+      key: "kyc",
+      label: "Decorator KYC",
+      icon: ShieldCheck,
+      badge: pendingKycCount > 0 ? pendingKycCount : null,
+    },
+    {
+      key: "create-decorator",
+      label: "Create Decorator",
+      icon: Plus,
+    },
+    { key: "categories", label: "Categories", icon: Layers },
+    { key: "bookings", label: "Bookings", icon: FileText, count: bookingsCount },
+    { key: "decorators", label: "Decorators", icon: ShieldCheck, count: decoratorsCount },
+    ...(isSuperAdmin
+      ? [
+          { key: "users", label: "Users", icon: Users, count: customersCount },
+          { key: "commission", label: "Commission", icon: Settings },
+          { key: "disputes", label: "Disputes", icon: Scale, count: disputesCount },
+          { key: "escrow", label: "Escrow & Policy", icon: ShieldAlert },
+        ]
+      : []),
+  ];
+}
+
+export default function AdminSidebar({
+  navItems,
+  activeTab,
+  onSelectTab,
+  isSuperAdmin,
+  sessionEmail,
+  logoutUser,
+  mobileNavOpen,
+  onCloseMobileNav,
+}) {
+  const navigate = useNavigate();
+
+  const sidebarInner = (
+    <div className="flex h-full flex-col justify-between bg-[#24384A] text-white">
+      <div className="p-5 space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-[#D99A28]">
+              {isSuperAdmin ? "Super Admin" : "Operations Admin"}
+            </p>
+            <h1 className="font-serif text-xl font-semibold tracking-tight text-white">
+              {BRAND.name}
+            </h1>
+          </div>
+          <button
+            type="button"
+            onClick={onCloseMobileNav}
+            className="lg:hidden rounded-lg p-1.5 text-white/70 hover:bg-white/10"
+            aria-label="Close menu"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <nav className="space-y-1">
+          {navItems.map(({ key, label, icon: Icon, badge, count }) => {
+            const active = activeTab === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => {
+                  onCloseMobileNav?.();
+                  onSelectTab(key);
+                }}
+                className={`flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-xs font-semibold transition-all cursor-pointer ${
+                  active
+                    ? "bg-white text-[#24384A] shadow-xs"
+                    : "text-white/75 hover:bg-white/10 hover:text-white"
+                }`}
+              >
+                <span className="flex items-center gap-2.5">
+                  <Icon className={`h-4 w-4 ${active ? "text-[#D99A28]" : "text-white/60"}`} />
+                  {label}
+                </span>
+                {badge ? (
+                  <span className="rounded-full bg-[#D99A28] px-2 py-0.5 text-[10px] font-bold text-white">
+                    {badge}
+                  </span>
+                ) : typeof count === "number" ? (
+                  <span
+                    className={`text-[11px] ${
+                      active ? "text-[#24384A]/65" : "text-white/45"
+                    }`}
+                  >
+                    {count}
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+
+      <div className="border-t border-white/10 p-4 space-y-3">
+        <div className="px-2">
+          <p className="text-[10px] uppercase tracking-wider text-white/45">Signed in as</p>
+          <p className="truncate text-xs font-medium text-white/90">{sessionEmail}</p>
+        </div>
+        <button
+          type="button"
+          onClick={async () => {
+            await logoutUser();
+            navigate("/");
+          }}
+          className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#D99A28] py-2.5 text-xs font-semibold text-white hover:brightness-105 transition-all cursor-pointer"
+        >
+          <LogOut className="h-3.5 w-3.5" />
+          Logout
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <>
+      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 lg:h-full bg-[#24384A]">
+        {sidebarInner}
+      </aside>
+
+      {mobileNavOpen && (
+        <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div className="fixed inset-0 bg-black/50" onClick={onCloseMobileNav} />
+          <aside className="relative z-10 w-64 max-w-[80vw] h-full">{sidebarInner}</aside>
+        </div>
+      )}
+    </>
+  );
+}

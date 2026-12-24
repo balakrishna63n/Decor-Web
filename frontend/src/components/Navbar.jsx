@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { LogIn, LogOut, Mail, Menu, Phone, ShieldCheck, User, X } from "lucide-react";
 import { useEventContext } from "../context/EventContext.jsx";
+import { BRAND } from "../config/brand.js";
 
 export default function Navbar() {
   const { pathname } = useLocation();
@@ -31,11 +32,11 @@ export default function Navbar() {
           <div className="flex items-center gap-4">
             <span className="inline-flex items-center gap-1.5 text-white/90">
               <Mail className="h-3 w-3 text-[#D99A28]" />
-              hello@decorconnect.studio
+              {BRAND.email}
             </span>
             <span className="hidden sm:inline-flex items-center gap-1.5 text-white/90">
               <Phone className="h-3 w-3 text-[#D99A28]" />
-              +91 98401 22410
+              {BRAND.phone}
             </span>
           </div>
 

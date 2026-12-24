@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
+import { BRAND } from "../config/brand.js";
 
 export default function PrivacyPolicyPage() {
   return (
@@ -67,7 +68,7 @@ export default function PrivacyPolicyPage() {
           <p className="text-xs sm:text-sm text-muted-foreground">
             If you have questions about this Privacy Policy or wish to update or delete your account data, please contact us at{" "}
             <span className="font-semibold text-[#24384A]">
-              hello@decorconnect.studio
+              {BRAND.email}
             </span>
             .
           </p>

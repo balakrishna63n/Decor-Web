@@ -114,8 +114,8 @@ export default function BookPackagePage() {
           if (u?.phone) setCustomerPhone((prev) => prev || u.phone);
           if (u?.city) setCity((prev) => prev || u.city);
         })
-        .catch(() => {
-          // Ignore prefill errors
+        .catch((err) => {
+          console.warn("Could not prefill booking customer details:", err?.message || "Unknown error");
         });
     }
   }, [session]);
@@ -127,8 +127,8 @@ export default function BookPackagePage() {
     const releaseExpired = async (lockId) => {
       try {
         await api.delete(`/slot-locks/${encodeURIComponent(lockId)}`);
-      } catch {
-        // Ignore cleanup errors
+      } catch (err) {
+        console.warn("Could not release expired slot lock:", err?.message || "Unknown error");
       }
       setLockInfo(null);
       setRemainingMs(0);
@@ -219,8 +219,9 @@ export default function BookPackagePage() {
     if (!lockInfo?.lockId) return;
     try {
       await api.delete(`/slot-locks/${encodeURIComponent(lockInfo.lockId)}`);
-    } catch {
-      // Ignore release errors
+    } catch (err) {
+      console.warn("Could not release slot lock:", err?.message || "Unknown error");
+      setError("Could not release the slot lock on the server, but your local selection has been cleared.");
     }
     setLockInfo(null);
     setRemainingMs(0);

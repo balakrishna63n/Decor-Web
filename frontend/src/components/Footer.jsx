@@ -1,5 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 import { Mail, MapPin, Phone } from "lucide-react";
+import { BRAND } from "../config/brand.js";
 
 const EXPLORE_LINKS = [
   { to: "/", label: "Home" },
@@ -15,7 +16,7 @@ export default function Footer() {
     pathname === "/login" ||
     pathname === "/login/decorator" ||
     pathname === "/login/admin" ||
-    pathname === "/admin" ||
+    pathname.startsWith("/admin") ||
     pathname === "/decorator"
   ) {
     return null;
@@ -80,15 +81,15 @@ export default function Footer() {
             <ul className="space-y-2.5 text-sm text-white/80">
               <li className="flex items-center gap-2.5">
                 <Phone className="h-4 w-4 text-[#D99A28] shrink-0" />
-                <span>+91 98401 22410</span>
+                <span>{BRAND.phone}</span>
               </li>
               <li className="flex items-center gap-2.5">
                 <Mail className="h-4 w-4 text-[#D99A28] shrink-0" />
-                <span>hello@decorconnect.studio</span>
+                <span>{BRAND.email}</span>
               </li>
               <li className="flex items-start gap-2.5">
                 <MapPin className="h-4 w-4 text-[#D99A28] shrink-0 mt-0.5" />
-                <span>14 Cathedral Road, Gopalapuram, Chennai 600086</span>
+                <span>{BRAND.address}</span>
               </li>
             </ul>
           </div>

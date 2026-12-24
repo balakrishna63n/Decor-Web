@@ -10,6 +10,7 @@ import {
   FileText,
   Loader2,
   Lock,
+  Menu,
   ShieldCheck,
   Trash2,
   X,
@@ -17,11 +18,12 @@ import {
 } from "lucide-react";
 import { api } from "../lib/api.js";
 import { useEventContext } from "../context/EventContext.jsx";
+import AdminSidebar, { getAdminNavItems } from "../components/AdminSidebar.jsx";
 
 export default function AdminKycReviewPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { session } = useEventContext();
+  const { session, logoutUser } = useEventContext();
 
   const [decorator, setDecorator] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -29,6 +31,8 @@ export default function AdminKycReviewPage() {
   const [notice, setNotice] = useState("");
   const [reviewNote, setReviewNote] = useState("");
   const [savingAction, setSavingAction] = useState("");
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [navCounts, setNavCounts] = useState({});
 
   // Full-screen Lightbox Viewer for KYC docs & portfolio images
   const [previewItem, setPreviewItem] = useState(null); // { title, url, isPdf }
@@ -43,7 +47,15 @@ export default function AdminKycReviewPage() {
     setError("");
     try {
       const res = await api.get("/admin/dashboard");
-      const found = (res.decorators || []).find((d) => d.id === id);
+      const allDecorators = res.decorators || [];
+      setNavCounts({
+        pendingKycCount: allDecorators.filter((d) => (d.status || "Pending") === "Pending").length,
+        bookingsCount: (res.bookings || []).length,
+        decoratorsCount: allDecorators.length,
+        customersCount: (res.customers || []).length,
+        disputesCount: (res.disputes || []).length,
+      });
+      const found = allDecorators.find((d) => d.id === id);
       if (!found) {
         setError("Decorator application not found.");
         setDecorator(null);
@@ -199,33 +211,57 @@ export default function AdminKycReviewPage() {
     }
   }
 
+  const isSuperAdmin = session?.role === "admin" && session?.adminRole === "super_admin";
+  const navItems = getAdminNavItems(isSuperAdmin, navCounts);
+
   return (
-    <div className="min-h-screen bg-[#F5F7FA] text-[#24384A]">
-      {/* Sticky Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-[#24384A]/10 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-8">
-          <div className="flex items-center gap-4">
+    <div className="min-h-screen w-full overflow-x-hidden lg:h-screen lg:overflow-hidden bg-[#F5F7FA] text-[#24384A] flex">
+      <AdminSidebar
+        navItems={navItems}
+        activeTab="kyc"
+        onSelectTab={(key) => navigate("/admin", { state: { tab: key } })}
+        isSuperAdmin={isSuperAdmin}
+        sessionEmail={session?.email || ""}
+        logoutUser={logoutUser}
+        mobileNavOpen={mobileNavOpen}
+        onCloseMobileNav={() => setMobileNavOpen(false)}
+      />
+
+      <div className="flex-1 min-w-0 w-full overflow-x-hidden flex flex-col lg:h-full lg:overflow-y-auto">
+        {/* Sticky Top Bar */}
+        <header className="sticky top-0 z-30 border-b border-[#24384A]/10 bg-white/95 backdrop-blur-md px-3.5 sm:px-8 py-3.5 sm:py-4 flex items-center justify-between gap-3 sm:gap-4">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               type="button"
-              onClick={() => navigate("/admin")}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#24384A]/15 bg-[#F8FAFC] px-3 py-1.5 text-xs font-semibold text-[#24384A] hover:bg-[#24384A] hover:text-white transition-colors cursor-pointer"
+              onClick={() => setMobileNavOpen(true)}
+              className="lg:hidden shrink-0 rounded-xl border border-[#24384A]/15 p-2 text-[#24384A]"
+              aria-label="Open menu"
             >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Back to Dashboard
+              <Menu className="h-4 w-4" />
             </button>
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#D99A28]">
+
+            <button
+              type="button"
+              onClick={() => navigate("/admin", { state: { tab: "kyc" } })}
+              aria-label="Back to Decorator KYC"
+              className="shrink-0 inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#24384A]/15 bg-[#F8FAFC] text-[#24384A] hover:bg-[#24384A] hover:text-white transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+
+            <div className="min-w-0">
+              <h1 className="font-serif text-xl sm:text-2xl font-semibold text-[#24384A] leading-tight truncate">
+                {decorator?.studioName || decorator?.ownerName || "KYC Application"}
+              </h1>
+              <p className="text-[11px] text-[#24384A]/55 truncate">
                 Decorator KYC Verification
               </p>
-              <h1 className="font-serif text-xl sm:text-2xl font-semibold text-[#24384A] leading-tight">
-                {decorator?.studioName || decorator?.ownerName || "KYC Application Form"}
-              </h1>
             </div>
           </div>
 
           {decorator && (
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold border ${
+              className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] sm:text-xs font-semibold border ${
                 decorator.status === "Approved"
                   ? "bg-emerald-50 border-emerald-200 text-emerald-700"
                   : decorator.status === "Rejected"
@@ -240,13 +276,12 @@ export default function AdminKycReviewPage() {
               ) : (
                 <Clock className="h-3.5 w-3.5" />
               )}
-              Status: {decorator.status || "Pending"}
+              <span>{decorator.status || "Pending"}</span>
             </span>
           )}
-        </div>
-      </header>
+        </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-8 space-y-6">
+      <main className="mx-auto max-w-7xl px-3.5 py-5 sm:px-8 sm:py-6 space-y-5 sm:space-y-6">
         {error && (
           <div className="flex items-center gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
             <AlertCircle className="h-4 w-4 shrink-0" />
@@ -279,19 +314,19 @@ export default function AdminKycReviewPage() {
             </button>
           </div>
         ) : (
-          <div className="grid gap-6 lg:grid-cols-3 items-start">
+          <div className="grid gap-5 sm:gap-6 lg:grid-cols-3 items-start">
             {/* Left 2 Columns: Official Numbered Application Form Sheet */}
-            <div className="lg:col-span-2 bg-white border border-[#24384A]/25 rounded-xl shadow-sm overflow-hidden">
+            <div className="lg:col-span-2 min-w-0 bg-white border border-[#24384A]/25 rounded-xl shadow-sm overflow-hidden">
               {/* Official Form Header Box */}
-              <div className="border-b-2 border-[#24384A] bg-[#F8FAFC] px-6 py-5 text-center space-y-1">
-                <p className="text-[11px] font-bold uppercase tracking-widest text-[#24384A]/70">
+              <div className="border-b-2 border-[#24384A] bg-[#F8FAFC] px-4 py-4 sm:px-6 sm:py-5 text-center space-y-1">
+                <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-[#24384A]/70">
                   DecorConnect Partner Onboarding &amp; Governance
                 </p>
-                <h2 className="font-serif text-2xl font-bold text-[#24384A] tracking-tight">
+                <h2 className="font-serif text-lg sm:text-2xl font-bold text-[#24384A] tracking-tight leading-snug">
                   DECORATOR REGISTRATION &amp; KYC APPLICATION FORM
                 </h2>
                 <div className="pt-2 flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-xs text-[#24384A]/80">
-                  <span>
+                  <span className="break-all">
                     Application No:{" "}
                     <strong className="font-mono text-[#24384A]">{decorator.id}</strong>
                   </span>
@@ -312,21 +347,21 @@ export default function AdminKycReviewPage() {
                     className="grid grid-cols-1 sm:grid-cols-[52px_230px_1fr] items-start text-xs"
                   >
                     {/* Serial Number */}
-                    <div className="px-4 py-3.5 font-semibold text-[#24384A]/65 sm:border-r border-[#24384A]/10 bg-[#F8FAFC]/60">
+                    <div className="px-3.5 pt-2.5 pb-0.5 sm:px-4 sm:py-3.5 font-semibold text-[#24384A]/65 sm:border-r border-[#24384A]/10 sm:bg-[#F8FAFC]/60">
                       {index + 1}.
                     </div>
 
                     {/* Field Label */}
-                    <div className="px-4 py-2 sm:py-3.5 font-semibold text-[#24384A] sm:border-r border-[#24384A]/10 bg-[#F8FAFC]/30">
+                    <div className="px-3.5 py-0.5 sm:px-4 sm:py-3.5 font-semibold text-[#24384A] sm:border-r border-[#24384A]/10 sm:bg-[#F8FAFC]/30">
                       {row.label}
                     </div>
 
                     {/* Field Value / View Document Action */}
-                    <div className="px-4 py-3 sm:py-3.5 text-[#24384A]">
+                    <div className="min-w-0 px-3.5 pt-1 pb-3 sm:px-4 sm:py-3.5 text-[#24384A]">
                       {row.type === "text" && (
                         <span
-                          className={`leading-relaxed break-words ${
-                            row.mono ? "font-mono font-semibold" : "font-medium"
+                          className={`block leading-relaxed break-words ${
+                            row.mono ? "font-mono font-semibold break-all" : "font-medium"
                           }`}
                         >
                           {row.value}
@@ -436,8 +471,8 @@ export default function AdminKycReviewPage() {
             </div>
 
             {/* Right Column: Sticky Admin Decision Panel */}
-            <aside className="lg:col-span-1">
-              <div className="sticky top-24 rounded-xl border border-[#24384A]/15 bg-white p-6 shadow-sm space-y-5">
+            <aside className="lg:col-span-1 min-w-0">
+              <div className="lg:sticky lg:top-24 rounded-xl border border-[#24384A]/15 bg-white p-4 sm:p-6 shadow-sm space-y-5">
                 <div className="flex items-center gap-2.5 border-b border-[#24384A]/10 pb-3">
                   <ShieldCheck className="h-5 w-5 text-[#D99A28]" />
                   <div>
@@ -500,6 +535,7 @@ export default function AdminKycReviewPage() {
           </div>
         )}
       </main>
+      </div>
 
       {/* Full-Screen Document / Image Lightbox Viewer */}
       {previewItem && (
@@ -508,14 +544,14 @@ export default function AdminKycReviewPage() {
           onClick={() => setPreviewItem(null)}
         >
           <div
-            className="flex items-center justify-between px-6 py-4 text-white border-b border-white/10"
+            className="flex items-center justify-between gap-2 px-3.5 sm:px-6 py-3 sm:py-4 text-white border-b border-white/10"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center gap-2.5">
-              <FileText className="h-4 w-4 text-[#D99A28]" />
-              <span className="text-sm font-semibold">{previewItem.title}</span>
+            <div className="flex items-center gap-2.5 min-w-0">
+              <FileText className="h-4 w-4 shrink-0 text-[#D99A28]" />
+              <span className="text-xs sm:text-sm font-semibold truncate">{previewItem.title}</span>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
               <a
                 href={previewItem.url}
                 target="_blank"

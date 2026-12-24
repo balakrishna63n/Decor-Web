@@ -1,4 +1,8 @@
-const API_ORIGIN = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+const API_ORIGIN = (
+  import.meta.env.VITE_API_BASE_URL ||
+  import.meta.env.VITE_API_URL ||
+  ""
+).replace(/\/+$/, "");
 export const API_BASE = `${API_ORIGIN}/api/v1`;
 
 export class ApiError extends Error {
@@ -84,6 +88,7 @@ export const api = {
   get: (path, options) => apiFetch(path, { ...options, method: "GET" }),
   post: (path, body, options) => apiFetch(path, { ...options, method: "POST", body }),
   put: (path, body, options) => apiFetch(path, { ...options, method: "PUT", body }),
+  patch: (path, body, options) => apiFetch(path, { ...options, method: "PATCH", body }),
   delete: (path, body, options) => apiFetch(path, { ...options, method: "DELETE", body }),
 };
 
