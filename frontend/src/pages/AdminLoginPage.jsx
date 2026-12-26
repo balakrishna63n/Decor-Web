@@ -28,7 +28,7 @@ export default function AdminLoginPage() {
   };
 
   const inputBaseClass =
-    "h-11 w-full rounded-xl border border-border bg-[#FFF9F5]/60 text-sm text-[#24384A] placeholder:text-[#24384A]/40 outline-none transition-all focus:border-[#D99A28] focus:bg-white focus:ring-3 focus:ring-[#D99A28]/15";
+    "h-11 w-full rounded-xl border border-border bg-[#F4EFE5]/60 text-sm text-[#20211F] placeholder:text-[#20211F]/40 outline-none transition-all focus:border-[#9E3024] focus:bg-white focus:ring-3 focus:ring-[#9E3024]/15";
 
   return (
     <div className="relative min-h-screen flex flex-col items-center justify-center px-4 py-8 sm:px-6 overflow-hidden">
@@ -38,22 +38,22 @@ export default function AdminLoginPage() {
         <div className="flex items-center">
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-[#24384A]/75 hover:bg-white/80 hover:text-[#24384A] transition-all"
+            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-[#20211F]/75 hover:bg-white/80 hover:text-[#20211F] transition-all"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to Home
           </Link>
         </div>
 
-        <div className="w-full rounded-2xl border border-[#24384A]/10 bg-white p-7 sm:p-9 shadow-[0_12px_40px_-12px_rgba(36,56,74,0.10)]">
+        <div className="w-full rounded-2xl border border-[#DDD5C8] bg-white p-7 sm:p-9 shadow-[0_12px_40px_-12px_rgba(36,56,74,0.10)]">
           <div className="text-center space-y-2 mb-6">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#24384A] text-[#D99A28]">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#20211F] text-[#9E3024]">
               <ShieldCheck className="h-6 w-6" />
             </div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D99A28]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9E3024]">
               Restricted Access
             </p>
-            <h1 className="font-serif text-3xl font-semibold tracking-tight text-[#24384A]">
+            <h1 className="font-serif text-3xl font-semibold tracking-tight text-[#20211F]">
               Admin Sign In
             </h1>
             <p className="text-xs leading-relaxed text-muted-foreground">
@@ -72,12 +72,12 @@ export default function AdminLoginPage() {
             <div className="space-y-1.5">
               <label
                 htmlFor="admin-email"
-                className="block text-xs font-semibold text-[#24384A]"
+                className="block text-xs font-semibold text-[#20211F]"
               >
                 Admin Email
               </label>
               <div className="relative">
-                <Mail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#24384A]/45" />
+                <Mail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#20211F]/45" />
                 <input
                   id="admin-email"
                   type="email"
@@ -95,12 +95,12 @@ export default function AdminLoginPage() {
             <div className="space-y-1.5">
               <label
                 htmlFor="admin-password"
-                className="block text-xs font-semibold text-[#24384A]"
+                className="block text-xs font-semibold text-[#20211F]"
               >
                 Password
               </label>
               <div className="relative">
-                <Lock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#24384A]/45" />
+                <Lock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#20211F]/45" />
                 <input
                   id="admin-password"
                   type={showPassword ? "text" : "password"}
@@ -116,7 +116,7 @@ export default function AdminLoginPage() {
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#24384A]/45 hover:text-[#24384A] transition-colors cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#20211F]/45 hover:text-[#20211F] transition-colors cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -126,14 +126,14 @@ export default function AdminLoginPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="mt-2 h-11 w-full rounded-xl bg-[#24384A] text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#1B2B3A] active:scale-[0.99] disabled:opacity-60 cursor-pointer"
+              className="mt-2 h-11 w-full rounded-[10px] bg-[#9E3024] text-[14px] font-semibold text-white shadow-sm transition-colors hover:bg-[#80251C] active:scale-[0.99] disabled:opacity-60 cursor-pointer"
             >
               {submitting ? "Verifying..." : "Sign In to Admin Console"}
             </button>
           </form>
         </div>
 
-        <p className="pt-2 text-center text-[11px] text-[#24384A]/45">
+        <p className="pt-2 text-center text-[11px] text-[#20211F]/45">
           Curated event &amp; decor studios
         </p>
       </main>

@@ -296,18 +296,18 @@ export default function AdminPage() {
 
   if (!session || session.role !== "admin") {
     return (
-      <div className="min-h-screen bg-[#F5F7FA] flex items-center justify-center px-4">
-        <div className="max-w-md w-full rounded-2xl border border-[#24384A]/10 bg-white p-8 shadow-sm space-y-4 text-center">
-          <Lock className="mx-auto h-10 w-10 text-[#D99A28]" />
-          <h1 className="font-serif text-2xl font-semibold text-[#24384A]">
+      <div className="min-h-screen bg-[#F4EFE5] flex items-center justify-center px-4">
+        <div className="max-w-md w-full rounded-2xl border border-[#DDD5C8] bg-white p-8 shadow-sm space-y-4 text-center">
+          <Lock className="mx-auto h-10 w-10 text-[#9E3024]" />
+          <h1 className="font-serif text-2xl font-semibold text-[#20211F]">
             Admin Authentication Required
           </h1>
-          <p className="text-xs text-[#24384A]/65">
+          <p className="text-xs text-[#20211F]/65">
             Sign in with a verified Super Admin or Operations Admin account.
           </p>
           <Link
             to="/login/admin"
-            className="inline-block w-full rounded-xl bg-[#24384A] py-2.5 text-sm font-semibold text-white"
+            className="inline-block w-full rounded-xl bg-[#9E3024] py-2.5 text-sm font-semibold text-white"
           >
             Go to Admin Login
           </Link>
@@ -352,7 +352,7 @@ export default function AdminPage() {
     return (
       <div
         key={dec.id}
-        className="min-w-0 rounded-2xl border border-[#24384A]/10 bg-white shadow-2xs hover:border-[#24384A]/25 hover:shadow-sm transition-all flex flex-col justify-between overflow-hidden"
+        className="min-w-0 rounded-2xl border border-[#DDD5C8] bg-white shadow-2xs hover:border-[#9E3024]/25 hover:shadow-sm transition-all flex flex-col justify-between overflow-hidden"
       >
         <div className="p-4 sm:p-5 space-y-4">
           {/* Profile Header */}
@@ -362,18 +362,18 @@ export default function AdminPage() {
                 <img
                   src={avatarUrl}
                   alt={displayName}
-                  className="h-12 w-12 rounded-full object-cover border border-[#24384A]/15 shrink-0"
+                  className="h-12 w-12 rounded-full object-cover border border-[#DDD5C8] shrink-0"
                 />
               ) : (
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#24384A] text-sm font-bold text-[#D99A28]">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#20211F] text-sm font-bold text-[#9E3024]">
                   {initials || "DC"}
                 </div>
               )}
               <div className="min-w-0">
-                <h4 className="font-semibold text-sm text-[#24384A] truncate">
+                <h4 className="font-semibold text-sm text-[#20211F] truncate">
                   {displayName}
                 </h4>
-                <p className="text-xs text-[#24384A]/60 truncate">
+                <p className="text-xs text-[#20211F]/60 truncate">
                   {dec.ownerName || dec.fullName || displayName}
                 </p>
               </div>
@@ -394,21 +394,21 @@ export default function AdminPage() {
           </div>
 
           {/* Profile Details */}
-          <div className="space-y-1.5 text-xs text-[#24384A]/75 pt-1 border-t border-[#24384A]/8">
+          <div className="space-y-1.5 text-xs text-[#20211F]/75 pt-1 border-t border-[#20211F]/8">
             <p className="flex items-center gap-2 truncate">
-              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#D99A28]" />
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#9E3024]" />
               <span className="truncate">
                 {dec.baseLocation || dec.city || "Location not specified"}
                 {dec.serviceRadiusKm ? ` (${dec.serviceRadiusKm} KM)` : ""}
               </span>
             </p>
             <p className="flex items-center gap-2 truncate">
-              <Mail className="h-3.5 w-3.5 shrink-0 text-[#24384A]/45" />
+              <Mail className="h-3.5 w-3.5 shrink-0 text-[#20211F]/45" />
               <span className="truncate">{dec.email}</span>
             </p>
             {(dec.mobileNumber || dec.phone) && (
               <p className="flex items-center gap-2 truncate">
-                <Phone className="h-3.5 w-3.5 shrink-0 text-[#24384A]/45" />
+                <Phone className="h-3.5 w-3.5 shrink-0 text-[#20211F]/45" />
                 <span>{dec.mobileNumber || dec.phone}</span>
               </p>
             )}
@@ -420,7 +420,7 @@ export default function AdminPage() {
               {tags.slice(0, 3).map((tag) => (
                 <span
                   key={tag}
-                  className="rounded-md bg-[#F8FAFC] border border-[#24384A]/10 px-2 py-0.5 text-[10px] font-medium text-[#24384A]/75"
+                  className="rounded-md bg-[#F8FAFC] border border-[#DDD5C8] px-2 py-0.5 text-[10px] font-medium text-[#20211F]/75"
                 >
                   {tag}
                 </span>
@@ -430,14 +430,14 @@ export default function AdminPage() {
         </div>
 
         {/* Card Footer */}
-        <div className="border-t border-[#24384A]/8 bg-[#F8FAFC]/70 px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[11px] font-mono text-[#24384A]/50 truncate">
+        <div className="border-t border-[#20211F]/8 bg-[#F8FAFC]/70 px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[11px] font-mono text-[#20211F]/50 truncate">
             {dec.createdAt || dec.id}
           </span>
           <button
             type="button"
             onClick={() => navigate(`/admin/kyc/${encodeURIComponent(dec.id)}`)}
-            className="shrink-0 inline-flex items-center gap-1 rounded-xl border border-[#D99A28]/35 bg-[#D99A28]/12 backdrop-blur-md px-3.5 py-1.5 text-xs font-semibold text-[#9A6710] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_2px_8px_-2px_rgba(217,154,40,0.18)] hover:bg-[#D99A28]/22 hover:border-[#D99A28]/60 active:scale-[0.98] transition-all cursor-pointer"
+            className="shrink-0 inline-flex items-center gap-1 rounded-xl border border-[#9E3024]/35 bg-[#9E3024]/12 backdrop-blur-md px-3.5 py-1.5 text-xs font-semibold text-[#9A6710] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_2px_8px_-2px_rgba(217,154,40,0.18)] hover:bg-[#9E3024]/22 hover:border-[#9E3024]/60 active:scale-[0.98] transition-all cursor-pointer"
           >
             Review KYC
             <ChevronRight className="h-3.5 w-3.5" />
@@ -458,7 +458,7 @@ export default function AdminPage() {
   const activeNav = navItems.find((item) => item.key === tab) || navItems[0];
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden lg:h-screen lg:overflow-hidden bg-[#F5F7FA] text-[#24384A] flex">
+    <div className="min-h-screen w-full overflow-x-hidden lg:h-screen lg:overflow-hidden bg-[#F4EFE5] text-[#20211F] flex">
       <AdminSidebar
         navItems={navItems}
         activeTab={tab}
@@ -472,28 +472,28 @@ export default function AdminPage() {
 
       {/* Main Content Area (scrolls independently on desktop) */}
       <div className="flex-1 min-w-0 w-full overflow-x-hidden flex flex-col lg:h-full lg:overflow-y-auto">
-        <header className="sticky top-0 z-20 border-b border-[#24384A]/10 bg-white/95 backdrop-blur-md px-3.5 sm:px-8 py-3.5 sm:py-4 flex items-center justify-between gap-3 sm:gap-4">
+        <header className="sticky top-0 z-20 border-b border-[#DDD5C8] bg-white/95 backdrop-blur-md px-3.5 sm:px-8 py-3.5 sm:py-4 flex items-center justify-between gap-3 sm:gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
-              className="lg:hidden shrink-0 rounded-lg border border-[#24384A]/15 p-2 text-[#24384A]"
+              className="lg:hidden shrink-0 rounded-lg border border-[#DDD5C8] p-2 text-[#20211F]"
               aria-label="Open menu"
             >
               <Menu className="h-4 w-4" />
             </button>
             <div className="min-w-0">
-              <h2 className="font-serif text-xl sm:text-2xl font-semibold text-[#24384A] leading-tight truncate">
+              <h2 className="font-serif text-xl sm:text-2xl font-semibold text-[#20211F] leading-tight truncate">
                 {activeNav.label}
               </h2>
-              <p className="text-[11px] text-[#24384A]/55 truncate">
-                DecorConnect Governance &amp; Operations Console
+              <p className="text-[11px] text-[#20211F]/55 truncate">
+                FindTheKnot Governance &amp; Operations Console
               </p>
             </div>
           </div>
 
-          <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#24384A]/12 bg-[#F8FAFC] px-3 py-1 text-[11px] font-semibold text-[#24384A]/75">
-            <ShieldCheck className="h-3.5 w-3.5 text-[#D99A28]" />
+          <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#20211F]/12 bg-[#F8FAFC] px-3 py-1 text-[11px] font-semibold text-[#20211F]/75">
+            <ShieldCheck className="h-3.5 w-3.5 text-[#9E3024]" />
             {isSuperAdmin ? "Super Admin Access" : "Operations Access"}
           </span>
         </header>
@@ -506,7 +506,7 @@ export default function AdminPage() {
           )}
 
           {loading ? (
-            <div className="rounded-2xl border border-[#24384A]/10 bg-white p-12 text-center text-sm text-[#24384A]/60">
+            <div className="rounded-2xl border border-[#DDD5C8] bg-white p-12 text-center text-sm text-[#20211F]/60">
               Loading governance metrics...
             </div>
           ) : tab === "dashboard" ? (
@@ -522,14 +522,14 @@ export default function AdminPage() {
                     key={card.label}
                     className={`rounded-2xl border bg-white p-4 sm:p-5 shadow-2xs ${
                       card.highlight && Number(card.value) > 0
-                        ? "border-[#D99A28]/50 bg-[#FDF5E8]/40"
-                        : "border-[#24384A]/10"
+                        ? "border-[#9E3024]/50 bg-[#FDF5E8]/40"
+                        : "border-[#DDD5C8]"
                     }`}
                   >
-                    <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-[#24384A]/55">
+                    <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-[#20211F]/55">
                       {card.label}
                     </p>
-                    <p className="font-sans text-2xl sm:text-3xl font-bold tabular-nums tracking-tight text-[#24384A] mt-1.5">
+                    <p className="font-sans text-2xl sm:text-3xl font-bold tabular-nums tracking-tight text-[#20211F] mt-1.5">
                       {card.value}
                     </p>
                   </div>
@@ -540,24 +540,24 @@ export default function AdminPage() {
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-bold text-[#24384A]">
+                    <h3 className="text-sm font-bold text-[#20211F]">
                       Decorator Profiles ({decorators.length})
                     </h3>
-                    <p className="text-xs text-[#24384A]/60">
+                    <p className="text-xs text-[#20211F]/60">
                       Review submitted KYC documents and portfolio details.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setTab("kyc")}
-                    className="text-xs font-semibold text-[#D99A28] hover:underline cursor-pointer"
+                    className="text-xs font-semibold text-[#9E3024] hover:underline cursor-pointer"
                   >
                     Manage KYC ({decorators.length})
                   </button>
                 </div>
 
                 {sortedDecorators.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed border-[#24384A]/15 bg-white p-8 text-center text-xs text-[#24384A]/55">
+                  <div className="rounded-2xl border border-dashed border-[#DDD5C8] bg-white p-8 text-center text-xs text-[#20211F]/55">
                     No decorator profiles registered yet.
                   </div>
                 ) : (
@@ -575,28 +575,24 @@ export default function AdminPage() {
                   {
                     key: "All",
                     count: sortedDecorators.length,
-                    dotClass: "bg-[#24384A]",
-                    activeBorder: "border-[#24384A] ring-1 ring-[#24384A]/10",
+                    activeBorder: "border-[#20211F] ring-1 ring-[#20211F]/10",
                   },
                   {
                     key: "Pending",
                     count: sortedDecorators.filter((d) => (d.status || "Pending") === "Pending").length,
-                    dotClass: "bg-[#D99A28]",
-                    activeBorder: "border-[#D99A28] ring-1 ring-[#D99A28]/15",
+                    activeBorder: "border-[#9E3024] ring-1 ring-[#9E3024]/15",
                   },
                   {
                     key: "Approved",
                     count: sortedDecorators.filter((d) => d.status === "Approved").length,
-                    dotClass: "bg-emerald-500",
                     activeBorder: "border-emerald-500 ring-1 ring-emerald-500/15",
                   },
                   {
                     key: "Rejected",
                     count: sortedDecorators.filter((d) => d.status === "Rejected").length,
-                    dotClass: "bg-red-500",
                     activeBorder: "border-red-500 ring-1 ring-red-500/15",
                   },
-                ].map(({ key: statusKey, count, dotClass, activeBorder }) => {
+                ].map(({ key: statusKey, count, activeBorder }) => {
                   const active = kycFilter === statusKey;
                   return (
                     <button
@@ -605,17 +601,14 @@ export default function AdminPage() {
                       onClick={() => setKycFilter(statusKey)}
                       className={`group flex items-center justify-between rounded-xl border bg-white px-4 py-3 sm:px-5 sm:py-3.5 text-xs sm:text-sm transition-all cursor-pointer ${
                         active
-                          ? `${activeBorder} font-semibold text-[#24384A] shadow-sm`
-                          : "border-[#24384A]/10 font-medium text-[#24384A]/65 hover:border-[#24384A]/25 hover:text-[#24384A]"
+                          ? `${activeBorder} font-semibold text-[#20211F] shadow-sm`
+                          : "border-[#DDD5C8] font-medium text-[#20211F]/65 hover:border-[#9E3024]/25 hover:text-[#20211F]"
                       }`}
                     >
-                      <span className="inline-flex items-center gap-2.5">
-                        <span className={`h-2 w-2 rounded-full ${dotClass}`} />
-                        <span>{statusKey}</span>
-                      </span>
+                      <span>{statusKey}</span>
                       <span
                         className={`text-xs font-semibold tabular-nums ${
-                          active ? "text-[#24384A]" : "text-[#24384A]/45 group-hover:text-[#24384A]/70"
+                          active ? "text-[#20211F]" : "text-[#20211F]/45 group-hover:text-[#20211F]/70"
                         }`}
                       >
                         {count}
@@ -626,7 +619,7 @@ export default function AdminPage() {
               </div>
 
               {filteredDecorators.length === 0 ? (
-                <div className="rounded-2xl border border-[#24384A]/10 bg-white p-10 text-center text-xs text-[#24384A]/60">
+                <div className="rounded-2xl border border-[#DDD5C8] bg-white p-10 text-center text-xs text-[#20211F]/60">
                   No decorator applications in &ldquo;{kycFilter}&rdquo; status.
                 </div>
               ) : (
@@ -641,7 +634,7 @@ export default function AdminPage() {
             <div className="space-y-6">
               <form
                 onSubmit={handleAddCategory}
-                className="rounded-2xl border border-[#24384A]/10 bg-white p-5 flex flex-wrap gap-3 items-center shadow-2xs"
+                className="rounded-2xl border border-[#DDD5C8] bg-white p-5 flex flex-wrap gap-3 items-center shadow-2xs"
               >
                 <input
                   value={catLabel}
@@ -658,7 +651,7 @@ export default function AdminPage() {
                     }
                   }}
                   placeholder="Category Name (e.g., Wedding, Birthday) *"
-                  className="h-10 w-full sm:flex-1 sm:min-w-48 rounded-xl border border-[#24384A]/15 bg-[#F8FAFC] px-3 text-xs outline-none focus:border-[#D99A28]"
+                  className="h-10 w-full sm:flex-1 sm:min-w-48 rounded-xl border border-[#DDD5C8] bg-[#F8FAFC] px-3 text-xs outline-none focus:border-[#9E3024]"
                   required
                 />
                 <input
@@ -668,10 +661,10 @@ export default function AdminPage() {
                     setCatSlug(e.target.value);
                   }}
                   placeholder="Category Slug (e.g., wedding) *"
-                  className="h-10 w-full sm:w-44 rounded-xl border border-[#24384A]/15 bg-[#F8FAFC] px-3 text-xs font-mono outline-none focus:border-[#D99A28]"
+                  className="h-10 w-full sm:w-44 rounded-xl border border-[#DDD5C8] bg-[#F8FAFC] px-3 text-xs font-mono outline-none focus:border-[#9E3024]"
                   required
                 />
-                <label className="rounded-xl border border-dashed border-[#24384A]/25 bg-[#F8FAFC] px-3 py-2 text-xs font-medium cursor-pointer hover:border-[#D99A28]">
+                <label className="rounded-xl border border-dashed border-[#20211F]/25 bg-[#F8FAFC] px-3 py-2 text-xs font-medium cursor-pointer hover:border-[#9E3024]">
                   {catImage ? "Image Ready" : "Upload Cover"}
                   <input
                     type="file"
@@ -690,7 +683,7 @@ export default function AdminPage() {
                 </label>
                 <button
                   type="submit"
-                  className="rounded-xl bg-[#D99A28] px-5 py-2.5 text-xs font-semibold text-white cursor-pointer hover:brightness-105"
+                  className="rounded-xl bg-[#9E3024] px-5 py-2.5 text-xs font-semibold text-white cursor-pointer hover:brightness-105"
                 >
                   Add Category
                 </button>
@@ -700,13 +693,13 @@ export default function AdminPage() {
                 {categoriesList.map((c) => (
                   <div
                     key={c.id}
-                    className="overflow-hidden rounded-2xl border border-[#24384A]/10 bg-white flex items-center justify-between p-3.5 gap-3 shadow-2xs"
+                    className="overflow-hidden rounded-2xl border border-[#DDD5C8] bg-white flex items-center justify-between p-3.5 gap-3 shadow-2xs"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <img src={c.image} alt={c.label} className="h-12 w-12 rounded-xl object-cover shrink-0" />
                       <div className="min-w-0">
-                        <p className="font-semibold text-xs text-[#24384A] truncate">{c.label}</p>
-                        <p className="text-[11px] text-[#24384A]/55">{c.slug}</p>
+                        <p className="font-semibold text-xs text-[#20211F] truncate">{c.label}</p>
+                        <p className="text-[11px] text-[#20211F]/55">{c.slug}</p>
                       </div>
                     </div>
                     <button
@@ -725,41 +718,41 @@ export default function AdminPage() {
               {/* Mobile Separate Cards View */}
               <div className="md:hidden space-y-3">
                 {bookings.length === 0 ? (
-                  <div className="rounded-2xl border border-[#24384A]/10 bg-white p-8 text-center text-xs text-[#24384A]/55 shadow-2xs">
+                  <div className="rounded-2xl border border-[#DDD5C8] bg-white p-8 text-center text-xs text-[#20211F]/55 shadow-2xs">
                     No bookings found.
                   </div>
                 ) : (
                   bookings.map((b) => (
                     <div
                       key={b.id}
-                      className="rounded-2xl border border-[#24384A]/10 bg-white p-4 space-y-2.5 shadow-2xs"
+                      className="rounded-2xl border border-[#DDD5C8] bg-white p-4 space-y-2.5 shadow-2xs"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <span className="inline-block font-mono text-[10px] text-[#24384A]/55">
+                          <span className="inline-block font-mono text-[10px] text-[#20211F]/55">
                             {b.id}
                           </span>
-                          <p className="font-semibold text-sm text-[#24384A] leading-snug">
+                          <p className="font-semibold text-sm text-[#20211F] leading-snug">
                             {b.eventTitle}
                           </p>
                         </div>
-                        <span className="shrink-0 rounded-lg border border-[#D99A28]/25 bg-[#FDF5E8] px-2.5 py-1 font-sans text-xs font-bold tabular-nums tracking-tight text-[#9A6710]">
+                        <span className="shrink-0 rounded-lg border border-[#9E3024]/25 bg-[#FDF5E8] px-2.5 py-1 font-sans text-xs font-bold tabular-nums tracking-tight text-[#9A6710]">
                           {formatINR(b.totalAmount)}
                         </span>
                       </div>
 
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#24384A]/75">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#20211F]/75">
                         <span className="truncate">
-                          <strong className="font-medium text-[#24384A]">Studio:</strong>{" "}
+                          <strong className="font-medium text-[#20211F]">Studio:</strong>{" "}
                           {b.decoratorName}
                         </span>
-                        <span className="shrink-0 text-[11px] text-[#24384A]/65">
+                        <span className="shrink-0 text-[11px] text-[#20211F]/65">
                           {b.eventDate || b.date}
                         </span>
                       </div>
 
                       <div>
-                        <span className="inline-flex items-center rounded-full border border-[#24384A]/12 bg-[#F8FAFC] px-2.5 py-0.5 text-[11px] font-semibold text-[#24384A]">
+                        <span className="inline-flex items-center rounded-full border border-[#20211F]/12 bg-[#F8FAFC] px-2.5 py-0.5 text-[11px] font-semibold text-[#20211F]">
                           {b.workflowStage || b.status}
                         </span>
                       </div>
@@ -769,9 +762,9 @@ export default function AdminPage() {
               </div>
 
               {/* Desktop Table View */}
-              <div className="hidden md:block rounded-2xl border border-[#24384A]/10 bg-white overflow-x-auto shadow-2xs">
+              <div className="hidden md:block rounded-2xl border border-[#DDD5C8] bg-white overflow-x-auto shadow-2xs">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-[#24384A]/10 bg-[#F8FAFC] text-[#24384A]/65">
+                  <thead className="border-b border-[#DDD5C8] bg-[#F8FAFC] text-[#20211F]/65">
                     <tr>
                       <th className="p-3.5 font-semibold">ID</th>
                       <th className="p-3.5 font-semibold">Event</th>
@@ -781,14 +774,14 @@ export default function AdminPage() {
                       <th className="p-3.5 font-semibold">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#24384A]/8">
+                  <tbody className="divide-y divide-[#20211F]/8">
                     {bookings.map((b) => (
                       <tr key={b.id} className="hover:bg-[#F8FAFC]/60">
                         <td className="p-3.5 font-mono">{b.id}</td>
-                        <td className="p-3.5 font-semibold text-[#24384A]">{b.eventTitle}</td>
+                        <td className="p-3.5 font-semibold text-[#20211F]">{b.eventTitle}</td>
                         <td className="p-3.5">{b.decoratorName}</td>
                         <td className="p-3.5">{b.eventDate || b.date}</td>
-                        <td className="p-3.5 font-sans font-bold tabular-nums tracking-tight text-[#24384A]">
+                        <td className="p-3.5 font-sans font-bold tabular-nums tracking-tight text-[#20211F]">
                           {formatINR(b.totalAmount)}
                         </td>
                         <td className="p-3.5">{b.workflowStage || b.status}</td>
@@ -807,14 +800,14 @@ export default function AdminPage() {
                   return (
                     <div
                       key={d.id}
-                      className="rounded-2xl border border-[#24384A]/10 bg-white p-4 space-y-2.5 shadow-2xs"
+                      className="rounded-2xl border border-[#DDD5C8] bg-white p-4 space-y-2.5 shadow-2xs"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="font-semibold text-sm text-[#24384A] truncate">
+                          <p className="font-semibold text-sm text-[#20211F] truncate">
                             {d.studioName || d.ownerName || "Decorator"}
                           </p>
-                          <p className="text-xs text-[#24384A]/65 truncate">{d.email}</p>
+                          <p className="text-xs text-[#20211F]/65 truncate">{d.email}</p>
                         </div>
                         <span
                           className={`shrink-0 inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-semibold border ${
@@ -826,7 +819,7 @@ export default function AdminPage() {
                           {isActive ? "Active" : "Inactive"}
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#24384A]/70">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#20211F]/70">
                         <span>{d.city || "—"}</span>
                         <span>KYC: {d.status || "Pending"}</span>
                       </div>
@@ -862,9 +855,9 @@ export default function AdminPage() {
               </div>
 
               {/* Desktop Table View */}
-              <div className="hidden md:block rounded-2xl border border-[#24384A]/10 bg-white overflow-x-auto shadow-2xs">
+              <div className="hidden md:block rounded-2xl border border-[#DDD5C8] bg-white overflow-x-auto shadow-2xs">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-[#24384A]/10 bg-[#F8FAFC] text-[#24384A]/65">
+                  <thead className="border-b border-[#DDD5C8] bg-[#F8FAFC] text-[#20211F]/65">
                     <tr>
                       <th className="p-3.5 font-semibold">Studio</th>
                       <th className="p-3.5 font-semibold">Email</th>
@@ -874,12 +867,12 @@ export default function AdminPage() {
                       <th className="p-3.5 font-semibold text-right">Access</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#24384A]/8">
+                  <tbody className="divide-y divide-[#20211F]/8">
                     {decorators.map((d) => {
                       const isActive = d.active !== false;
                       return (
                         <tr key={d.id} className="hover:bg-[#F8FAFC]/60">
-                          <td className="p-3.5 font-semibold text-[#24384A]">
+                          <td className="p-3.5 font-semibold text-[#20211F]">
                             {d.studioName || d.ownerName || "Decorator"}
                           </td>
                           <td className="p-3.5">{d.email}</td>
@@ -940,12 +933,12 @@ export default function AdminPage() {
                   return (
                     <div
                       key={c.id}
-                      className="rounded-2xl border border-[#24384A]/10 bg-white p-4 space-y-2.5 shadow-2xs"
+                      className="rounded-2xl border border-[#DDD5C8] bg-white p-4 space-y-2.5 shadow-2xs"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="font-semibold text-sm text-[#24384A] truncate">{c.name}</p>
-                          <p className="text-xs text-[#24384A]/65 truncate">{c.email}</p>
+                          <p className="font-semibold text-sm text-[#20211F] truncate">{c.name}</p>
+                          <p className="text-xs text-[#20211F]/65 truncate">{c.email}</p>
                         </div>
                         <span
                           className={`shrink-0 inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-semibold border ${
@@ -957,7 +950,7 @@ export default function AdminPage() {
                           {isActive ? "Active" : "Inactive"}
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#24384A]/70">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#20211F]/70">
                         <span>{c.city || "—"}</span>
                         <span>{c.phone || "—"}</span>
                       </div>
@@ -993,9 +986,9 @@ export default function AdminPage() {
               </div>
 
               {/* Desktop Table View */}
-              <div className="hidden md:block rounded-2xl border border-[#24384A]/10 bg-white overflow-x-auto shadow-2xs">
+              <div className="hidden md:block rounded-2xl border border-[#DDD5C8] bg-white overflow-x-auto shadow-2xs">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-[#24384A]/10 bg-[#F8FAFC] text-[#24384A]/65">
+                  <thead className="border-b border-[#DDD5C8] bg-[#F8FAFC] text-[#20211F]/65">
                     <tr>
                       <th className="p-3.5 font-semibold">Name</th>
                       <th className="p-3.5 font-semibold">Email</th>
@@ -1005,12 +998,12 @@ export default function AdminPage() {
                       <th className="p-3.5 font-semibold text-right">Access</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#24384A]/8">
+                  <tbody className="divide-y divide-[#20211F]/8">
                     {customers.map((c) => {
                       const isActive = c.active !== false;
                       return (
                         <tr key={c.id} className="hover:bg-[#F8FAFC]/60">
-                          <td className="p-3.5 font-semibold text-[#24384A]">{c.name}</td>
+                          <td className="p-3.5 font-semibold text-[#20211F]">{c.name}</td>
                           <td className="p-3.5">{c.email}</td>
                           <td className="p-3.5">{c.city || "—"}</td>
                           <td className="p-3.5">{c.phone || "—"}</td>
@@ -1063,9 +1056,9 @@ export default function AdminPage() {
           ) : tab === "commission" && isSuperAdmin ? (
             <form
               onSubmit={handleSaveCommission}
-              className="rounded-2xl border border-[#24384A]/10 bg-white p-6 max-w-xl space-y-4 shadow-2xs"
+              className="rounded-2xl border border-[#DDD5C8] bg-white p-6 max-w-xl space-y-4 shadow-2xs"
             >
-              <h2 className="font-serif text-xl font-semibold text-[#24384A]">
+              <h2 className="font-serif text-xl font-semibold text-[#20211F]">
                 Platform Commission &amp; Settlement Config
               </h2>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -1075,7 +1068,7 @@ export default function AdminPage() {
                     type="number"
                     value={commPct}
                     onChange={(e) => setCommPct(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-[#24384A]/15 bg-[#F8FAFC] px-3"
+                    className="h-10 w-full rounded-xl border border-[#DDD5C8] bg-[#F8FAFC] px-3"
                   />
                 </label>
                 <label className="text-xs font-semibold space-y-1">
@@ -1084,7 +1077,7 @@ export default function AdminPage() {
                     type="number"
                     value={advPct}
                     onChange={(e) => setAdvPct(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-[#24384A]/15 bg-[#F8FAFC] px-3"
+                    className="h-10 w-full rounded-xl border border-[#DDD5C8] bg-[#F8FAFC] px-3"
                   />
                 </label>
                 <label className="text-xs font-semibold space-y-1">
@@ -1093,7 +1086,7 @@ export default function AdminPage() {
                     type="number"
                     value={gstPct}
                     onChange={(e) => setGstPct(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-[#24384A]/15 bg-[#F8FAFC] px-3"
+                    className="h-10 w-full rounded-xl border border-[#DDD5C8] bg-[#F8FAFC] px-3"
                   />
                 </label>
                 <label className="text-xs font-semibold space-y-1">
@@ -1102,13 +1095,13 @@ export default function AdminPage() {
                     type="number"
                     value={settlementDays}
                     onChange={(e) => setSettlementDays(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-[#24384A]/15 bg-[#F8FAFC] px-3"
+                    className="h-10 w-full rounded-xl border border-[#DDD5C8] bg-[#F8FAFC] px-3"
                   />
                 </label>
               </div>
               <button
                 type="submit"
-                className="rounded-xl bg-[#24384A] px-6 py-2.5 text-xs font-semibold text-white cursor-pointer hover:bg-[#1B2B3A]"
+                className="rounded-xl bg-[#9E3024] px-6 py-2.5 text-xs font-semibold text-white cursor-pointer hover:bg-[#80251C]"
               >
                 Save Settings
               </button>
@@ -1117,20 +1110,20 @@ export default function AdminPage() {
             <div className="space-y-6">
               <form
                 onSubmit={handleCreateDispute}
-                className="rounded-2xl border border-[#24384A]/10 bg-white p-5 grid gap-3 sm:grid-cols-4 shadow-2xs"
+                className="rounded-2xl border border-[#DDD5C8] bg-white p-5 grid gap-3 sm:grid-cols-4 shadow-2xs"
               >
                 <input
                   value={disputeBookingId}
                   onChange={(e) => setDisputeBookingId(e.target.value)}
                   placeholder="Booking ID *"
-                  className="h-10 rounded-xl border border-[#24384A]/15 bg-[#F8FAFC] px-3 text-xs"
+                  className="h-10 rounded-xl border border-[#DDD5C8] bg-[#F8FAFC] px-3 text-xs"
                   required
                 />
                 <input
                   value={disputeReason}
                   onChange={(e) => setDisputeReason(e.target.value)}
                   placeholder="Reason *"
-                  className="h-10 rounded-xl border border-[#24384A]/15 bg-[#F8FAFC] px-3 text-xs sm:col-span-2"
+                  className="h-10 rounded-xl border border-[#DDD5C8] bg-[#F8FAFC] px-3 text-xs sm:col-span-2"
                   required
                 />
                 <div className="flex gap-2">
@@ -1139,11 +1132,11 @@ export default function AdminPage() {
                     value={disputeAmount}
                     onChange={(e) => setDisputeAmount(e.target.value)}
                     placeholder="INR"
-                    className="h-10 w-24 rounded-xl border border-[#24384A]/15 bg-[#F8FAFC] px-3 text-xs"
+                    className="h-10 w-24 rounded-xl border border-[#DDD5C8] bg-[#F8FAFC] px-3 text-xs"
                   />
                   <button
                     type="submit"
-                    className="flex-1 rounded-xl bg-[#D99A28] px-3 text-xs font-semibold text-white cursor-pointer"
+                    className="flex-1 rounded-xl bg-[#9E3024] px-3 text-xs font-semibold text-white cursor-pointer"
                   >
                     Log Dispute
                   </button>
@@ -1154,13 +1147,13 @@ export default function AdminPage() {
                 {disputes.map((d) => (
                   <div
                     key={d.id}
-                    className="rounded-2xl border border-[#24384A]/10 bg-white p-4 flex flex-wrap items-center justify-between gap-3 shadow-2xs"
+                    className="rounded-2xl border border-[#DDD5C8] bg-white p-4 flex flex-wrap items-center justify-between gap-3 shadow-2xs"
                   >
                     <div>
-                      <p className="text-xs font-bold text-[#24384A]">
+                      <p className="text-xs font-bold text-[#20211F]">
                         {d.id} · Booking {d.bookingId} ({d.status})
                       </p>
-                      <p className="text-xs text-[#24384A]/65">{d.reason}</p>
+                      <p className="text-xs text-[#20211F]/65">{d.reason}</p>
                     </div>
                     <div className="flex gap-2">
                       <button
@@ -1173,7 +1166,7 @@ export default function AdminPage() {
                       <button
                         type="button"
                         onClick={() => handleResolveDispute(d.id, "Refunded")}
-                        className="rounded-lg bg-[#24384A] px-3 py-1.5 text-[11px] font-semibold text-white cursor-pointer"
+                        className="rounded-lg bg-[#9E3024] px-3 py-1.5 text-[11px] font-semibold text-white cursor-pointer"
                       >
                         Refund
                       </button>
@@ -1186,20 +1179,20 @@ export default function AdminPage() {
             <div className="grid gap-6 md:grid-cols-2">
               <form
                 onSubmit={handleEscrowOverride}
-                className="rounded-2xl border border-[#24384A]/10 bg-white p-5 space-y-3 shadow-2xs"
+                className="rounded-2xl border border-[#DDD5C8] bg-white p-5 space-y-3 shadow-2xs"
               >
-                <h2 className="font-serif text-lg font-semibold text-[#24384A]">Escrow Override</h2>
+                <h2 className="font-serif text-lg font-semibold text-[#20211F]">Escrow Override</h2>
                 <input
                   value={escrowBookingId}
                   onChange={(e) => setEscrowBookingId(e.target.value)}
                   placeholder="Booking ID *"
-                  className="h-10 w-full rounded-xl border border-[#24384A]/15 bg-[#F8FAFC] px-3 text-xs"
+                  className="h-10 w-full rounded-xl border border-[#DDD5C8] bg-[#F8FAFC] px-3 text-xs"
                   required
                 />
                 <select
                   value={escrowAction}
                   onChange={(e) => setEscrowAction(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-[#24384A]/15 bg-[#F8FAFC] px-3 text-xs"
+                  className="h-10 w-full rounded-xl border border-[#DDD5C8] bg-[#F8FAFC] px-3 text-xs"
                 >
                   <option value="release_60">Release 60% Balance</option>
                   <option value="hold_escrow">Hold Escrow</option>
@@ -1208,53 +1201,53 @@ export default function AdminPage() {
                   value={escrowReason}
                   onChange={(e) => setEscrowReason(e.target.value)}
                   placeholder="Reason *"
-                  className="h-10 w-full rounded-xl border border-[#24384A]/15 bg-[#F8FAFC] px-3 text-xs"
+                  className="h-10 w-full rounded-xl border border-[#DDD5C8] bg-[#F8FAFC] px-3 text-xs"
                   required
                 />
                 <button
                   type="submit"
-                  className="rounded-xl bg-[#24384A] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
+                  className="rounded-xl bg-[#9E3024] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
                 >
                   Apply Override
                 </button>
-                <p className="text-[11px] text-[#24384A]/55">
+                <p className="text-[11px] text-[#20211F]/55">
                   Logged overrides: {escrowOverrides.length}
                 </p>
               </form>
 
               <form
                 onSubmit={handlePolicyException}
-                className="rounded-2xl border border-[#24384A]/10 bg-white p-5 space-y-3 shadow-2xs"
+                className="rounded-2xl border border-[#DDD5C8] bg-white p-5 space-y-3 shadow-2xs"
               >
-                <h2 className="font-serif text-lg font-semibold text-[#24384A]">Policy Exception</h2>
+                <h2 className="font-serif text-lg font-semibold text-[#20211F]">Policy Exception</h2>
                 <input
                   value={policyTargetId}
                   onChange={(e) => setPolicyTargetId(e.target.value)}
                   placeholder="Target Booking / Decorator ID *"
-                  className="h-10 w-full rounded-xl border border-[#24384A]/15 bg-[#F8FAFC] px-3 text-xs"
+                  className="h-10 w-full rounded-xl border border-[#DDD5C8] bg-[#F8FAFC] px-3 text-xs"
                   required
                 />
                 <input
                   value={policyType}
                   onChange={(e) => setPolicyType(e.target.value)}
                   placeholder="Policy Type *"
-                  className="h-10 w-full rounded-xl border border-[#24384A]/15 bg-[#F8FAFC] px-3 text-xs"
+                  className="h-10 w-full rounded-xl border border-[#DDD5C8] bg-[#F8FAFC] px-3 text-xs"
                   required
                 />
                 <input
                   value={policyJustification}
                   onChange={(e) => setPolicyJustification(e.target.value)}
                   placeholder="Justification *"
-                  className="h-10 w-full rounded-xl border border-[#24384A]/15 bg-[#F8FAFC] px-3 text-xs"
+                  className="h-10 w-full rounded-xl border border-[#DDD5C8] bg-[#F8FAFC] px-3 text-xs"
                   required
                 />
                 <button
                   type="submit"
-                  className="rounded-xl bg-[#D99A28] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
+                  className="rounded-xl bg-[#9E3024] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
                 >
                   Record Exception
                 </button>
-                <p className="text-[11px] text-[#24384A]/55">
+                <p className="text-[11px] text-[#20211F]/55">
                   Active exceptions: {policyExceptions.length}
                 </p>
               </form>

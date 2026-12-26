@@ -20,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { api, uploadFile } from "../lib/api.js";
+import BrandLogo from "../components/BrandLogo.jsx";
 import { formatINR } from "../lib/format.js";
 import { useEventContext } from "../context/EventContext.jsx";
 
@@ -35,7 +36,8 @@ const BOOKING_STAGES = [
 
 export default function DecoratorPage() {
   const navigate = useNavigate();
-  const { session, logoutUser } = useEventContext();
+  const { session, logoutUser, categoriesList } = useEventContext();
+  const activeCategories = categoriesList.filter((c) => c.active !== false);
 
   const [tab, setTab] = useState("overview");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -46,10 +48,16 @@ export default function DecoratorPage() {
 
   // Package form
   const [pkgTitle, setPkgTitle] = useState("");
-  const [pkgCategory, setPkgCategory] = useState("wedding");
+  const [pkgCategory, setPkgCategory] = useState("");
   const [pkgPrice, setPkgPrice] = useState("");
   const [pkgLocation, setPkgLocation] = useState("");
   const [pkgImage, setPkgImage] = useState("");
+
+  useEffect(() => {
+    if (activeCategories.length > 0 && !activeCategories.some((c) => c.slug === pkgCategory)) {
+      setPkgCategory(activeCategories[0].slug);
+    }
+  }, [activeCategories, pkgCategory]);
 
   // Availability & capacity
   const [blockDate, setBlockDate] = useState("");
@@ -254,18 +262,18 @@ export default function DecoratorPage() {
 
   if (!session || session.role !== "decorator") {
     return (
-      <div className="min-h-screen bg-[#F5F7FA] flex items-center justify-center px-4">
-        <div className="max-w-md w-full rounded-2xl border border-[#24384A]/10 bg-white p-8 shadow-sm space-y-4 text-center">
-          <Lock className="mx-auto h-10 w-10 text-[#D99A28]" />
-          <h1 className="font-serif text-2xl font-semibold text-[#24384A]">
+      <div className="min-h-screen bg-[#F4EFE5] flex items-center justify-center px-4">
+        <div className="max-w-md w-full rounded-2xl border border-[#DDD5C8] bg-white p-8 shadow-sm space-y-4 text-center">
+          <Lock className="mx-auto h-10 w-10 text-[#9E3024]" />
+          <h1 className="font-serif text-2xl font-semibold text-[#20211F]">
             Decorator Portal Access
           </h1>
-          <p className="text-xs text-[#24384A]/65">
+          <p className="text-xs text-[#20211F]/65">
             Please sign in with your Decorator Studio account to manage leads, packages, and bookings.
           </p>
           <Link
             to="/login"
-            className="inline-block w-full rounded-xl bg-[#24384A] py-2.5 text-sm font-semibold text-white"
+            className="inline-block w-full rounded-xl bg-[#9E3024] py-2.5 text-sm font-semibold text-white"
           >
             Go to Sign In
           </Link>
@@ -293,21 +301,19 @@ export default function DecoratorPage() {
   const activeNav = navItems.find((item) => item.key === tab) || navItems[0];
 
   const SidebarContent = () => (
-    <div className="flex min-h-full h-full flex-col justify-between bg-[#24384A] text-white">
+    <div className="flex min-h-full h-full flex-col justify-between border-r border-[#DDD5C8] bg-white text-[#20211F]">
       <div className="p-5 space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-[#D99A28]">
+        <div className="flex items-center justify-between gap-2">
+          <div className="space-y-1.5 min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-[#C99A36]">
               Decorator Studio
             </p>
-            <h1 className="font-serif text-xl font-semibold tracking-tight text-white">
-              DecorConnect
-            </h1>
+            <BrandLogo variant="light" size="sm" />
           </div>
           <button
             type="button"
             onClick={() => setMobileNavOpen(false)}
-            className="lg:hidden rounded-lg p-1.5 text-white/70 hover:bg-white/10"
+            className="lg:hidden rounded-lg p-1.5 text-[#20211F]/70 hover:bg-[#F4EFE5]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -324,20 +330,20 @@ export default function DecoratorPage() {
                   setTab(key);
                   setMobileNavOpen(false);
                 }}
-                className={`flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-xs font-semibold transition-all cursor-pointer ${
+                className={`flex w-full items-center justify-between rounded-[10px] px-3.5 py-2.5 text-xs font-semibold transition-colors cursor-pointer ${
                   active
-                    ? "bg-white text-[#24384A] shadow-xs"
-                    : "text-white/75 hover:bg-white/10 hover:text-white"
+                    ? "bg-[#9E3024] text-white shadow-xs"
+                    : "text-[#20211F]/75 hover:bg-[#F4EFE5] hover:text-[#20211F]"
                 }`}
               >
                 <span className="flex items-center gap-2.5">
-                  <Icon className={`h-4 w-4 ${active ? "text-[#D99A28]" : "text-white/60"}`} />
+                  <Icon className={`h-4 w-4 ${active ? "text-white" : "text-[#20211F]/55"}`} />
                   {label}
                 </span>
                 {typeof count === "number" && (
                   <span
                     className={`text-[11px] ${
-                      active ? "text-[#24384A]/65" : "text-white/45"
+                      active ? "text-white/85" : "text-[#20211F]/50"
                     }`}
                   >
                     {count}
@@ -349,17 +355,17 @@ export default function DecoratorPage() {
         </nav>
       </div>
 
-      <div className="border-t border-white/10 p-4 space-y-3">
+      <div className="border-t border-[#DDD5C8] p-4 space-y-3">
         <div className="px-2">
-          <p className="text-[10px] uppercase tracking-wider text-white/45">Studio Account</p>
-          <p className="truncate text-xs font-medium text-white/90">
+          <p className="text-[10px] uppercase tracking-wider text-[#20211F]/50">Studio Account</p>
+          <p className="truncate text-xs font-medium text-[#20211F]">
             {dec?.studioName || session.name}
           </p>
         </div>
         <div className="grid grid-cols-2 gap-2">
           <Link
             to="/"
-            className="inline-flex items-center justify-center gap-1 rounded-lg border border-white/15 py-2 text-[11px] font-semibold text-white/85 hover:bg-white/10 transition-colors"
+            className="inline-flex items-center justify-center gap-1 rounded-[10px] border border-[#9E3024]/40 bg-white py-2 text-[11px] font-semibold text-[#9E3024] hover:bg-[#F4EFE5] transition-colors"
           >
             <ExternalLink className="h-3 w-3" />
             Storefront
@@ -370,7 +376,7 @@ export default function DecoratorPage() {
               await logoutUser();
               navigate("/");
             }}
-            className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#D99A28] py-2 text-[11px] font-semibold text-white hover:brightness-105 transition-all cursor-pointer"
+            className="inline-flex items-center justify-center gap-1 rounded-[10px] bg-[#9E3024] py-2 text-[11px] font-semibold text-white hover:bg-[#80251C] transition-colors cursor-pointer"
           >
             <LogOut className="h-3 w-3" />
             Logout
@@ -381,9 +387,9 @@ export default function DecoratorPage() {
   );
 
   return (
-    <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-[#F5F7FA] text-[#24384A] flex">
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-[#F4EFE5] text-[#20211F] flex">
       {/* Desktop Fixed Left Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 lg:h-full bg-[#24384A]">
+      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 lg:h-full bg-white">
         <SidebarContent />
       </aside>
 
@@ -402,21 +408,21 @@ export default function DecoratorPage() {
 
       {/* Main Content Area (scrolls independently on desktop) */}
       <div className="flex-1 min-w-0 flex flex-col lg:h-full lg:overflow-y-auto">
-        <header className="sticky top-0 z-20 border-b border-[#24384A]/10 bg-white/95 backdrop-blur-md px-4 sm:px-8 py-4 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-20 border-b border-[#DDD5C8] bg-white/95 backdrop-blur-md px-4 sm:px-8 py-4 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
-              className="lg:hidden rounded-lg border border-[#24384A]/15 p-2 text-[#24384A]"
+              className="lg:hidden rounded-lg border border-[#DDD5C8] p-2 text-[#20211F]"
               aria-label="Open menu"
             >
               <Menu className="h-4 w-4" />
             </button>
             <div>
-              <h2 className="font-serif text-xl sm:text-2xl font-semibold text-[#24384A] leading-tight">
+              <h2 className="font-serif text-xl sm:text-2xl font-semibold text-[#20211F] leading-tight">
                 {activeNav.label}
               </h2>
-              <p className="text-[11px] text-[#24384A]/55">
+              <p className="text-[11px] text-[#20211F]/55">
                 {dec?.studioName || session.name} · Studio Workspace
               </p>
             </div>
@@ -444,40 +450,40 @@ export default function DecoratorPage() {
           )}
 
           {loading ? (
-            <div className="rounded-2xl border border-[#24384A]/10 bg-white p-12 text-center text-sm text-[#24384A]/60">
+            <div className="rounded-2xl border border-[#DDD5C8] bg-white p-12 text-center text-sm text-[#20211F]/60">
               Loading workspace...
             </div>
           ) : tab === "overview" ? (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-2xl border border-[#24384A]/10 bg-white p-5 shadow-2xs">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#24384A]/55">
+              <div className="rounded-2xl border border-[#DDD5C8] bg-white p-5 shadow-2xs">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#20211F]/55">
                   Matched Leads
                 </p>
-                <p className="font-serif text-3xl font-bold text-[#24384A] mt-1.5">
+                <p className="font-serif text-3xl font-bold text-[#20211F] mt-1.5">
                   {rfqs.length}
                 </p>
               </div>
-              <div className="rounded-2xl border border-[#24384A]/10 bg-white p-5 shadow-2xs">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#24384A]/55">
+              <div className="rounded-2xl border border-[#DDD5C8] bg-white p-5 shadow-2xs">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#20211F]/55">
                   Active Packages
                 </p>
-                <p className="font-serif text-3xl font-bold text-[#D99A28] mt-1.5">
+                <p className="font-serif text-3xl font-bold text-[#9E3024] mt-1.5">
                   {packages.length}
                 </p>
               </div>
-              <div className="rounded-2xl border border-[#24384A]/10 bg-white p-5 shadow-2xs">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#24384A]/55">
+              <div className="rounded-2xl border border-[#DDD5C8] bg-white p-5 shadow-2xs">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#20211F]/55">
                   Confirmed Bookings
                 </p>
                 <p className="font-serif text-3xl font-bold text-emerald-700 mt-1.5">
                   {bookings.length}
                 </p>
               </div>
-              <div className="rounded-2xl border border-[#24384A]/10 bg-white p-5 shadow-2xs">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#24384A]/55">
+              <div className="rounded-2xl border border-[#DDD5C8] bg-white p-5 shadow-2xs">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#20211F]/55">
                   Max Events / Day
                 </p>
-                <p className="font-serif text-3xl font-bold text-[#24384A] mt-1.5">
+                <p className="font-serif text-3xl font-bold text-[#20211F] mt-1.5">
                   {maxEventsPerDay}
                 </p>
               </div>
@@ -485,7 +491,7 @@ export default function DecoratorPage() {
           ) : tab === "leads" ? (
             <div className="space-y-4">
               {rfqs.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-[#24384A]/15 bg-white p-10 text-center text-xs text-[#24384A]/55">
+                <div className="rounded-2xl border border-dashed border-[#DDD5C8] bg-white p-10 text-center text-xs text-[#20211F]/55">
                   No matching RFQs assigned yet.
                 </div>
               ) : (
@@ -505,12 +511,12 @@ export default function DecoratorPage() {
                   return (
                     <div
                       key={r.id}
-                      className="rounded-2xl border border-[#24384A]/10 bg-white p-5 space-y-3 shadow-2xs"
+                      className="rounded-2xl border border-[#DDD5C8] bg-white p-5 space-y-3 shadow-2xs"
                     >
                       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                         <div className="min-w-0 flex-1 space-y-1.5">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-[10px] font-mono text-[#24384A]/55">{r.id}</span>
+                            <span className="text-[10px] font-mono text-[#20211F]/55">{r.id}</span>
                             <span className="rounded-full bg-[#FDF5E8] border border-[#E8BC60]/40 px-2.5 py-0.5 text-[10px] font-semibold text-[#B87E1A]">
                               {r.assignmentStatus || r.status || "Submitted"}
                             </span>
@@ -521,39 +527,39 @@ export default function DecoratorPage() {
                             )}
                           </div>
 
-                          <h3 className="font-semibold text-base text-[#24384A]">
+                          <h3 className="font-semibold text-base text-[#20211F]">
                             {r.eventCategory} — {r.city}
                             {r.pincode ? ` (${r.pincode})` : ""}
                           </h3>
 
-                          <div className="grid gap-1.5 sm:grid-cols-2 text-xs text-[#24384A]/75 pt-0.5">
+                          <div className="grid gap-1.5 sm:grid-cols-2 text-xs text-[#20211F]/75 pt-0.5">
                             <p>
-                              <strong className="text-[#24384A]">Date &amp; Time:</strong>{" "}
+                              <strong className="text-[#20211F]">Date &amp; Time:</strong>{" "}
                               {r.eventDate}
                               {r.eventTime ? ` • ${r.eventTime}` : ""}
                             </p>
                             <p>
-                              <strong className="text-[#24384A]">Dimensions:</strong>{" "}
+                              <strong className="text-[#20211F]">Dimensions:</strong>{" "}
                               {r.dimensions || "—"}
                             </p>
                             <p className="sm:col-span-2">
-                              <strong className="text-[#24384A]">Venue:</strong>{" "}
+                              <strong className="text-[#20211F]">Venue:</strong>{" "}
                               {[r.venueName, r.venueAddress, r.city, r.pincode]
                                 .filter(Boolean)
                                 .join(", ")}
                             </p>
                             <p>
-                              <strong className="text-[#24384A]">Budget:</strong> {budgetText}
+                              <strong className="text-[#20211F]">Budget:</strong> {budgetText}
                             </p>
                             <p>
-                              <strong className="text-[#24384A]">Customer:</strong>{" "}
+                              <strong className="text-[#20211F]">Customer:</strong>{" "}
                               {r.customerName}
                               {r.customerPhone ? ` • ${r.customerPhone}` : ""}
                             </p>
                           </div>
 
-                          <p className="text-xs text-[#24384A]/85 bg-[#F8FAFC] border border-[#24384A]/10 rounded-xl p-3">
-                            <strong className="text-[#24384A]">Requirements:</strong>{" "}
+                          <p className="text-xs text-[#20211F]/85 bg-[#F8FAFC] border border-[#DDD5C8] rounded-xl p-3">
+                            <strong className="text-[#20211F]">Requirements:</strong>{" "}
                             {r.requirements}
                           </p>
 
@@ -565,7 +571,7 @@ export default function DecoratorPage() {
                                   href={url}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="h-14 w-14 overflow-hidden border border-[#24384A]/15"
+                                  className="h-14 w-14 overflow-hidden border border-[#DDD5C8]"
                                 >
                                   <img
                                     src={url}
@@ -582,7 +588,7 @@ export default function DecoratorPage() {
                           <button
                             type="button"
                             onClick={() => setQuoteRfq(r)}
-                            className="rounded-xl bg-[#D99A28] px-5 py-2.5 text-xs font-semibold text-white cursor-pointer hover:brightness-105"
+                            className="rounded-xl bg-[#9E3024] px-5 py-2.5 text-xs font-semibold text-white cursor-pointer hover:brightness-105"
                           >
                             {existingQuote ? "Send Another Quote" : "Send Quote"}
                           </button>
@@ -596,7 +602,7 @@ export default function DecoratorPage() {
           ) : tab === "quotes" ? (
             <div className="space-y-4">
               {quotes.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-[#24384A]/15 bg-white p-10 text-center text-xs text-[#24384A]/55">
+                <div className="rounded-2xl border border-dashed border-[#DDD5C8] bg-white p-10 text-center text-xs text-[#20211F]/55">
                   No quotations sent yet. Open Lead Inbox to quote on a customer request.
                 </div>
               ) : (
@@ -605,12 +611,12 @@ export default function DecoratorPage() {
                   return (
                     <div
                       key={q.id}
-                      className="rounded-2xl border border-[#24384A]/10 bg-white p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs"
+                      className="rounded-2xl border border-[#DDD5C8] bg-white p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs"
                     >
                       <div className="min-w-0 space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-[10px] font-mono text-[#24384A]/55">{q.id}</span>
-                          <span className="text-[10px] font-mono text-[#24384A]/55">
+                          <span className="text-[10px] font-mono text-[#20211F]/55">{q.id}</span>
+                          <span className="text-[10px] font-mono text-[#20211F]/55">
                             • RFQ: {q.rfqId}
                           </span>
                           <span
@@ -623,18 +629,18 @@ export default function DecoratorPage() {
                             {q.status || "Submitted"}
                           </span>
                         </div>
-                        <h3 className="font-semibold text-sm text-[#24384A]">
+                        <h3 className="font-semibold text-sm text-[#20211F]">
                           {linkedRfq
                             ? `${linkedRfq.eventCategory} — ${linkedRfq.city} (${linkedRfq.eventDate})`
                             : `Quotation for ${q.rfqId}`}
                         </h3>
                         {q.replyMessage && (
-                          <p className="text-xs text-[#24384A]/75 break-words">{q.replyMessage}</p>
+                          <p className="text-xs text-[#20211F]/75 break-words">{q.replyMessage}</p>
                         )}
                       </div>
                       <div className="shrink-0 text-left sm:text-right">
-                        <p className="text-[11px] text-[#24384A]/55">Quoted Total</p>
-                        <p className="font-serif text-xl font-bold text-[#D99A28]">
+                        <p className="text-[11px] text-[#20211F]/55">Quoted Total</p>
+                        <p className="font-serif text-xl font-bold text-[#9E3024]">
                           {formatINR(q.total)}
                         </p>
                       </div>
@@ -647,35 +653,40 @@ export default function DecoratorPage() {
             <div className="space-y-6">
               <form
                 onSubmit={handleCreatePackage}
-                className="rounded-2xl border border-[#24384A]/10 bg-white p-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5 shadow-2xs"
+                className="rounded-2xl border border-[#DDD5C8] bg-white p-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5 shadow-2xs"
               >
                 <input
                   value={pkgTitle}
                   onChange={(e) => setPkgTitle(e.target.value)}
                   placeholder="Package Title *"
-                  className="h-10 rounded-xl border border-[#24384A]/15 bg-[#F8FAFC] px-3 text-xs outline-none focus:border-[#D99A28]"
+                  className="h-10 rounded-xl border border-[#DDD5C8] bg-[#F8FAFC] px-3 text-xs outline-none focus:border-[#9E3024]"
                   required
                 />
                 <select
                   value={pkgCategory}
                   onChange={(e) => setPkgCategory(e.target.value)}
-                  className="h-10 rounded-xl border border-[#24384A]/15 bg-[#F8FAFC] px-3 text-xs outline-none"
+                  className="h-10 rounded-xl border border-[#DDD5C8] bg-[#F8FAFC] px-3 text-xs outline-none"
+                  required
                 >
-                  <option value="wedding">Wedding</option>
-                  <option value="birthday">Birthday</option>
-                  <option value="haldi">Engagement / Haldi</option>
-                  <option value="corporate">Corporate</option>
-                  <option value="reception">Reception</option>
+                  {activeCategories.length === 0 ? (
+                    <option value="">No categories available</option>
+                  ) : (
+                    activeCategories.map((c) => (
+                      <option key={c.id} value={c.slug}>
+                        {c.label}
+                      </option>
+                    ))
+                  )}
                 </select>
                 <input
                   type="number"
                   value={pkgPrice}
                   onChange={(e) => setPkgPrice(e.target.value)}
                   placeholder="Price (INR) *"
-                  className="h-10 rounded-xl border border-[#24384A]/15 bg-[#F8FAFC] px-3 text-xs outline-none focus:border-[#D99A28]"
+                  className="h-10 rounded-xl border border-[#DDD5C8] bg-[#F8FAFC] px-3 text-xs outline-none focus:border-[#9E3024]"
                   required
                 />
-                <label className="flex items-center justify-center rounded-xl border border-dashed border-[#24384A]/25 bg-[#F8FAFC] px-3 text-[11px] font-medium cursor-pointer hover:border-[#D99A28]">
+                <label className="flex items-center justify-center rounded-xl border border-dashed border-[#20211F]/25 bg-[#F8FAFC] px-3 text-[11px] font-medium cursor-pointer hover:border-[#9E3024]">
                   {pkgImage ? "Image Ready" : "Upload Cover"}
                   <input
                     type="file"
@@ -695,7 +706,7 @@ export default function DecoratorPage() {
                 </label>
                 <button
                   type="submit"
-                  className="inline-flex items-center justify-center gap-1 rounded-xl bg-[#24384A] px-4 py-2 text-xs font-semibold text-white cursor-pointer hover:bg-[#1B2B3A]"
+                  className="inline-flex items-center justify-center gap-1 rounded-xl bg-[#9E3024] px-4 py-2 text-xs font-semibold text-white cursor-pointer hover:bg-[#80251C]"
                 >
                   <Plus className="h-3.5 w-3.5" /> Add Package
                 </button>
@@ -705,7 +716,7 @@ export default function DecoratorPage() {
                 {packages.map((p) => (
                   <div
                     key={p.id}
-                    className="overflow-hidden rounded-2xl border border-[#24384A]/10 bg-white flex flex-col justify-between shadow-2xs"
+                    className="overflow-hidden rounded-2xl border border-[#DDD5C8] bg-white flex flex-col justify-between shadow-2xs"
                   >
                     <img
                       src={p.image || "/images/wedding-1.jpg"}
@@ -714,8 +725,8 @@ export default function DecoratorPage() {
                     />
                     <div className="p-4 flex items-center justify-between gap-2">
                       <div>
-                        <h3 className="font-semibold text-sm text-[#24384A]">{p.title}</h3>
-                        <p className="text-xs font-bold text-[#D99A28]">{formatINR(p.price)}</p>
+                        <h3 className="font-semibold text-sm text-[#20211F]">{p.title}</h3>
+                        <p className="text-xs font-bold text-[#9E3024]">{formatINR(p.price)}</p>
                       </div>
                       <button
                         type="button"
@@ -732,7 +743,7 @@ export default function DecoratorPage() {
           ) : tab === "bookings" ? (
             <div className="space-y-4">
               {bookings.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-[#24384A]/15 bg-white p-10 text-center text-xs text-[#24384A]/55">
+                <div className="rounded-2xl border border-dashed border-[#DDD5C8] bg-white p-10 text-center text-xs text-[#20211F]/55">
                   No confirmed bookings yet.
                 </div>
               ) : (
@@ -745,29 +756,29 @@ export default function DecoratorPage() {
                   return (
                     <div
                       key={b.id}
-                      className="rounded-2xl border border-[#24384A]/10 bg-white p-5 space-y-4 shadow-2xs overflow-hidden"
+                      className="rounded-2xl border border-[#DDD5C8] bg-white p-5 space-y-4 shadow-2xs overflow-hidden"
                     >
                       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                         <div className="min-w-0 flex-1 space-y-1.5">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-[10px] font-mono text-[#24384A]/55">{b.id}</span>
+                            <span className="text-[10px] font-mono text-[#20211F]/55">{b.id}</span>
                             <span className="rounded-full bg-[#FDF5E8] border border-[#E8BC60]/40 px-2.5 py-0.5 text-[10px] font-semibold text-[#B87E1A]">
                               {currentStage}
                             </span>
                           </div>
-                          <h3 className="font-semibold text-sm text-[#24384A]">{b.eventTitle}</h3>
-                          <p className="text-xs text-[#24384A]/65 flex flex-wrap items-center gap-x-3 gap-y-1 break-words">
+                          <h3 className="font-semibold text-sm text-[#20211F]">{b.eventTitle}</h3>
+                          <p className="text-xs text-[#20211F]/65 flex flex-wrap items-center gap-x-3 gap-y-1 break-words">
                             <span className="inline-flex items-center gap-1">
-                              <CalendarDays className="h-3.5 w-3.5 shrink-0 text-[#D99A28]" />
+                              <CalendarDays className="h-3.5 w-3.5 shrink-0 text-[#9E3024]" />
                               {b.eventDate || b.date}
                               {b.eventTime ? ` (${b.eventTime})` : ""}
                             </span>
                             <span className="inline-flex items-center gap-1 min-w-0">
-                              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#D99A28]" />
+                              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#9E3024]" />
                               <span className="break-words">{b.venue}</span>
                             </span>
                           </p>
-                          <p className="text-xs font-semibold text-[#24384A]">
+                          <p className="text-xs font-semibold text-[#20211F]">
                             {formatINR(b.totalAmount)} • Advance Paid:{" "}
                             <span className="text-emerald-700">{formatINR(b.advanceAmount)}</span>
                           </p>
@@ -785,7 +796,7 @@ export default function DecoratorPage() {
                               onClick={() =>
                                 handleAdvanceBookingStage(b, "Prepare Event", "Preparing")
                               }
-                              className="rounded-xl bg-[#24384A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1B2B3A] disabled:opacity-50 cursor-pointer"
+                              className="rounded-xl bg-[#9E3024] px-4 py-2 text-xs font-semibold text-white hover:bg-[#80251C] disabled:opacity-50 cursor-pointer"
                             >
                               {isBusy ? "Updating..." : "Complete Prepare Event"}
                             </button>
@@ -796,12 +807,12 @@ export default function DecoratorPage() {
                               onClick={() =>
                                 handleAdvanceBookingStage(b, "GPS Check-in", "Setup In Progress")
                               }
-                              className="rounded-xl bg-[#24384A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1B2B3A] disabled:opacity-50 cursor-pointer"
+                              className="rounded-xl bg-[#9E3024] px-4 py-2 text-xs font-semibold text-white hover:bg-[#80251C] disabled:opacity-50 cursor-pointer"
                             >
                               {isBusy ? "Updating..." : "Complete GPS Check-in"}
                             </button>
                           ) : currentStage === "GPS Check-in" ? (
-                            <label className="inline-flex items-center gap-1.5 rounded-xl bg-[#D99A28] px-4 py-2 text-xs font-semibold text-white hover:brightness-105 cursor-pointer">
+                            <label className="inline-flex items-center gap-1.5 rounded-xl bg-[#9E3024] px-4 py-2 text-xs font-semibold text-white hover:brightness-105 cursor-pointer">
                               <span>
                                 {isBusy ? "Uploading..." : "Upload Setup Photo & Complete"}
                               </span>
@@ -824,7 +835,7 @@ export default function DecoratorPage() {
                               onClick={() =>
                                 handleAdvanceBookingStage(b, "Customer Sign-Off", "Settled")
                               }
-                              className="rounded-xl bg-[#24384A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1B2B3A] disabled:opacity-50 cursor-pointer"
+                              className="rounded-xl bg-[#9E3024] px-4 py-2 text-xs font-semibold text-white hover:bg-[#80251C] disabled:opacity-50 cursor-pointer"
                             >
                               {isBusy ? "Updating..." : "Complete Customer Sign-Off"}
                             </button>
@@ -839,7 +850,7 @@ export default function DecoratorPage() {
                                   "Settled"
                                 )
                               }
-                              className="rounded-xl bg-[#24384A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1B2B3A] disabled:opacity-50 cursor-pointer"
+                              className="rounded-xl bg-[#9E3024] px-4 py-2 text-xs font-semibold text-white hover:bg-[#80251C] disabled:opacity-50 cursor-pointer"
                             >
                               {isBusy ? "Updating..." : "Complete 60% Settlement"}
                             </button>
@@ -857,7 +868,7 @@ export default function DecoratorPage() {
                       </div>
 
                       {/* Clean Wrapping Step Progress Pills */}
-                      <div className="flex flex-wrap items-center gap-2 border-t border-[#24384A]/10 pt-3">
+                      <div className="flex flex-wrap items-center gap-2 border-t border-[#DDD5C8] pt-3">
                         {BOOKING_STAGES.map((stage, idx) => {
                           const done = idx < currentIdx || isClosed;
                           const active = idx === currentIdx && !isClosed;
@@ -868,8 +879,8 @@ export default function DecoratorPage() {
                                 done
                                   ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                                   : active
-                                  ? "border-[#D99A28] bg-[#FDF5E8] text-[#B87E1A]"
-                                  : "border-[#24384A]/10 bg-[#F8FAFC] text-[#24384A]/45"
+                                  ? "border-[#9E3024] bg-[#FDF5E8] text-[#B87E1A]"
+                                  : "border-[#DDD5C8] bg-[#F8FAFC] text-[#20211F]/45"
                               }`}
                             >
                               {done ? "✓" : `${idx + 1}.`} {stage}
@@ -884,8 +895,8 @@ export default function DecoratorPage() {
             </div>
           ) : (
             <div className="grid gap-6 md:grid-cols-2">
-              <div className="rounded-2xl border border-[#24384A]/10 bg-white p-5 space-y-4 shadow-2xs">
-                <h2 className="font-serif text-xl font-semibold text-[#24384A]">
+              <div className="rounded-2xl border border-[#DDD5C8] bg-white p-5 space-y-4 shadow-2xs">
+                <h2 className="font-serif text-xl font-semibold text-[#20211F]">
                   Daily Event Capacity
                 </h2>
                 <div className="flex gap-2">
@@ -895,20 +906,20 @@ export default function DecoratorPage() {
                     max={50}
                     value={maxEventsPerDay}
                     onChange={(e) => setMaxEventsPerDay(e.target.value)}
-                    className="h-10 w-28 rounded-xl border border-[#24384A]/15 bg-[#F8FAFC] px-3 text-sm outline-none"
+                    className="h-10 w-28 rounded-xl border border-[#DDD5C8] bg-[#F8FAFC] px-3 text-sm outline-none"
                   />
                   <button
                     type="button"
                     onClick={handleSaveCapacity}
-                    className="rounded-xl bg-[#24384A] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
+                    className="rounded-xl bg-[#9E3024] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
                   >
                     Save Capacity
                   </button>
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-[#24384A]/10 bg-white p-5 space-y-4 shadow-2xs">
-                <h2 className="font-serif text-xl font-semibold text-[#24384A]">
+              <div className="rounded-2xl border border-[#DDD5C8] bg-white p-5 space-y-4 shadow-2xs">
+                <h2 className="font-serif text-xl font-semibold text-[#20211F]">
                   Block / Unblock Date
                 </h2>
                 <form onSubmit={handleToggleDate} className="flex gap-2">
@@ -916,12 +927,12 @@ export default function DecoratorPage() {
                     type="date"
                     value={blockDate}
                     onChange={(e) => setBlockDate(e.target.value)}
-                    className="h-10 flex-1 rounded-xl border border-[#24384A]/15 bg-[#F8FAFC] px-3 text-sm outline-none"
+                    className="h-10 flex-1 rounded-xl border border-[#DDD5C8] bg-[#F8FAFC] px-3 text-sm outline-none"
                     required
                   />
                   <button
                     type="submit"
-                    className="rounded-xl bg-[#D99A28] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
+                    className="rounded-xl bg-[#9E3024] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
                   >
                     Toggle
                   </button>
@@ -946,12 +957,12 @@ export default function DecoratorPage() {
 
       {/* Quote Submission Modal */}
       {quoteRfq && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#24384A]/60 p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#20211F]/60 p-4 backdrop-blur-xs">
           <form
             onSubmit={handleSubmitQuote}
-            className="w-full max-w-md rounded-2xl border border-[#24384A]/10 bg-white p-6 space-y-4 shadow-xl"
+            className="w-full max-w-md rounded-2xl border border-[#DDD5C8] bg-white p-6 space-y-4 shadow-xl"
           >
-            <h2 className="font-serif text-2xl font-semibold text-[#24384A]">
+            <h2 className="font-serif text-2xl font-semibold text-[#20211F]">
               Submit Quotation ({quoteRfq.id})
             </h2>
             <input
@@ -959,7 +970,7 @@ export default function DecoratorPage() {
               value={quoteTotal}
               onChange={(e) => setQuoteTotal(e.target.value)}
               placeholder="Total Quoted Amount (INR) *"
-              className="h-11 w-full rounded-xl border border-[#24384A]/15 bg-[#F8FAFC] px-3 text-sm outline-none"
+              className="h-11 w-full rounded-xl border border-[#DDD5C8] bg-[#F8FAFC] px-3 text-sm outline-none"
               required
             />
             <textarea
@@ -967,20 +978,20 @@ export default function DecoratorPage() {
               onChange={(e) => setQuoteMessage(e.target.value)}
               placeholder="Include deliverables, timeline, and notes..."
               rows={4}
-              className="w-full rounded-xl border border-[#24384A]/15 bg-[#F8FAFC] p-3 text-sm outline-none"
+              className="w-full rounded-xl border border-[#DDD5C8] bg-[#F8FAFC] p-3 text-sm outline-none"
               required
             />
             <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setQuoteRfq(null)}
-                className="rounded-xl border border-[#24384A]/15 px-4 py-2 text-xs font-semibold cursor-pointer"
+                className="rounded-xl border border-[#DDD5C8] px-4 py-2 text-xs font-semibold cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="rounded-xl bg-[#D99A28] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
+                className="rounded-xl bg-[#9E3024] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
               >
                 Send Quotation
               </button>

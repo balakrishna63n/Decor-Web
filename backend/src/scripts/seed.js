@@ -24,7 +24,7 @@ const SEED_CATEGORIES = [
     id: "haldi-2",
     slug: "haldi",
     label: "Engagement Decoration",
-    image: "https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=900&q=80",
+    image: "/images/wedding-3.jpg",
     active: true,
     createdBy: "seed",
   },

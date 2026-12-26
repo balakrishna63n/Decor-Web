@@ -735,10 +735,10 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
   };
 
   const inputClass = (hasError) =>
-    `h-11 w-full rounded-xl border px-3.5 text-sm text-[#24384A] bg-[#FFF9F5]/50 placeholder:text-[#24384A]/35 outline-none transition-all ${
+    `h-11 w-full rounded-xl border px-3.5 text-sm text-[#20211F] bg-[#F4EFE5]/50 placeholder:text-[#20211F]/35 outline-none transition-all ${
       hasError
         ? "border-red-400 bg-white focus:border-red-500 focus:ring-3 focus:ring-red-100"
-        : "border-[#24384A]/15 focus:border-[#D99A28] focus:bg-white focus:ring-3 focus:ring-[#D99A28]/15"
+        : "border-[#DDD5C8] focus:border-[#9E3024] focus:bg-white focus:ring-3 focus:ring-[#9E3024]/15"
     }`;
 
   const resetForAnother = () => {
@@ -776,28 +776,28 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
 
   if (submittedRecord) {
     const confirmationCard = (
-      <div className="mx-auto w-full max-w-md rounded-2xl border border-[#24384A]/10 bg-white p-8 sm:p-10 shadow-[0_12px_40px_-12px_rgba(36,56,74,0.10)] space-y-6 text-center">
+      <div className="mx-auto w-full max-w-md rounded-2xl border border-[#DDD5C8] bg-white p-8 sm:p-10 shadow-[0_12px_40px_-12px_rgba(36,56,74,0.10)] space-y-6 text-center">
         {/* Solid Green Circle with White Checkmark */}
         <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#00A859] shadow-md animate-celebrate">
           <Check className="h-11 w-11 text-white stroke-[3.5]" />
         </div>
 
         <div className="space-y-2">
-          <h1 className="font-serif text-3xl font-semibold text-[#24384A]">
+          <h1 className="font-serif text-3xl font-semibold text-[#20211F]">
             {isAdminMode ? "Decorator Created" : "Registration Submitted"}
           </h1>
-          <p className="text-xs sm:text-sm text-[#24384A]/70 leading-relaxed">
+          <p className="text-xs sm:text-sm text-[#20211F]/70 leading-relaxed">
             Your application is under Admin review. You will be publicly listed once KYC approval is completed.
           </p>
         </div>
 
-        <div className="rounded-xl border border-[#24384A]/10 bg-[#FFF9F5]/70 p-4 text-left text-xs space-y-2.5">
+        <div className="rounded-xl border border-[#DDD5C8] bg-[#F4EFE5]/70 p-4 text-left text-xs space-y-2.5">
           <div className="flex justify-between gap-4">
-            <span className="text-[#24384A]/60">Reference ID</span>
-            <span className="font-mono font-semibold text-[#24384A]">{submittedRecord.id}</span>
+            <span className="text-[#20211F]/60">Reference ID</span>
+            <span className="font-mono font-semibold text-[#20211F]">{submittedRecord.id}</span>
           </div>
           <div className="flex justify-between gap-4">
-            <span className="text-[#24384A]/60">KYC Status</span>
+            <span className="text-[#20211F]/60">KYC Status</span>
             <span className="font-semibold text-amber-700">Pending (Admin Review)</span>
           </div>
         </div>
@@ -806,14 +806,14 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
           <button
             type="button"
             onClick={resetForAnother}
-            className="inline-flex w-full items-center justify-center rounded-xl bg-[#24384A] px-6 py-3 text-sm font-semibold text-white hover:bg-[#1B2B3A] transition-colors cursor-pointer"
+            className="inline-flex w-full items-center justify-center rounded-xl bg-[#9E3024] px-6 py-3 text-sm font-semibold text-white hover:bg-[#80251C] transition-colors cursor-pointer"
           >
             Create Another Decorator
           </button>
         ) : (
           <Link
             to={isAdminMode ? "/admin" : "/"}
-            className="inline-flex w-full items-center justify-center rounded-xl bg-[#24384A] px-6 py-3 text-sm font-semibold text-white hover:bg-[#1B2B3A] transition-colors"
+            className="inline-flex w-full items-center justify-center rounded-xl bg-[#9E3024] px-6 py-3 text-sm font-semibold text-white hover:bg-[#80251C] transition-colors"
           >
             {isAdminMode ? "Return to Admin Dashboard" : "Return to Home"}
           </Link>
@@ -826,7 +826,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
     }
 
     return (
-      <div className="min-h-screen bg-[#FFF9F5] text-[#24384A] flex flex-col justify-center px-4 py-10 sm:px-6">
+      <div className="min-h-screen bg-[#F4EFE5] text-[#20211F] flex flex-col justify-center px-4 py-10 sm:px-6">
         <main className="mx-auto w-full max-w-md">{confirmationCard}</main>
       </div>
     );
@@ -836,10 +836,10 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
     <div className={embedded ? "space-y-6" : "relative z-10 mx-auto max-w-4xl space-y-6"}>
       {!embedded && (
         <div className="text-center space-y-1">
-          <h1 className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-[#24384A]">
+          <h1 className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-[#20211F]">
             Decorator Registration
           </h1>
-          <p className="text-xs sm:text-sm text-[#24384A]/65">
+          <p className="text-xs sm:text-sm text-[#20211F]/65">
             Complete the 5-step onboarding and KYC verification to list your studio.
           </p>
         </div>
@@ -847,7 +847,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
 
         {/* Horizontal 5-Step Progress Indicator */}
         <nav aria-label="Registration Progress">
-          <div className="rounded-2xl border border-[#24384A]/10 bg-white p-4 sm:p-5 shadow-2xs">
+          <div className="rounded-2xl border border-[#DDD5C8] bg-white p-4 sm:p-5 shadow-2xs">
             <ol className="grid grid-cols-5 gap-2 sm:gap-4">
               {STEPS.map((step) => {
                 const isCompleted =
@@ -870,8 +870,8 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                           isCompleted
                             ? "border-emerald-600 bg-emerald-600 text-white"
                             : isCurrent
-                            ? "border-[#24384A] bg-[#24384A] text-white ring-4 ring-[#D99A28]/20"
-                            : "border-[#24384A]/15 bg-[#FFF9F5] text-[#24384A]/45"
+                            ? "border-[#20211F] bg-[#9E3024] text-white ring-4 ring-[#D99A28]/20"
+                            : "border-[#DDD5C8] bg-[#F4EFE5] text-[#20211F]/45"
                         }`}
                       >
                         {isCompleted ? <Check className="h-4 w-4 stroke-[2.5]" /> : step.id}
@@ -879,10 +879,10 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                       <span
                         className={`text-[11px] sm:text-xs font-semibold leading-tight ${
                           isCurrent
-                            ? "text-[#24384A]"
+                            ? "text-[#20211F]"
                             : isCompleted
                             ? "text-emerald-700"
-                            : "text-[#24384A]/45"
+                            : "text-[#20211F]/45"
                         }`}
                       >
                         {step.title}
@@ -896,20 +896,20 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
         </nav>
 
         {/* Main Form Card */}
-        <div className="rounded-2xl border border-[#24384A]/10 bg-white shadow-[0_12px_40px_-12px_rgba(36,56,74,0.08)] overflow-hidden">
-          <div className="border-b border-[#24384A]/8 bg-[#FFF9F5]/60 px-6 py-4 flex items-center justify-between">
+        <div className="rounded-2xl border border-[#DDD5C8] bg-white shadow-[0_12px_40px_-12px_rgba(36,56,74,0.08)] overflow-hidden">
+          <div className="border-b border-[#20211F]/8 bg-[#F4EFE5]/60 px-6 py-4 flex items-center justify-between">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#D99A28]">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#9E3024]">
                 {isReviewing ? "Final Review" : `Step ${currentStep} of 5`}
               </p>
-              <h2 className="font-serif text-2xl font-semibold text-[#24384A]">
+              <h2 className="font-serif text-2xl font-semibold text-[#20211F]">
                 {isReviewing
                   ? "Review Registration Details"
                   : STEPS.find((s) => s.id === currentStep)?.title}
               </h2>
             </div>
-            <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium text-[#24384A]/60">
-              <Lock className="h-3 w-3 text-[#D99A28]" />
+            <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium text-[#20211F]/60">
+              <Lock className="h-3 w-3 text-[#9E3024]" />
               Fields marked * are required
             </span>
           </div>
@@ -927,7 +927,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
               <div className="space-y-5">
                 <div className="grid gap-5 sm:grid-cols-2">
                   <div className="space-y-1.5">
-                    <label htmlFor="full-name" className="block text-xs font-semibold text-[#24384A]">
+                    <label htmlFor="full-name" className="block text-xs font-semibold text-[#20211F]">
                       Full Name <span className="text-red-500">*</span>
                     </label>
                     <input
@@ -947,7 +947,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="mobile-number" className="block text-xs font-semibold text-[#24384A]">
+                    <label htmlFor="mobile-number" className="block text-xs font-semibold text-[#20211F]">
                       Mobile Number <span className="text-red-500">*</span>
                     </label>
                     <input
@@ -969,7 +969,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
 
                 <div className="grid gap-5 sm:grid-cols-2">
                   <div className="space-y-1.5">
-                    <label htmlFor="email-address" className="block text-xs font-semibold text-[#24384A]">
+                    <label htmlFor="email-address" className="block text-xs font-semibold text-[#20211F]">
                       Email Address <span className="text-red-500">*</span>
                     </label>
                     <input
@@ -989,7 +989,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="create-password" className="block text-xs font-semibold text-[#24384A]">
+                    <label htmlFor="create-password" className="block text-xs font-semibold text-[#20211F]">
                       Create Password <span className="text-red-500">*</span>
                     </label>
                     <div className="relative">
@@ -1008,7 +1008,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                         type="button"
                         onClick={() => setShowPassword((prev) => !prev)}
                         aria-label={showPassword ? "Hide password" : "Show password"}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#24384A]/45 hover:text-[#24384A] cursor-pointer"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#20211F]/45 hover:text-[#20211F] cursor-pointer"
                       >
                         {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>
@@ -1022,13 +1022,13 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                 {/* Business Logo / Profile Image & Studio Banner Image */}
                 <div className="grid gap-5 sm:grid-cols-2 pt-1">
                   <div className="space-y-2">
-                    <label className="block text-xs font-semibold text-[#24384A]">
+                    <label className="block text-xs font-semibold text-[#20211F]">
                       Business Logo / Profile Image{" "}
-                      <span className="text-[11px] font-normal text-[#24384A]/55">(Optional)</span>
+                      <span className="text-[11px] font-normal text-[#20211F]/55">(Optional)</span>
                     </label>
                     <div className="flex flex-wrap items-center gap-3">
                       {profileImage?.url ? (
-                        <div className="relative h-16 w-16 overflow-hidden rounded-2xl border border-[#24384A]/15 bg-[#FFF9F5] shrink-0">
+                        <div className="relative h-16 w-16 overflow-hidden rounded-2xl border border-[#DDD5C8] bg-[#F4EFE5] shrink-0">
                           <img
                             src={profileImage.url}
                             alt="Business logo preview"
@@ -1045,11 +1045,11 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                         </div>
                       ) : null}
 
-                      <label className="inline-flex items-center gap-2 rounded-xl border border-dashed border-[#24384A]/25 bg-[#FFF9F5]/60 px-4 py-2.5 text-xs font-semibold text-[#24384A] hover:border-[#D99A28] transition-colors cursor-pointer">
+                      <label className="inline-flex items-center gap-2 rounded-xl border border-dashed border-[#20211F]/25 bg-[#F4EFE5]/60 px-4 py-2.5 text-xs font-semibold text-[#20211F] hover:border-[#9E3024] transition-colors cursor-pointer">
                         {uploadingProfileImage ? (
-                          <Loader2 className="h-4 w-4 animate-spin text-[#24384A]" />
+                          <Loader2 className="h-4 w-4 animate-spin text-[#20211F]" />
                         ) : (
-                          <Upload className="h-4 w-4 text-[#D99A28]" />
+                          <Upload className="h-4 w-4 text-[#9E3024]" />
                         )}
                         <span>
                           {uploadingProfileImage
@@ -1066,7 +1066,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                         />
                       </label>
                     </div>
-                    <p className="text-[11px] text-[#24384A]/55">
+                    <p className="text-[11px] text-[#20211F]/55">
                       Square avatar on Home Page &amp; Profile (JPG, PNG, WEBP · Max 5 MB).
                     </p>
                     {fieldErrors.profileImage && (
@@ -1075,13 +1075,13 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                   </div>
 
                   <div className="space-y-2">
-                    <label className="block text-xs font-semibold text-[#24384A]">
+                    <label className="block text-xs font-semibold text-[#20211F]">
                       Studio Banner Image{" "}
-                      <span className="text-[11px] font-normal text-[#24384A]/55">(Optional)</span>
+                      <span className="text-[11px] font-normal text-[#20211F]/55">(Optional)</span>
                     </label>
                     <div className="flex flex-wrap items-center gap-3">
                       {bannerImage?.url ? (
-                        <div className="relative h-16 w-28 overflow-hidden rounded-xl border border-[#24384A]/15 bg-[#FFF9F5] shrink-0">
+                        <div className="relative h-16 w-28 overflow-hidden rounded-xl border border-[#DDD5C8] bg-[#F4EFE5] shrink-0">
                           <img
                             src={bannerImage.url}
                             alt="Banner preview"
@@ -1098,11 +1098,11 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                         </div>
                       ) : null}
 
-                      <label className="inline-flex items-center gap-2 rounded-xl border border-dashed border-[#24384A]/25 bg-[#FFF9F5]/60 px-4 py-2.5 text-xs font-semibold text-[#24384A] hover:border-[#D99A28] transition-colors cursor-pointer">
+                      <label className="inline-flex items-center gap-2 rounded-xl border border-dashed border-[#20211F]/25 bg-[#F4EFE5]/60 px-4 py-2.5 text-xs font-semibold text-[#20211F] hover:border-[#9E3024] transition-colors cursor-pointer">
                         {uploadingBannerImage ? (
-                          <Loader2 className="h-4 w-4 animate-spin text-[#24384A]" />
+                          <Loader2 className="h-4 w-4 animate-spin text-[#20211F]" />
                         ) : (
-                          <ImagePlus className="h-4 w-4 text-[#D99A28]" />
+                          <ImagePlus className="h-4 w-4 text-[#9E3024]" />
                         )}
                         <span>
                           {uploadingBannerImage
@@ -1119,7 +1119,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                         />
                       </label>
                     </div>
-                    <p className="text-[11px] text-[#24384A]/55">
+                    <p className="text-[11px] text-[#20211F]/55">
                       Wide cover banner shown at the top of your profile &amp; card.
                     </p>
                     {fieldErrors.bannerImage && (
@@ -1134,7 +1134,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
             {!isReviewing && currentStep === 2 && (
               <div className="space-y-6">
                 <div className="space-y-1.5">
-                  <label htmlFor="business-details" className="block text-xs font-semibold text-[#24384A]">
+                  <label htmlFor="business-details" className="block text-xs font-semibold text-[#20211F]">
                     Business Details <span className="text-red-500">*</span>
                   </label>
                   <textarea
@@ -1146,10 +1146,10 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                       clearFieldError("businessDetails");
                     }}
                     placeholder="Enter your studio/business name, experience, and specialization..."
-                    className={`w-full rounded-xl border p-3.5 text-sm text-[#24384A] bg-[#FFF9F5]/50 placeholder:text-[#24384A]/35 outline-none transition-all ${
+                    className={`w-full rounded-xl border p-3.5 text-sm text-[#20211F] bg-[#F4EFE5]/50 placeholder:text-[#20211F]/35 outline-none transition-all ${
                       fieldErrors.businessDetails
                         ? "border-red-400 bg-white focus:border-red-500 focus:ring-3 focus:ring-red-100"
-                        : "border-[#24384A]/15 focus:border-[#D99A28] focus:bg-white focus:ring-3 focus:ring-[#D99A28]/15"
+                        : "border-[#DDD5C8] focus:border-[#9E3024] focus:bg-white focus:ring-3 focus:ring-[#9E3024]/15"
                     }`}
                   />
                   {fieldErrors.businessDetails && (
@@ -1160,7 +1160,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                 {/* KYC Identification Numbers */}
                 <div className="grid gap-4 sm:grid-cols-3">
                   <div className="space-y-1.5">
-                    <label htmlFor="pan-number" className="block text-xs font-semibold text-[#24384A]">
+                    <label htmlFor="pan-number" className="block text-xs font-semibold text-[#20211F]">
                       PAN Number <span className="text-red-500">*</span>
                     </label>
                     <input
@@ -1181,7 +1181,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="aadhaar-number" className="block text-xs font-semibold text-[#24384A]">
+                    <label htmlFor="aadhaar-number" className="block text-xs font-semibold text-[#20211F]">
                       Aadhaar Number <span className="text-red-500">*</span>
                     </label>
                     <input
@@ -1203,8 +1203,8 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="gst-number" className="block text-xs font-semibold text-[#24384A]">
-                      GST Number <span className="text-[11px] font-normal text-[#24384A]/55">(Optional)</span>
+                    <label htmlFor="gst-number" className="block text-xs font-semibold text-[#20211F]">
+                      GST Number <span className="text-[11px] font-normal text-[#20211F]/55">(Optional)</span>
                     </label>
                     <input
                       id="gst-number"
@@ -1254,17 +1254,17 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                     return (
                       <div
                         key={item.key}
-                        className={`rounded-xl border p-4 space-y-2.5 bg-[#FFF9F5]/50 ${
-                          err ? "border-red-300 bg-red-50/30" : "border-[#24384A]/12"
+                        className={`rounded-xl border p-4 space-y-2.5 bg-[#F4EFE5]/50 ${
+                          err ? "border-red-300 bg-red-50/30" : "border-[#20211F]/12"
                         }`}
                       >
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-semibold text-[#24384A]">
+                          <span className="text-xs font-semibold text-[#20211F]">
                             {item.label}{" "}
                             {item.required ? (
                               <span className="text-red-500">*</span>
                             ) : (
-                              <span className="text-[11px] font-normal text-[#24384A]/55">(Optional)</span>
+                              <span className="text-[11px] font-normal text-[#20211F]/55">(Optional)</span>
                             )}
                           </span>
                           {item.doc?.url && (
@@ -1272,11 +1272,11 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                           )}
                         </div>
 
-                        <p className="text-[11px] text-[#24384A]/60">
+                        <p className="text-[11px] text-[#20211F]/60">
                           PDF, JPG, PNG · Max 5 MB
                         </p>
 
-                        <label className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-[#24384A]/25 bg-white px-3 py-2.5 text-xs font-semibold text-[#24384A] hover:border-[#D99A28] transition-colors cursor-pointer">
+                        <label className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-[#20211F]/25 bg-white px-3 py-2.5 text-xs font-semibold text-[#20211F] hover:border-[#9E3024] transition-colors cursor-pointer">
                           {isUploading ? (
                             <>
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1323,14 +1323,14 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
             {/* STEP 3: Bank Account Linking */}
             {!isReviewing && currentStep === 3 && (
               <div className="space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#24384A]/12 bg-[#FFF9F5]/70 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#20211F]/12 bg-[#F4EFE5]/70 p-4">
                   <div className="flex items-center gap-2.5">
-                    <ShieldCheck className="h-5 w-5 text-[#D99A28]" />
+                    <ShieldCheck className="h-5 w-5 text-[#9E3024]" />
                     <div>
-                      <p className="text-xs font-semibold text-[#24384A]">
+                      <p className="text-xs font-semibold text-[#20211F]">
                         Secure Bank Account Linking
                       </p>
-                      <p className="text-[11px] text-[#24384A]/65">
+                      <p className="text-[11px] text-[#20211F]/65">
                         Used exclusively for verified booking settlements.
                       </p>
                     </div>
@@ -1338,7 +1338,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                   <span
                     className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold border ${
                       bankVerificationStatus === "Not Linked"
-                        ? "bg-white border-[#24384A]/15 text-[#24384A]/70"
+                        ? "bg-white border-[#DDD5C8] text-[#20211F]/70"
                         : "bg-emerald-50 border-emerald-200 text-emerald-700"
                     }`}
                   >
@@ -1353,7 +1353,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
-                    <label htmlFor="bank-holder" className="block text-xs font-semibold text-[#24384A]">
+                    <label htmlFor="bank-holder" className="block text-xs font-semibold text-[#20211F]">
                       Account Holder Name <span className="text-red-500">*</span>
                     </label>
                     <input
@@ -1372,7 +1372,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="bank-name" className="block text-xs font-semibold text-[#24384A]">
+                    <label htmlFor="bank-name" className="block text-xs font-semibold text-[#20211F]">
                       Bank Name <span className="text-red-500">*</span>
                     </label>
                     <input
@@ -1391,7 +1391,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="bank-account" className="block text-xs font-semibold text-[#24384A]">
+                    <label htmlFor="bank-account" className="block text-xs font-semibold text-[#20211F]">
                       Account Number <span className="text-red-500">*</span>
                     </label>
                     <input
@@ -1415,7 +1415,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="bank-ifsc" className="block text-xs font-semibold text-[#24384A]">
+                    <label htmlFor="bank-ifsc" className="block text-xs font-semibold text-[#20211F]">
                       IFSC Code <span className="text-red-500">*</span>
                     </label>
                     <input
@@ -1443,7 +1443,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                   <button
                     type="button"
                     onClick={handleLinkBankAccount}
-                    className="inline-flex items-center gap-2 rounded-xl border border-[#24384A] bg-white px-4 py-2 text-xs font-semibold text-[#24384A] hover:bg-[#24384A] hover:text-white transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-2 rounded-xl border border-[#20211F] bg-white px-4 py-2 text-xs font-semibold text-[#20211F] hover:bg-[#20211F] hover:text-white transition-colors cursor-pointer"
                   >
                     <Landmark className="h-3.5 w-3.5" />
                     {bankVerificationStatus === "Not Linked"
@@ -1461,7 +1461,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
             {!isReviewing && currentStep === 4 && (
               <div className="grid gap-5 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <label htmlFor="base-location" className="block text-xs font-semibold text-[#24384A]">
+                  <label htmlFor="base-location" className="block text-xs font-semibold text-[#20211F]">
                     Base Location <span className="text-red-500">*</span>
                   </label>
                   <input
@@ -1481,7 +1481,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="service-radius" className="block text-xs font-semibold text-[#24384A]">
+                  <label htmlFor="service-radius" className="block text-xs font-semibold text-[#20211F]">
                     Service Radius (KM) <span className="text-red-500">*</span>
                   </label>
                   <input
@@ -1497,7 +1497,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                     placeholder="25"
                     className={inputClass(Boolean(fieldErrors.serviceRadiusKm))}
                   />
-                  <p className="text-[11px] text-[#24384A]/55">
+                  <p className="text-[11px] text-[#20211F]/55">
                     Coverage area around your base location (1 – 500 KM).
                   </p>
                   {fieldErrors.serviceRadiusKm && (
@@ -1511,15 +1511,15 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
             {!isReviewing && currentStep === 5 && (
               <div className="space-y-6">
                 <div className="space-y-2">
-                  <label className="block text-xs font-semibold text-[#24384A]">
+                  <label className="block text-xs font-semibold text-[#20211F]">
                     Select Portfolio Categories <span className="text-red-500">*</span>
                   </label>
-                  <p className="text-[11px] text-[#24384A]/60">
+                  <p className="text-[11px] text-[#20211F]/60">
                     Click each category you offer, then upload decoration images for that category below.
                   </p>
                   {categoriesLoading && availablePortfolioCategories.length === 0 ? (
-                    <div className="flex items-center gap-2 rounded-xl border border-[#24384A]/15 bg-[#FFF9F5]/50 px-4 py-4 text-xs text-[#24384A]/70">
-                      <Loader2 className="h-4 w-4 animate-spin text-[#D99A28]" />
+                    <div className="flex items-center gap-2 rounded-xl border border-[#DDD5C8] bg-[#F4EFE5]/50 px-4 py-4 text-xs text-[#20211F]/70">
+                      <Loader2 className="h-4 w-4 animate-spin text-[#9E3024]" />
                       <span>Loading active categories...</span>
                     </div>
                   ) : categoriesError && availablePortfolioCategories.length === 0 ? (
@@ -1534,7 +1534,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                       </button>
                     </div>
                   ) : availablePortfolioCategories.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-[#24384A]/20 bg-[#FFF9F5]/50 px-4 py-4 text-xs text-[#24384A]/70">
+                    <div className="rounded-xl border border-dashed border-[#DDD5C8] bg-[#F4EFE5]/50 px-4 py-4 text-xs text-[#20211F]/70">
                       No active categories are currently available. Please contact an administrator to add or activate categories.
                     </div>
                   ) : (
@@ -1551,15 +1551,15 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                             onClick={() => togglePortfolioTag(tag)}
                             className={`flex items-center justify-between rounded-xl border px-4 py-3 text-left text-xs font-semibold transition-all cursor-pointer ${
                               selected
-                                ? "border-[#24384A] bg-[#24384A] text-white"
-                                : "border-[#24384A]/15 bg-[#FFF9F5]/50 text-[#24384A] hover:border-[#D99A28]"
+                                ? "border-[#20211F] bg-[#9E3024] text-white"
+                                : "border-[#DDD5C8] bg-[#F4EFE5]/50 text-[#20211F] hover:border-[#9E3024]"
                             }`}
                           >
                             <span>
                               {tag}
                               {selected && count > 0 ? ` (${count})` : ""}
                             </span>
-                            {selected && <Check className="h-4 w-4 text-[#D99A28]" />}
+                            {selected && <Check className="h-4 w-4 text-[#9E3024]" />}
                           </button>
                         );
                       })}
@@ -1572,7 +1572,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
 
                 {portfolioTags.length > 0 && (
                   <div className="space-y-4">
-                    <div className="flex flex-wrap items-center gap-2 border-b border-[#24384A]/10 pb-3">
+                    <div className="flex flex-wrap items-center gap-2 border-b border-[#DDD5C8] pb-3">
                       {portfolioTags.map((tag) => {
                         const isActive = (activePortfolioTag || portfolioTags[0]) === tag;
                         const count = Array.isArray(categoryPhotosMap[tag])
@@ -1585,8 +1585,8 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                             onClick={() => setActivePortfolioTag(tag)}
                             className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                               isActive
-                                ? "bg-[#D99A28] text-white"
-                                : "border border-[#24384A]/15 bg-[#FFF9F5] text-[#24384A] hover:border-[#D99A28]"
+                                ? "bg-[#9E3024] text-white"
+                                : "border border-[#DDD5C8] bg-[#F4EFE5] text-[#20211F] hover:border-[#9E3024]"
                             }`}
                           >
                             {tag} ({count})
@@ -1607,21 +1607,21 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                       return (
                         <div className="space-y-3">
                           <div className="flex items-center justify-between">
-                            <label className="block text-xs font-semibold text-[#24384A]">
+                            <label className="block text-xs font-semibold text-[#20211F]">
                               Upload {currentTag} Photos <span className="text-red-500">*</span>
                             </label>
-                            <span className="text-[11px] text-[#24384A]/60">
+                            <span className="text-[11px] text-[#20211F]/60">
                               JPG, PNG, WEBP · Max 5 MB per image
                             </span>
                           </div>
 
-                          <label className="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#24384A]/20 bg-[#FFF9F5]/50 p-6 text-center hover:border-[#D99A28] transition-colors cursor-pointer">
+                          <label className="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#DDD5C8] bg-[#F4EFE5]/50 p-6 text-center hover:border-[#9E3024] transition-colors cursor-pointer">
                             {isUploadingThis ? (
-                              <Loader2 className="h-6 w-6 animate-spin text-[#24384A]" />
+                              <Loader2 className="h-6 w-6 animate-spin text-[#20211F]" />
                             ) : (
-                              <ImagePlus className="h-6 w-6 text-[#24384A]/65" />
+                              <ImagePlus className="h-6 w-6 text-[#20211F]/65" />
                             )}
-                            <span className="text-xs font-semibold text-[#24384A]">
+                            <span className="text-xs font-semibold text-[#20211F]">
                               {isUploadingThis
                                 ? `Uploading ${currentTag} images...`
                                 : `Click to upload ${currentTag} images`}
@@ -1637,7 +1637,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
 
                           {currentList.length > 0 && (
                             <div className="space-y-2 pt-1">
-                              <p className="text-[11px] font-medium text-[#24384A]/70">
+                              <p className="text-[11px] font-medium text-[#20211F]/70">
                                 Click <strong>Set Featured</strong> to mark a photo as your Featured Portfolio Image:
                               </p>
                               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -1646,10 +1646,10 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                                   return (
                                     <div
                                       key={`${img.url}-${idx}`}
-                                      className={`group relative overflow-hidden rounded-xl border bg-[#FFF9F5] transition-all ${
+                                      className={`group relative overflow-hidden rounded-xl border bg-[#F4EFE5] transition-all ${
                                         isFeatured
-                                          ? "border-[#D99A28] ring-2 ring-[#D99A28]/30"
-                                          : "border-[#24384A]/12"
+                                          ? "border-[#9E3024] ring-2 ring-[#D99A28]/30"
+                                          : "border-[#20211F]/12"
                                       }`}
                                     >
                                       <img
@@ -1662,8 +1662,8 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                                         onClick={() => setFeaturedPortfolioImage(img.url)}
                                         className={`absolute top-1.5 left-1.5 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-semibold shadow-xs transition-colors cursor-pointer ${
                                           isFeatured
-                                            ? "bg-[#D99A28] text-white"
-                                            : "bg-white/90 text-[#24384A] hover:bg-[#D99A28] hover:text-white"
+                                            ? "bg-[#9E3024] text-white"
+                                            : "bg-white/90 text-[#20211F] hover:bg-[#9E3024] hover:text-white"
                                         }`}
                                       >
                                         <Star
@@ -1679,7 +1679,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                                       >
                                         <Trash2 className="h-3.5 w-3.5" />
                                       </button>
-                                      <p className="truncate px-2 py-1 text-[10px] text-[#24384A]/75">
+                                      <p className="truncate px-2 py-1 text-[10px] text-[#20211F]/75">
                                         {img.name}
                                       </p>
                                     </div>
@@ -1715,7 +1715,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                   <button
                     type="button"
                     onClick={() => handleStepClick(1)}
-                    className="rounded-lg border border-[#24384A]/25 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#24384A] hover:bg-[#24384A] hover:text-white transition-colors cursor-pointer"
+                    className="rounded-lg border border-[#20211F]/25 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#20211F] hover:bg-[#20211F] hover:text-white transition-colors cursor-pointer"
                   >
                     Edit
                   </button>
@@ -1723,39 +1723,39 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
 
                 {/* 1. Basic Details */}
                 <div className="space-y-3">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#24384A] border-b border-[#24384A]/15 pb-1.5">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#20211F] border-b border-[#DDD5C8] pb-1.5">
                     1. Basic Details
                   </h3>
                   <div className="space-y-2.5 text-xs">
                     <div className="grid grid-cols-[140px_1fr] sm:grid-cols-[180px_1fr] items-baseline gap-3">
-                      <span className="font-medium text-[#24384A]/70">Full Name :</span>
-                      <span className="border-b border-[#24384A]/25 pb-1 font-semibold text-[#24384A]">
+                      <span className="font-medium text-[#20211F]/70">Full Name :</span>
+                      <span className="border-b border-[#20211F]/25 pb-1 font-semibold text-[#20211F]">
                         {fullName}
                       </span>
                     </div>
                     <div className="grid grid-cols-[140px_1fr] sm:grid-cols-[180px_1fr] items-baseline gap-3">
-                      <span className="font-medium text-[#24384A]/70">Email Address :</span>
-                      <span className="border-b border-[#24384A]/25 pb-1 font-semibold text-[#24384A] break-all">
+                      <span className="font-medium text-[#20211F]/70">Email Address :</span>
+                      <span className="border-b border-[#20211F]/25 pb-1 font-semibold text-[#20211F] break-all">
                         {email}
                       </span>
                     </div>
                     <div className="grid grid-cols-[140px_1fr] sm:grid-cols-[180px_1fr] items-baseline gap-3">
-                      <span className="font-medium text-[#24384A]/70">Mobile Number :</span>
-                      <span className="border-b border-[#24384A]/25 pb-1 font-semibold text-[#24384A]">
+                      <span className="font-medium text-[#20211F]/70">Mobile Number :</span>
+                      <span className="border-b border-[#20211F]/25 pb-1 font-semibold text-[#20211F]">
                         {mobileNumber}
                       </span>
                     </div>
                     <div className="grid grid-cols-[140px_1fr] sm:grid-cols-[180px_1fr] items-center gap-3">
-                      <span className="font-medium text-[#24384A]/70">Password :</span>
-                      <div className="flex items-center justify-between border-b border-[#24384A]/25 pb-1">
-                        <span className="font-mono font-semibold text-[#24384A] tracking-wider">
+                      <span className="font-medium text-[#20211F]/70">Password :</span>
+                      <div className="flex items-center justify-between border-b border-[#20211F]/25 pb-1">
+                        <span className="font-mono font-semibold text-[#20211F] tracking-wider">
                           {showReviewPassword ? password : "•".repeat(Math.max(8, password.length))}
                         </span>
                         <button
                           type="button"
                           onClick={() => setShowReviewPassword((prev) => !prev)}
                           aria-label={showReviewPassword ? "Hide password" : "Show password"}
-                          className="text-[#24384A]/55 hover:text-[#24384A] transition-colors cursor-pointer"
+                          className="text-[#20211F]/55 hover:text-[#20211F] transition-colors cursor-pointer"
                         >
                           {showReviewPassword ? (
                             <EyeOff className="h-3.5 w-3.5" />
@@ -1770,19 +1770,19 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
 
                 {/* 2. Business Details & KYC */}
                 <div className="space-y-3">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#24384A] border-b border-[#24384A]/15 pb-1.5">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#20211F] border-b border-[#DDD5C8] pb-1.5">
                     2. Business Details &amp; KYC
                   </h3>
                   <div className="space-y-2.5 text-xs">
                     <div className="grid grid-cols-[140px_1fr] sm:grid-cols-[180px_1fr] items-baseline gap-3">
-                      <span className="font-medium text-[#24384A]/70">Business Details :</span>
-                      <span className="border-b border-[#24384A]/25 pb-1 text-[#24384A] leading-relaxed">
+                      <span className="font-medium text-[#20211F]/70">Business Details :</span>
+                      <span className="border-b border-[#20211F]/25 pb-1 text-[#20211F] leading-relaxed">
                         {businessDetails}
                       </span>
                     </div>
                     <div className="grid grid-cols-[140px_1fr] sm:grid-cols-[180px_1fr] items-baseline gap-3">
-                      <span className="font-medium text-[#24384A]/70">PAN Number :</span>
-                      <span className="border-b border-[#24384A]/25 pb-1 font-mono font-semibold text-[#24384A]">
+                      <span className="font-medium text-[#20211F]/70">PAN Number :</span>
+                      <span className="border-b border-[#20211F]/25 pb-1 font-mono font-semibold text-[#20211F]">
                         {panNumber}{" "}
                         <span className="font-sans font-normal text-emerald-700">
                           ({panDoc?.name})
@@ -1790,8 +1790,8 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                       </span>
                     </div>
                     <div className="grid grid-cols-[140px_1fr] sm:grid-cols-[180px_1fr] items-baseline gap-3">
-                      <span className="font-medium text-[#24384A]/70">Aadhaar Number :</span>
-                      <span className="border-b border-[#24384A]/25 pb-1 font-mono font-semibold text-[#24384A]">
+                      <span className="font-medium text-[#20211F]/70">Aadhaar Number :</span>
+                      <span className="border-b border-[#20211F]/25 pb-1 font-mono font-semibold text-[#20211F]">
                         {maskAadhaar(aadhaarNumber)}{" "}
                         <span className="font-sans font-normal text-emerald-700">
                           ({aadhaarDoc?.name})
@@ -1799,8 +1799,8 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                       </span>
                     </div>
                     <div className="grid grid-cols-[140px_1fr] sm:grid-cols-[180px_1fr] items-baseline gap-3">
-                      <span className="font-medium text-[#24384A]/70">GST Number :</span>
-                      <span className="border-b border-[#24384A]/25 pb-1 font-mono font-semibold text-[#24384A]">
+                      <span className="font-medium text-[#20211F]/70">GST Number :</span>
+                      <span className="border-b border-[#20211F]/25 pb-1 font-mono font-semibold text-[#20211F]">
                         {gstNumber || "Not Provided"}
                         {gstDoc?.name && (
                           <span className="font-sans font-normal text-emerald-700">
@@ -1815,31 +1815,31 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
 
                 {/* 3. Bank Account Linking */}
                 <div className="space-y-3">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#24384A] border-b border-[#24384A]/15 pb-1.5">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#20211F] border-b border-[#DDD5C8] pb-1.5">
                     3. Bank Account Linking
                   </h3>
                   <div className="space-y-2.5 text-xs">
                     <div className="grid grid-cols-[140px_1fr] sm:grid-cols-[180px_1fr] items-baseline gap-3">
-                      <span className="font-medium text-[#24384A]/70">Account Holder :</span>
-                      <span className="border-b border-[#24384A]/25 pb-1 font-semibold text-[#24384A]">
+                      <span className="font-medium text-[#20211F]/70">Account Holder :</span>
+                      <span className="border-b border-[#20211F]/25 pb-1 font-semibold text-[#20211F]">
                         {bankAccountName}
                       </span>
                     </div>
                     <div className="grid grid-cols-[140px_1fr] sm:grid-cols-[180px_1fr] items-baseline gap-3">
-                      <span className="font-medium text-[#24384A]/70">Bank Name :</span>
-                      <span className="border-b border-[#24384A]/25 pb-1 font-semibold text-[#24384A]">
+                      <span className="font-medium text-[#20211F]/70">Bank Name :</span>
+                      <span className="border-b border-[#20211F]/25 pb-1 font-semibold text-[#20211F]">
                         {bankName}
                       </span>
                     </div>
                     <div className="grid grid-cols-[140px_1fr] sm:grid-cols-[180px_1fr] items-baseline gap-3">
-                      <span className="font-medium text-[#24384A]/70">Account &amp; IFSC :</span>
-                      <span className="border-b border-[#24384A]/25 pb-1 font-mono font-semibold text-[#24384A]">
+                      <span className="font-medium text-[#20211F]/70">Account &amp; IFSC :</span>
+                      <span className="border-b border-[#20211F]/25 pb-1 font-mono font-semibold text-[#20211F]">
                         {maskAccountNumber(bankAccountNumber)} · {ifscCode}
                       </span>
                     </div>
                     <div className="grid grid-cols-[140px_1fr] sm:grid-cols-[180px_1fr] items-baseline gap-3">
-                      <span className="font-medium text-[#24384A]/70">Verification Status :</span>
-                      <span className="border-b border-[#24384A]/25 pb-1 font-semibold text-emerald-700">
+                      <span className="font-medium text-[#20211F]/70">Verification Status :</span>
+                      <span className="border-b border-[#20211F]/25 pb-1 font-semibold text-emerald-700">
                         {bankVerificationStatus}
                       </span>
                     </div>
@@ -1848,30 +1848,30 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
 
                 {/* 4. Service Location & 5. Portfolio */}
                 <div className="space-y-3">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#24384A] border-b border-[#24384A]/15 pb-1.5">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#20211F] border-b border-[#DDD5C8] pb-1.5">
                     4. Service Location &amp; 5. Portfolio
                   </h3>
                   <div className="space-y-2.5 text-xs">
                     <div className="grid grid-cols-[140px_1fr] sm:grid-cols-[180px_1fr] items-baseline gap-3">
-                      <span className="font-medium text-[#24384A]/70">Base Location :</span>
-                      <span className="border-b border-[#24384A]/25 pb-1 font-semibold text-[#24384A]">
+                      <span className="font-medium text-[#20211F]/70">Base Location :</span>
+                      <span className="border-b border-[#20211F]/25 pb-1 font-semibold text-[#20211F]">
                         {baseLocation}
                       </span>
                     </div>
                     <div className="grid grid-cols-[140px_1fr] sm:grid-cols-[180px_1fr] items-baseline gap-3">
-                      <span className="font-medium text-[#24384A]/70">Service Radius :</span>
-                      <span className="border-b border-[#24384A]/25 pb-1 font-semibold text-[#24384A]">
+                      <span className="font-medium text-[#20211F]/70">Service Radius :</span>
+                      <span className="border-b border-[#20211F]/25 pb-1 font-semibold text-[#20211F]">
                         {serviceRadiusKm} KM
                       </span>
                     </div>
                     <div className="grid grid-cols-[140px_1fr] sm:grid-cols-[180px_1fr] items-baseline gap-3">
-                      <span className="font-medium text-[#24384A]/70">Portfolio Tags :</span>
-                      <span className="border-b border-[#24384A]/25 pb-1 font-semibold text-[#24384A]">
+                      <span className="font-medium text-[#20211F]/70">Portfolio Tags :</span>
+                      <span className="border-b border-[#20211F]/25 pb-1 font-semibold text-[#20211F]">
                         {portfolioTags.join(", ")}
                       </span>
                     </div>
                     <div className="grid grid-cols-[140px_1fr] sm:grid-cols-[180px_1fr] items-start gap-3 pt-1">
-                      <span className="font-medium text-[#24384A]/70">
+                      <span className="font-medium text-[#20211F]/70">
                         Portfolio Images :
                       </span>
                       <div className="space-y-3">
@@ -1882,17 +1882,17 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                           if (list.length === 0) return null;
                           return (
                             <div key={tag} className="space-y-1.5">
-                              <p className="text-[11px] font-semibold text-[#24384A]">{tag}</p>
+                              <p className="text-[11px] font-semibold text-[#20211F]">{tag}</p>
                               <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
                                 {list.map((img, idx) => {
                                   const isFeatured = featuredPortfolioImage === img.url;
                                   return (
                                     <div
                                       key={`${img.url}-${idx}`}
-                                      className={`relative overflow-hidden rounded-lg border bg-[#FFF9F5] ${
+                                      className={`relative overflow-hidden rounded-lg border bg-[#F4EFE5] ${
                                         isFeatured
-                                          ? "border-[#D99A28] ring-1 ring-[#D99A28]"
-                                          : "border-[#24384A]/15"
+                                          ? "border-[#9E3024] ring-1 ring-[#D99A28]"
+                                          : "border-[#DDD5C8]"
                                       }`}
                                     >
                                       <img
@@ -1901,7 +1901,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                                         className="h-14 w-full object-cover"
                                       />
                                       {isFeatured && (
-                                        <span className="absolute bottom-0.5 left-0.5 rounded bg-[#D99A28] px-1 py-0.5 text-[8px] font-bold text-white">
+                                        <span className="absolute bottom-0.5 left-0.5 rounded bg-[#9E3024] px-1 py-0.5 text-[8px] font-bold text-white">
                                           Featured
                                         </span>
                                       )}
@@ -1920,13 +1920,13 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
             )}
 
             {/* Navigation Buttons */}
-            <div className="flex items-center justify-between border-t border-[#24384A]/10 pt-5">
+            <div className="flex items-center justify-between border-t border-[#DDD5C8] pt-5">
               {currentStep > 1 || isReviewing ? (
                 <button
                   type="button"
                   onClick={handlePrevious}
                   disabled={submitting}
-                  className="rounded-xl border border-[#24384A]/20 bg-white px-5 py-2.5 text-xs font-semibold text-[#24384A] hover:bg-[#FFF9F5] disabled:opacity-50 transition-colors cursor-pointer"
+                  className="rounded-xl border border-[#DDD5C8] bg-white px-5 py-2.5 text-xs font-semibold text-[#20211F] hover:bg-[#F4EFE5] disabled:opacity-50 transition-colors cursor-pointer"
                 >
                   Previous
                 </button>
@@ -1944,7 +1944,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                     uploadingProfileImage ||
                     uploadingBannerImage
                   }
-                  className="rounded-xl bg-[#24384A] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#1B2B3A] disabled:opacity-60 transition-colors cursor-pointer"
+                  className="rounded-xl bg-[#9E3024] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#80251C] disabled:opacity-60 transition-colors cursor-pointer"
                 >
                   {currentStep === 5 ? "Save & Review" : "Save & Next"}
                 </button>
@@ -1953,7 +1953,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                   type="button"
                   onClick={handleSubmitRegistration}
                   disabled={submitting}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#D99A28] px-6 py-2.5 text-xs font-semibold text-white shadow-xs hover:brightness-105 disabled:opacity-60 transition-all cursor-pointer"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#9E3024] px-6 py-2.5 text-xs font-semibold text-white shadow-xs hover:brightness-105 disabled:opacity-60 transition-all cursor-pointer"
                 >
                   {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                   {submitting ? "Submitting Registration..." : "Submit Registration"}
@@ -1970,26 +1970,26 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
   }
 
   return (
-    <div className="relative min-h-screen bg-[#FFF9F5] text-[#24384A] px-4 py-6 sm:px-6 sm:py-8 overflow-hidden">
+    <div className="relative min-h-screen bg-[#F4EFE5] text-[#20211F] px-4 py-6 sm:px-6 sm:py-8 overflow-hidden">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-28 -right-28 h-80 w-80 rounded-full bg-[#D99A28]/8 blur-3xl"
+        className="pointer-events-none absolute -top-28 -right-28 h-80 w-80 rounded-full bg-[#9E3024]/8 blur-3xl"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-28 -left-28 h-80 w-80 rounded-full bg-[#24384A]/6 blur-3xl"
+        className="pointer-events-none absolute -bottom-28 -left-28 h-80 w-80 rounded-full bg-[#20211F]/6 blur-3xl"
       />
 
       <header className="relative z-10 mx-auto max-w-4xl mb-6 flex items-center justify-between">
         <Link
           to={isAdminMode ? "/admin" : "/login"}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#24384A]/80 hover:text-[#D99A28] transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#20211F]/80 hover:text-[#9E3024] transition-colors"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           {isAdminMode ? "Back to Admin Dashboard" : "Back to Sign In"}
         </Link>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#24384A]/12 bg-white px-3 py-1 text-[11px] font-semibold text-[#24384A]/75 shadow-2xs">
-          <ShieldCheck className="h-3.5 w-3.5 text-[#D99A28]" />
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#20211F]/12 bg-white px-3 py-1 text-[11px] font-semibold text-[#20211F]/75 shadow-2xs">
+          <ShieldCheck className="h-3.5 w-3.5 text-[#9E3024]" />
           {isAdminMode ? "Admin · Create Decorator" : "Partner KYC Onboarding"}
         </span>
       </header>

@@ -2,6 +2,7 @@ import { Router } from "express";
 import crypto from "crypto";
 import { getDb } from "../lib/mongodb.js";
 import { sendError } from "../lib/errors.js";
+import { persistDataUrlToUpload } from "../lib/uploads.js";
 import { authenticate, requireAdminPermission } from "../middleware/auth.js";
 
 const router = Router();
@@ -41,8 +42,14 @@ router.post(
               .replace(/[^a-z0-9]+/g, "-")
               .replace(/^-+|-+$/g, "");
 
+      const persistedImage =
+        typeof body.image === "string"
+          ? await persistDataUrlToUpload(body.image, "", req.user.email)
+          : body.image;
+
       const category = {
         ...body,
+        ...(persistedImage !== undefined ? { image: persistedImage } : {}),
         id:
           typeof body.id === "string" && body.id.trim()
             ? body.id.trim()
@@ -74,6 +81,9 @@ router.put(
       const updates = { ...(req.body?.updates || req.body || {}) };
       delete updates._id;
       delete updates.id;
+      if (typeof updates.image === "string") {
+        updates.image = await persistDataUrlToUpload(updates.image, "", req.user.email);
+      }
       updates.updatedAt = new Date().toISOString();
       updates.updatedBy = req.user.email;
 

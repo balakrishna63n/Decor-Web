@@ -28,7 +28,22 @@ function ScrollToTop() {
   useLayoutEffect(() => {
     if (!hash) {
       window.scrollTo(0, 0);
+      return undefined;
     }
+    const id = hash.slice(1);
+    const scrollToTarget = () => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+        return true;
+      }
+      return false;
+    };
+    if (!scrollToTarget()) {
+      const timer = setTimeout(scrollToTarget, 80);
+      return () => clearTimeout(timer);
+    }
+    return undefined;
   }, [pathname, hash]);
   return null;
 }

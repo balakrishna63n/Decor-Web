@@ -60,8 +60,8 @@ export default function TrackingPage() {
     return (
       <div className="mx-auto max-w-md px-4 py-20 text-center">
         <div className="rounded-3xl border border-border bg-surface p-8 shadow-xs space-y-4">
-          <Lock className="mx-auto h-10 w-10 text-[#D99A28]" />
-          <h1 className="font-serif text-2xl font-semibold text-[#24384A]">
+          <Lock className="mx-auto h-10 w-10 text-[#9E3024]" />
+          <h1 className="font-serif text-2xl font-semibold text-[#20211F]">
             Sign in to Track Your Event
           </h1>
           <p className="text-xs text-muted-foreground">
@@ -69,7 +69,7 @@ export default function TrackingPage() {
           </p>
           <Link
             to="/login"
-            className="inline-block w-full rounded-full bg-[#D99A28] py-2.5 text-sm font-semibold text-white"
+            className="inline-block w-full rounded-full bg-[#9E3024] py-2.5 text-sm font-semibold text-white"
           >
             Go to Login
           </Link>
@@ -99,7 +99,7 @@ export default function TrackingPage() {
   if (!activeBooking) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-20 text-center space-y-4">
-        <h1 className="font-serif text-3xl font-semibold text-[#24384A]">
+        <h1 className="font-serif text-3xl font-semibold text-[#20211F]">
           No Active Bookings to Track
         </h1>
         <p className="text-sm text-muted-foreground">
@@ -107,7 +107,7 @@ export default function TrackingPage() {
         </p>
         <Link
           to="/#collections"
-          className="inline-flex rounded-full bg-[#24384A] px-6 py-2.5 text-xs font-semibold text-white"
+          className="inline-flex rounded-full bg-[#9E3024] px-6 py-2.5 text-xs font-semibold text-white"
         >
           Explore Packages
         </Link>

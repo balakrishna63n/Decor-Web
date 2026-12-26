@@ -1,5 +1,47 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { api, setStoredToken } from "../lib/api.js";
+import { api, resolveMediaUrl, setStoredToken } from "../lib/api.js";
+
+function normalizeDecoratorMedia(dec) {
+  if (!dec || typeof dec !== "object") return dec;
+  const nextCategoryPhotos = {};
+  if (dec.categoryPhotos && typeof dec.categoryPhotos === "object") {
+    for (const [tag, urls] of Object.entries(dec.categoryPhotos)) {
+      if (Array.isArray(urls)) {
+        nextCategoryPhotos[tag] = urls.map(resolveMediaUrl).filter(Boolean);
+      }
+    }
+  }
+  return {
+    ...dec,
+    profileImage: resolveMediaUrl(dec.profileImage),
+    bannerImage: resolveMediaUrl(dec.bannerImage),
+    featuredPortfolioImage: resolveMediaUrl(dec.featuredPortfolioImage),
+    previousPhotos: Array.isArray(dec.previousPhotos)
+      ? dec.previousPhotos.map(resolveMediaUrl).filter(Boolean)
+      : [],
+    categoryPhotos: nextCategoryPhotos,
+    gstCertData: resolveMediaUrl(dec.gstCertData),
+    panCardData: resolveMediaUrl(dec.panCardData),
+    aadhaarCardData: resolveMediaUrl(dec.aadhaarCardData),
+  };
+}
+
+function normalizePackageMedia(pkg) {
+  if (!pkg || typeof pkg !== "object") return pkg;
+  return {
+    ...pkg,
+    image: resolveMediaUrl(pkg.image),
+    photos: Array.isArray(pkg.photos) ? pkg.photos.map(resolveMediaUrl).filter(Boolean) : [],
+  };
+}
+
+function normalizeCategoryMedia(cat) {
+  if (!cat || typeof cat !== "object") return cat;
+  return {
+    ...cat,
+    image: resolveMediaUrl(cat.image),
+  };
+}
 
 const EventContext = createContext(null);
 
@@ -31,9 +73,13 @@ export function EventProvider({ children }) {
   const loadPublicBootstrap = useCallback(async () => {
     try {
       const data = await api.get("/bootstrap");
-      setDecoratorsList(Array.isArray(data.decorators) ? data.decorators : []);
-      setPackages(Array.isArray(data.packages) ? data.packages : []);
-      setCategoriesList(Array.isArray(data.categories) ? data.categories : []);
+      setDecoratorsList(
+        Array.isArray(data.decorators) ? data.decorators.map(normalizeDecoratorMedia) : []
+      );
+      setPackages(Array.isArray(data.packages) ? data.packages.map(normalizePackageMedia) : []);
+      setCategoriesList(
+        Array.isArray(data.categories) ? data.categories.map(normalizeCategoryMedia) : []
+      );
       if (data.publicSettings) {
         setPublicSettings(data.publicSettings);
       }
@@ -53,7 +99,9 @@ export function EventProvider({ children }) {
     try {
       if (activeSession.role === "admin") {
         const data = await api.get("/admin/dashboard");
-        if (Array.isArray(data.decorators)) setDecoratorsList(data.decorators);
+        if (Array.isArray(data.decorators)) {
+          setDecoratorsList(data.decorators.map(normalizeDecoratorMedia));
+        }
         if (Array.isArray(data.bookings)) {
           setBookingsList(data.bookings);
           setBooking(data.bookings[0] || null);

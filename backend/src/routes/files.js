@@ -68,6 +68,8 @@ router.get("/:fileId", async (req, res, next) => {
       ? meta.data
       : meta.data?.buffer
       ? Buffer.from(meta.data.buffer)
+      : typeof meta.data === "string"
+      ? Buffer.from(meta.data, "base64")
       : null;
 
     if (!buffer) {
@@ -79,6 +81,7 @@ router.get("/:fileId", async (req, res, next) => {
       "Content-Type",
       meta.mimeType || MIME_MAP[ext] || "application/octet-stream"
     );
+    res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
     res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
     return res.status(200).send(buffer);
   } catch (err) {

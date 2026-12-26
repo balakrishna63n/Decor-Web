@@ -8,34 +8,34 @@ export default function PrivacyPolicyPage() {
       <div className="space-y-3 border-b border-border pb-6">
         <Link
           to="/"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#24384A] hover:text-[#D99A28] transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#20211F] hover:text-[#9E3024] transition-colors"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Home
         </Link>
         <div className="flex items-center gap-2.5 pt-2">
-          <ShieldCheck className="h-6 w-6 text-[#D99A28]" />
-          <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#24384A]">
+          <ShieldCheck className="h-6 w-6 text-[#9E3024]" />
+          <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#20211F]">
             Privacy Policy
           </h1>
         </div>
         <p className="text-xs text-muted-foreground">
-          Last updated: December 2026 • DecorConnect Event Marketplace
+          Last updated: December 2026 • FindTheKnot Event Marketplace
         </p>
       </div>
 
-      <div className="space-y-6 text-sm leading-relaxed text-[#24384A]/90">
+      <div className="space-y-6 text-sm leading-relaxed text-[#20211F]/90">
         <section className="rounded-2xl border border-border bg-surface p-6 space-y-2">
-          <h2 className="font-serif text-xl font-semibold text-[#24384A]">
+          <h2 className="font-serif text-xl font-semibold text-[#20211F]">
             1. Information We Collect
           </h2>
           <p className="text-xs sm:text-sm text-muted-foreground">
-            When you create an account, submit a custom decor request (RFQ), or book a package on DecorConnect, we collect your name, email address, phone number, event venue details, event date, and booking preferences. For decorator partners, we also collect business KYC documents (GST, PAN, Aadhaar) and portfolio media for verification.
+            When you create an account, submit a custom decor request (RFQ), or book a package on FindTheKnot, we collect your name, email address, phone number, event venue details, event date, and booking preferences. For decorator partners, we also collect business KYC documents (GST, PAN, Aadhaar) and portfolio media for verification.
           </p>
         </section>
 
         <section className="rounded-2xl border border-border bg-surface p-6 space-y-2">
-          <h2 className="font-serif text-xl font-semibold text-[#24384A]">
+          <h2 className="font-serif text-xl font-semibold text-[#20211F]">
             2. How We Use Your Information
           </h2>
           <p className="text-xs sm:text-sm text-muted-foreground">
@@ -44,16 +44,16 @@ export default function PrivacyPolicyPage() {
         </section>
 
         <section className="rounded-2xl border border-border bg-surface p-6 space-y-2">
-          <h2 className="font-serif text-xl font-semibold text-[#24384A]">
+          <h2 className="font-serif text-xl font-semibold text-[#20211F]">
             3. Payments &amp; Milestone Security
           </h2>
           <p className="text-xs sm:text-sm text-muted-foreground">
-            DecorConnect follows a transparent 40% advance and 60% post-setup sign-off payment model. We do not sell or rent your personal or payment details to third-party advertisers.
+            FindTheKnot follows a transparent 40% advance and 60% post-setup sign-off payment model. We do not sell or rent your personal or payment details to third-party advertisers.
           </p>
         </section>
 
         <section className="rounded-2xl border border-border bg-surface p-6 space-y-2">
-          <h2 className="font-serif text-xl font-semibold text-[#24384A]">
+          <h2 className="font-serif text-xl font-semibold text-[#20211F]">
             4. Data Sharing &amp; Protection
           </h2>
           <p className="text-xs sm:text-sm text-muted-foreground">
@@ -62,12 +62,12 @@ export default function PrivacyPolicyPage() {
         </section>
 
         <section className="rounded-2xl border border-border bg-surface p-6 space-y-2">
-          <h2 className="font-serif text-xl font-semibold text-[#24384A]">
+          <h2 className="font-serif text-xl font-semibold text-[#20211F]">
             5. Contact Us
           </h2>
           <p className="text-xs sm:text-sm text-muted-foreground">
             If you have questions about this Privacy Policy or wish to update or delete your account data, please contact us at{" "}
-            <span className="font-semibold text-[#24384A]">
+            <span className="font-semibold text-[#20211F]">
               {BRAND.email}
             </span>
             .

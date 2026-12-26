@@ -22,13 +22,20 @@ const STEPS = [
 ];
 
 const INPUT_CLASS =
-  "h-11 w-full rounded-xl border border-[#24384A]/15 bg-[#FFF9F5]/50 px-3.5 text-sm text-[#24384A] placeholder:text-[#24384A]/40 outline-none transition-all focus:border-[#D99A28] focus:bg-white focus:ring-2 focus:ring-[#D99A28]/15";
+  "h-11 w-full rounded-xl border border-[#DDD5C8] bg-[#F4EFE5]/50 px-3.5 text-sm text-[#20211F] placeholder:text-[#20211F]/40 outline-none transition-all focus:border-[#9E3024] focus:bg-white focus:ring-2 focus:ring-[#9E3024]/15";
 
 export default function RfqPage() {
   const { session, categoriesList, submitRfq } = useEventContext();
+  const activeCategories = categoriesList.filter((c) => c.active !== false);
   const [currentStep, setCurrentStep] = useState(1);
 
-  const [eventCategory, setEventCategory] = useState("Wedding");
+  const [eventCategory, setEventCategory] = useState("");
+
+  useEffect(() => {
+    if (activeCategories.length > 0 && !activeCategories.some((c) => c.label === eventCategory)) {
+      setEventCategory(activeCategories[0].label);
+    }
+  }, [activeCategories, eventCategory]);
   const [eventDate, setEventDate] = useState("");
   const [eventTime, setEventTime] = useState("");
 
@@ -197,27 +204,27 @@ export default function RfqPage() {
       <div className="mx-auto max-w-2xl px-4 py-16">
         <div className="rounded-3xl border border-emerald-200 bg-surface p-8 text-center shadow-sm space-y-4">
           <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
-          <h1 className="font-serif text-3xl font-semibold text-[#24384A]">
+          <h1 className="font-serif text-3xl font-semibold text-[#20211F]">
             Custom Request Submitted!
           </h1>
           <p className="text-xs text-muted-foreground">
-            Request ID: <span className="font-mono font-bold text-[#24384A]">{result.rfq?.id}</span>
+            Request ID: <span className="font-mono font-bold text-[#20211F]">{result.rfq?.id}</span>
           </p>
-          <p className="text-sm text-[#24384A]">
+          <p className="text-sm text-[#20211F]">
             Automatically matched with{" "}
-            <strong className="text-[#D99A28]">{result.matchedCount || 0}</strong> verified{" "}
+            <strong className="text-[#9E3024]">{result.matchedCount || 0}</strong> verified{" "}
             {result.matchedCount === 1 ? "studio" : "studios"} near {result.rfq?.city}.
           </p>
           <div className="flex flex-wrap justify-center gap-3 pt-2">
             <Link
               to="/bids"
-              className="rounded-full bg-[#24384A] px-6 py-2.5 text-xs font-semibold text-white"
+              className="rounded-full bg-[#9E3024] px-6 py-2.5 text-xs font-semibold text-white"
             >
               View Quotations
             </Link>
             <Link
               to="/profile"
-              className="rounded-full border border-border px-6 py-2.5 text-xs font-semibold text-[#24384A]"
+              className="rounded-full border border-border px-6 py-2.5 text-xs font-semibold text-[#20211F]"
             >
               Go to Profile
             </Link>
@@ -228,9 +235,13 @@ export default function RfqPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-20 pt-10 sm:px-6 space-y-6">
-      <div className="text-center space-y-1">
-        <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#24384A]">
+    <div className="mx-auto max-w-3xl px-4 pb-20 pt-6 sm:pt-10 sm:px-6 space-y-6">
+      <div className="text-left space-y-1">
+        <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-[#C99A36]">
+          <span className="h-px w-6 bg-[#C99A36]" aria-hidden="true" />
+          Bespoke Styling
+        </span>
+        <h1 className="font-serif text-[28px] sm:text-4xl font-semibold text-[#20211F]">
           Custom Event Request
         </h1>
       </div>
@@ -240,15 +251,15 @@ export default function RfqPage() {
         {STEPS.map((s) => (
           <div
             key={s.step}
-            className={`rounded-xl border px-3 py-2.5 text-center transition-all ${
+            className={`flex min-h-[44px] items-center justify-center rounded-xl border px-2.5 py-2 text-center transition-all ${
               currentStep === s.step
-                ? "border-[#D99A28] bg-[#FDF5E8] text-[#24384A]"
+                ? "border-[#9E3024] bg-[#FDF5E8] text-[#20211F]"
                 : s.step < currentStep
                 ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                : "border-[#24384A]/10 bg-white text-[#24384A]/55"
+                : "border-[#DDD5C8] bg-white text-[#20211F]/55"
             }`}
           >
-            <p className="text-xs font-semibold">
+            <p className="text-[11px] sm:text-xs font-semibold leading-tight">
               {s.step}. {s.title}
             </p>
           </div>
@@ -264,33 +275,33 @@ export default function RfqPage() {
 
       <form
         onSubmit={handleSubmit}
-        className="rounded-2xl border border-[#24384A]/10 bg-white p-6 sm:p-8 shadow-sm space-y-6"
+        className="rounded-2xl border border-[#DDD5C8] bg-white p-4 sm:p-8 shadow-sm space-y-6"
       >
         {currentStep === 1 && (
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2 space-y-1.5">
-              <label className="block text-xs font-semibold text-[#24384A]">
+              <label className="block text-xs font-semibold text-[#20211F]">
                 Event Category <span className="text-red-500">*</span>
               </label>
               <select
                 value={eventCategory}
                 onChange={(e) => setEventCategory(e.target.value)}
                 className={INPUT_CLASS}
+                required
               >
-                <option value="Wedding">Wedding</option>
-                <option value="Birthday">Birthday</option>
-                <option value="Engagement">Engagement / Haldi</option>
-                <option value="Corporate">Corporate Event</option>
-                <option value="Reception">Reception</option>
-                {categoriesList.map((c) => (
-                  <option key={c.id} value={c.label}>
-                    {c.label}
-                  </option>
-                ))}
+                {activeCategories.length === 0 ? (
+                  <option value="">No categories available</option>
+                ) : (
+                  activeCategories.map((c) => (
+                    <option key={c.id} value={c.label}>
+                      {c.label}
+                    </option>
+                  ))
+                )}
               </select>
             </div>
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-[#24384A]">
+              <label className="block text-xs font-semibold text-[#20211F]">
                 Event Date <span className="text-red-500">*</span>
               </label>
               <input
@@ -302,7 +313,7 @@ export default function RfqPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-[#24384A]">Event Time</label>
+              <label className="block text-xs font-semibold text-[#20211F]">Event Time</label>
               <input
                 type="time"
                 value={eventTime}
@@ -316,7 +327,7 @@ export default function RfqPage() {
         {currentStep === 2 && (
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2 space-y-1.5">
-              <label className="block text-xs font-semibold text-[#24384A]">Venue / Hall Name</label>
+              <label className="block text-xs font-semibold text-[#20211F]">Venue / Hall Name</label>
               <input
                 value={venueName}
                 onChange={(e) => setVenueName(e.target.value)}
@@ -325,7 +336,7 @@ export default function RfqPage() {
               />
             </div>
             <div className="sm:col-span-2 space-y-1.5">
-              <label className="block text-xs font-semibold text-[#24384A]">
+              <label className="block text-xs font-semibold text-[#20211F]">
                 Venue Address <span className="text-red-500">*</span>
               </label>
               <input
@@ -336,7 +347,7 @@ export default function RfqPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-[#24384A]">
+              <label className="block text-xs font-semibold text-[#20211F]">
                 City <span className="text-red-500">*</span>
               </label>
               <input
@@ -347,7 +358,7 @@ export default function RfqPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-[#24384A]">
+              <label className="block text-xs font-semibold text-[#20211F]">
                 Pincode <span className="text-red-500">*</span>
               </label>
               <input
@@ -358,7 +369,7 @@ export default function RfqPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-[#24384A]">
+              <label className="block text-xs font-semibold text-[#20211F]">
                 Length (ft) <span className="text-red-500">*</span>
               </label>
               <input
@@ -370,7 +381,7 @@ export default function RfqPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-[#24384A]">
+              <label className="block text-xs font-semibold text-[#20211F]">
                 Width (ft) <span className="text-red-500">*</span>
               </label>
               <input
@@ -385,9 +396,9 @@ export default function RfqPage() {
               <button
                 type="button"
                 onClick={detectLocation}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#24384A]/15 bg-[#FFF9F5] px-4 py-2 text-xs font-semibold text-[#24384A] hover:border-[#D99A28] cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD5C8] bg-[#F4EFE5] px-4 py-2 text-xs font-semibold text-[#20211F] hover:border-[#9E3024] cursor-pointer"
               >
-                <LocateFixed className="h-3.5 w-3.5 text-[#D99A28]" /> Detect GPS Location
+                <LocateFixed className="h-3.5 w-3.5 text-[#9E3024]" /> Detect GPS Location
               </button>
               {venueLat && venueLng && (
                 <span className="text-[11px] text-emerald-700 font-medium">
@@ -401,7 +412,7 @@ export default function RfqPage() {
         {currentStep === 3 && (
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-[#24384A]">
+              <label className="block text-xs font-semibold text-[#20211F]">
                 Decoration Requirements <span className="text-red-500">*</span>
               </label>
               <textarea
@@ -409,14 +420,14 @@ export default function RfqPage() {
                 onChange={(e) => setRequirements(e.target.value)}
                 rows={4}
                 placeholder="Color palette, floral theme, lighting, stage setup..."
-                className="w-full rounded-xl border border-[#24384A]/15 bg-[#FFF9F5]/50 p-3.5 text-sm text-[#24384A] placeholder:text-[#24384A]/40 outline-none transition-all focus:border-[#D99A28] focus:bg-white focus:ring-2 focus:ring-[#D99A28]/15"
+                className="w-full rounded-xl border border-[#DDD5C8] bg-[#F4EFE5]/50 p-3.5 text-sm text-[#20211F] placeholder:text-[#20211F]/40 outline-none transition-all focus:border-[#9E3024] focus:bg-white focus:ring-2 focus:ring-[#9E3024]/15"
               />
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <label className="flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#24384A]/20 bg-[#FFF9F5]/50 p-4 text-xs font-semibold text-[#24384A] hover:border-[#D99A28] cursor-pointer">
-                  <ImagePlus className="h-4 w-4 text-[#D99A28]" />
+                <label className="flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#DDD5C8] bg-[#F4EFE5]/50 p-4 text-xs font-semibold text-[#20211F] hover:border-[#9E3024] cursor-pointer">
+                  <ImagePlus className="h-4 w-4 text-[#9E3024]" />
                   <span>{uploading ? "Uploading..." : "Moodboard Photos"}</span>
                   <input
                     type="file"
@@ -428,7 +439,7 @@ export default function RfqPage() {
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {moodboardImages.map((u, i) => (
-                    <div key={`${u}-${i}`} className="relative h-14 w-14 overflow-hidden border border-[#24384A]/15">
+                    <div key={`${u}-${i}`} className="relative h-14 w-14 overflow-hidden border border-[#DDD5C8]">
                       <img src={u} alt="Moodboard" className="h-full w-full object-cover" />
                       <button
                         type="button"
@@ -443,8 +454,8 @@ export default function RfqPage() {
               </div>
 
               <div className="space-y-2">
-                <label className="flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#24384A]/20 bg-[#FFF9F5]/50 p-4 text-xs font-semibold text-[#24384A] hover:border-[#D99A28] cursor-pointer">
-                  <ImagePlus className="h-4 w-4 text-[#D99A28]" />
+                <label className="flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#DDD5C8] bg-[#F4EFE5]/50 p-4 text-xs font-semibold text-[#20211F] hover:border-[#9E3024] cursor-pointer">
+                  <ImagePlus className="h-4 w-4 text-[#9E3024]" />
                   <span>{uploading ? "Uploading..." : "Venue Photos"}</span>
                   <input
                     type="file"
@@ -456,7 +467,7 @@ export default function RfqPage() {
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {venueImages.map((u, i) => (
-                    <div key={`${u}-${i}`} className="relative h-14 w-14 overflow-hidden border border-[#24384A]/15">
+                    <div key={`${u}-${i}`} className="relative h-14 w-14 overflow-hidden border border-[#DDD5C8]">
                       <img src={u} alt="Venue" className="h-full w-full object-cover" />
                       <button
                         type="button"
@@ -476,7 +487,7 @@ export default function RfqPage() {
         {currentStep === 4 && (
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-[#24384A]">Min Budget (INR)</label>
+              <label className="block text-xs font-semibold text-[#20211F]">Min Budget (INR)</label>
               <input
                 type="number"
                 value={minBudget}
@@ -486,7 +497,7 @@ export default function RfqPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-[#24384A]">Max Budget (INR)</label>
+              <label className="block text-xs font-semibold text-[#20211F]">Max Budget (INR)</label>
               <input
                 type="number"
                 value={maxBudget}
@@ -496,12 +507,12 @@ export default function RfqPage() {
               />
             </div>
             {(minBudget || maxBudget) && (
-              <p className="sm:col-span-2 text-xs font-medium text-[#24384A]/70">
+              <p className="sm:col-span-2 text-xs font-medium text-[#20211F]/70">
                 Budget Range: {formatINR(minBudget || 0)} – {formatINR(maxBudget || minBudget || 0)}
               </p>
             )}
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-[#24384A]">
+              <label className="block text-xs font-semibold text-[#20211F]">
                 Your Name <span className="text-red-500">*</span>
               </label>
               <input
@@ -512,7 +523,7 @@ export default function RfqPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-[#24384A]">
+              <label className="block text-xs font-semibold text-[#20211F]">
                 Mobile Number <span className="text-red-500">*</span>
               </label>
               <input
@@ -524,7 +535,7 @@ export default function RfqPage() {
               />
             </div>
             <div className="sm:col-span-2 space-y-1.5">
-              <label className="block text-xs font-semibold text-[#24384A]">
+              <label className="block text-xs font-semibold text-[#20211F]">
                 Email Address <span className="text-red-500">*</span>
               </label>
               <input
@@ -538,12 +549,12 @@ export default function RfqPage() {
           </div>
         )}
 
-        <div className="flex items-center justify-between pt-4 border-t border-[#24384A]/10">
+        <div className="flex items-center justify-between pt-4 border-t border-[#DDD5C8]">
           {currentStep > 1 ? (
             <button
               type="button"
               onClick={() => setCurrentStep((s) => Math.max(1, s - 1))}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#24384A]/20 px-5 py-2.5 text-xs font-semibold text-[#24384A] hover:bg-[#FFF9F5] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD5C8] px-5 py-2.5 text-xs font-semibold text-[#20211F] hover:bg-[#F4EFE5] cursor-pointer"
             >
               <ArrowLeft className="h-3.5 w-3.5" /> Back
             </button>
@@ -555,7 +566,7 @@ export default function RfqPage() {
             <button
               type="button"
               onClick={handleNext}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#24384A] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#1B2B3A] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#9E3024] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#80251C] cursor-pointer"
             >
               Next <ArrowRight className="h-3.5 w-3.5" />
             </button>
@@ -563,7 +574,7 @@ export default function RfqPage() {
             <button
               type="submit"
               disabled={submitting || uploading}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#D99A28] px-7 py-2.5 text-xs font-semibold text-white shadow-sm hover:brightness-105 disabled:opacity-60 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#9E3024] px-7 py-2.5 text-xs font-semibold text-white shadow-sm hover:brightness-105 disabled:opacity-60 cursor-pointer"
             >
               {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               {submitting ? "Submitting..." : "Submit Request"}

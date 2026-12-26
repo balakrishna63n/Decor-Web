@@ -2,7 +2,7 @@ export default function SilkWaveBackground() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 overflow-hidden bg-gradient-to-br from-[#D7E0E3] via-[#E5ECEE] to-[#C8D4D8]"
+      className="pointer-events-none fixed inset-0 overflow-hidden bg-gradient-to-br from-[#F4EFE5] via-[#FAF6EE] to-[#EDE5D6]"
     >
       {/* Subtle radial glow */}
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_55%_45%,rgba(255,255,255,0.65)_0%,rgba(255,255,255,0.12)_55%,transparent_80%)]" />

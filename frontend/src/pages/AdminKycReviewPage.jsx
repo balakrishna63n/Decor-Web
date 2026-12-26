@@ -123,18 +123,18 @@ export default function AdminKycReviewPage() {
 
   if (!session || session.role !== "admin") {
     return (
-      <div className="min-h-screen bg-[#F5F7FA] flex items-center justify-center px-4">
-        <div className="max-w-md w-full rounded-2xl border border-[#24384A]/10 bg-white p-8 text-center shadow-sm space-y-4">
-          <Lock className="mx-auto h-10 w-10 text-[#D99A28]" />
-          <h1 className="font-serif text-2xl font-semibold text-[#24384A]">
+      <div className="min-h-screen bg-[#F4EFE5] flex items-center justify-center px-4">
+        <div className="max-w-md w-full rounded-2xl border border-[#DDD5C8] bg-white p-8 text-center shadow-sm space-y-4">
+          <Lock className="mx-auto h-10 w-10 text-[#9E3024]" />
+          <h1 className="font-serif text-2xl font-semibold text-[#20211F]">
             Admin Authentication Required
           </h1>
-          <p className="text-xs text-[#24384A]/65">
+          <p className="text-xs text-[#20211F]/65">
             Sign in with a verified Admin account to review decorator KYC applications.
           </p>
           <Link
             to="/login/admin"
-            className="inline-block w-full rounded-xl bg-[#24384A] py-2.5 text-sm font-semibold text-white"
+            className="inline-block w-full rounded-xl bg-[#9E3024] py-2.5 text-sm font-semibold text-white"
           >
             Go to Admin Login
           </Link>
@@ -215,7 +215,7 @@ export default function AdminKycReviewPage() {
   const navItems = getAdminNavItems(isSuperAdmin, navCounts);
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden lg:h-screen lg:overflow-hidden bg-[#F5F7FA] text-[#24384A] flex">
+    <div className="min-h-screen w-full overflow-x-hidden lg:h-screen lg:overflow-hidden bg-[#F4EFE5] text-[#20211F] flex">
       <AdminSidebar
         navItems={navItems}
         activeTab="kyc"
@@ -229,12 +229,12 @@ export default function AdminKycReviewPage() {
 
       <div className="flex-1 min-w-0 w-full overflow-x-hidden flex flex-col lg:h-full lg:overflow-y-auto">
         {/* Sticky Top Bar */}
-        <header className="sticky top-0 z-30 border-b border-[#24384A]/10 bg-white/95 backdrop-blur-md px-3.5 sm:px-8 py-3.5 sm:py-4 flex items-center justify-between gap-3 sm:gap-4">
+        <header className="sticky top-0 z-30 border-b border-[#DDD5C8] bg-white/95 backdrop-blur-md px-3.5 sm:px-8 py-3.5 sm:py-4 flex items-center justify-between gap-3 sm:gap-4">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
-              className="lg:hidden shrink-0 rounded-xl border border-[#24384A]/15 p-2 text-[#24384A]"
+              className="lg:hidden shrink-0 rounded-xl border border-[#DDD5C8] p-2 text-[#20211F]"
               aria-label="Open menu"
             >
               <Menu className="h-4 w-4" />
@@ -244,16 +244,16 @@ export default function AdminKycReviewPage() {
               type="button"
               onClick={() => navigate("/admin", { state: { tab: "kyc" } })}
               aria-label="Back to Decorator KYC"
-              className="shrink-0 inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#24384A]/15 bg-[#F8FAFC] text-[#24384A] hover:bg-[#24384A] hover:text-white transition-colors cursor-pointer"
+              className="shrink-0 inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#DDD5C8] bg-[#F8FAFC] text-[#20211F] hover:bg-[#20211F] hover:text-white transition-colors cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
 
             <div className="min-w-0">
-              <h1 className="font-serif text-xl sm:text-2xl font-semibold text-[#24384A] leading-tight truncate">
+              <h1 className="font-serif text-xl sm:text-2xl font-semibold text-[#20211F] leading-tight truncate">
                 {decorator?.studioName || decorator?.ownerName || "KYC Application"}
               </h1>
-              <p className="text-[11px] text-[#24384A]/55 truncate">
+              <p className="text-[11px] text-[#20211F]/55 truncate">
                 Decorator KYC Verification
               </p>
             </div>
@@ -296,19 +296,19 @@ export default function AdminKycReviewPage() {
         )}
 
         {loading ? (
-          <div className="rounded-2xl border border-[#24384A]/10 bg-white p-14 text-center text-sm text-[#24384A]/60 flex flex-col items-center gap-3">
-            <Loader2 className="h-6 w-6 animate-spin text-[#D99A28]" />
+          <div className="rounded-2xl border border-[#DDD5C8] bg-white p-14 text-center text-sm text-[#20211F]/60 flex flex-col items-center gap-3">
+            <Loader2 className="h-6 w-6 animate-spin text-[#9E3024]" />
             Loading decorator application...
           </div>
         ) : !decorator ? (
-          <div className="rounded-2xl border border-[#24384A]/10 bg-white p-12 text-center space-y-4">
-            <p className="text-sm font-medium text-[#24384A]/70">
+          <div className="rounded-2xl border border-[#DDD5C8] bg-white p-12 text-center space-y-4">
+            <p className="text-sm font-medium text-[#20211F]/70">
               No decorator record found for ID: <span className="font-mono">{id}</span>
             </p>
             <button
               type="button"
               onClick={() => navigate("/admin")}
-              className="rounded-xl bg-[#24384A] px-5 py-2.5 text-xs font-semibold text-white cursor-pointer"
+              className="rounded-xl bg-[#9E3024] px-5 py-2.5 text-xs font-semibold text-white cursor-pointer"
             >
               Return to Admin Dashboard
             </button>
@@ -316,48 +316,48 @@ export default function AdminKycReviewPage() {
         ) : (
           <div className="grid gap-5 sm:gap-6 lg:grid-cols-3 items-start">
             {/* Left 2 Columns: Official Numbered Application Form Sheet */}
-            <div className="lg:col-span-2 min-w-0 bg-white border border-[#24384A]/25 rounded-xl shadow-sm overflow-hidden">
+            <div className="lg:col-span-2 min-w-0 bg-white border border-[#20211F]/25 rounded-xl shadow-sm overflow-hidden">
               {/* Official Form Header Box */}
-              <div className="border-b-2 border-[#24384A] bg-[#F8FAFC] px-4 py-4 sm:px-6 sm:py-5 text-center space-y-1">
-                <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-[#24384A]/70">
-                  DecorConnect Partner Onboarding &amp; Governance
+              <div className="border-b-2 border-[#20211F] bg-[#F8FAFC] px-4 py-4 sm:px-6 sm:py-5 text-center space-y-1">
+                <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-[#20211F]/70">
+                  FindTheKnot Partner Onboarding &amp; Governance
                 </p>
-                <h2 className="font-serif text-lg sm:text-2xl font-bold text-[#24384A] tracking-tight leading-snug">
+                <h2 className="font-serif text-lg sm:text-2xl font-bold text-[#20211F] tracking-tight leading-snug">
                   DECORATOR REGISTRATION &amp; KYC APPLICATION FORM
                 </h2>
-                <div className="pt-2 flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-xs text-[#24384A]/80">
+                <div className="pt-2 flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-xs text-[#20211F]/80">
                   <span className="break-all">
                     Application No:{" "}
-                    <strong className="font-mono text-[#24384A]">{decorator.id}</strong>
+                    <strong className="font-mono text-[#20211F]">{decorator.id}</strong>
                   </span>
                   {decorator.createdAt && (
                     <span>
                       Application Date:{" "}
-                      <strong className="text-[#24384A]">{decorator.createdAt}</strong>
+                      <strong className="text-[#20211F]">{decorator.createdAt}</strong>
                     </span>
                   )}
                 </div>
               </div>
 
               {/* Numbered Application Table Rows */}
-              <div className="divide-y divide-[#24384A]/15">
+              <div className="divide-y divide-[#20211F]/15">
                 {formRows.map((row, index) => (
                   <div
                     key={row.label}
                     className="grid grid-cols-1 sm:grid-cols-[52px_230px_1fr] items-start text-xs"
                   >
                     {/* Serial Number */}
-                    <div className="px-3.5 pt-2.5 pb-0.5 sm:px-4 sm:py-3.5 font-semibold text-[#24384A]/65 sm:border-r border-[#24384A]/10 sm:bg-[#F8FAFC]/60">
+                    <div className="px-3.5 pt-2.5 pb-0.5 sm:px-4 sm:py-3.5 font-semibold text-[#20211F]/65 sm:border-r border-[#DDD5C8] sm:bg-[#F8FAFC]/60">
                       {index + 1}.
                     </div>
 
                     {/* Field Label */}
-                    <div className="px-3.5 py-0.5 sm:px-4 sm:py-3.5 font-semibold text-[#24384A] sm:border-r border-[#24384A]/10 sm:bg-[#F8FAFC]/30">
+                    <div className="px-3.5 py-0.5 sm:px-4 sm:py-3.5 font-semibold text-[#20211F] sm:border-r border-[#DDD5C8] sm:bg-[#F8FAFC]/30">
                       {row.label}
                     </div>
 
                     {/* Field Value / View Document Action */}
-                    <div className="min-w-0 px-3.5 pt-1 pb-3 sm:px-4 sm:py-3.5 text-[#24384A]">
+                    <div className="min-w-0 px-3.5 pt-1 pb-3 sm:px-4 sm:py-3.5 text-[#20211F]">
                       {row.type === "text" && (
                         <span
                           className={`block leading-relaxed break-words ${
@@ -370,7 +370,7 @@ export default function AdminKycReviewPage() {
 
                       {row.type === "password" && (
                         <div className="flex items-center justify-between gap-3 max-w-sm">
-                          <span className="font-mono font-semibold text-[#24384A]">
+                          <span className="font-mono font-semibold text-[#20211F]">
                             {showPasswordStatus
                               ? "Encrypted in DB (bcrypt protected)"
                               : "••••••••"}
@@ -379,7 +379,7 @@ export default function AdminKycReviewPage() {
                             type="button"
                             onClick={() => setShowPasswordStatus((prev) => !prev)}
                             aria-label={showPasswordStatus ? "Hide password status" : "Show password status"}
-                            className="rounded-md p-1 text-[#24384A]/60 hover:bg-[#F8FAFC] hover:text-[#24384A] transition-colors cursor-pointer"
+                            className="rounded-md p-1 text-[#20211F]/60 hover:bg-[#F8FAFC] hover:text-[#20211F] transition-colors cursor-pointer"
                           >
                             {showPasswordStatus ? (
                               <EyeOff className="h-4 w-4" />
@@ -414,9 +414,9 @@ export default function AdminKycReviewPage() {
                                 }
                               }
                             }}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#24384A]/20 bg-[#F8FAFC] px-3.5 py-1.5 text-xs font-semibold text-[#24384A] hover:bg-[#24384A] hover:text-white transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDD5C8] bg-[#F8FAFC] px-3.5 py-1.5 text-xs font-semibold text-[#20211F] hover:bg-[#20211F] hover:text-white transition-colors cursor-pointer"
                           >
-                            <Eye className="h-3.5 w-3.5 text-[#D99A28]" />
+                            <Eye className="h-3.5 w-3.5 text-[#9E3024]" />
                             View Document
                           </button>
 
@@ -436,7 +436,7 @@ export default function AdminKycReviewPage() {
                           {row.photos.map((url, idx) => (
                             <div
                               key={`${url}-${idx}`}
-                              className="inline-flex items-center rounded-lg border border-[#24384A]/20 bg-[#F8FAFC] overflow-hidden"
+                              className="inline-flex items-center rounded-lg border border-[#DDD5C8] bg-[#F8FAFC] overflow-hidden"
                             >
                               <button
                                 type="button"
@@ -447,16 +447,16 @@ export default function AdminKycReviewPage() {
                                     isPdf: false,
                                   })
                                 }
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#24384A] hover:bg-[#24384A] hover:text-white transition-colors cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#20211F] hover:bg-[#20211F] hover:text-white transition-colors cursor-pointer"
                               >
-                                <Eye className="h-3.5 w-3.5 text-[#D99A28]" />
+                                <Eye className="h-3.5 w-3.5 text-[#9E3024]" />
                                 View Document {idx + 1}
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleDeletePhoto(url)}
                                 aria-label={`Remove portfolio image ${idx + 1}`}
-                                className="border-l border-[#24384A]/15 px-2 py-1.5 text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                                className="border-l border-[#DDD5C8] px-2 py-1.5 text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
                               >
                                 <Trash2 className="h-3 w-3" />
                               </button>
@@ -472,19 +472,19 @@ export default function AdminKycReviewPage() {
 
             {/* Right Column: Sticky Admin Decision Panel */}
             <aside className="lg:col-span-1 min-w-0">
-              <div className="lg:sticky lg:top-24 rounded-xl border border-[#24384A]/15 bg-white p-4 sm:p-6 shadow-sm space-y-5">
-                <div className="flex items-center gap-2.5 border-b border-[#24384A]/10 pb-3">
-                  <ShieldCheck className="h-5 w-5 text-[#D99A28]" />
+              <div className="lg:sticky lg:top-24 rounded-xl border border-[#DDD5C8] bg-white p-4 sm:p-6 shadow-sm space-y-5">
+                <div className="flex items-center gap-2.5 border-b border-[#DDD5C8] pb-3">
+                  <ShieldCheck className="h-5 w-5 text-[#9E3024]" />
                   <div>
-                    <h2 className="text-sm font-bold text-[#24384A]">Admin KYC Decision</h2>
-                    <p className="text-[11px] text-[#24384A]/60">
+                    <h2 className="text-sm font-bold text-[#20211F]">Admin KYC Decision</h2>
+                    <p className="text-[11px] text-[#20211F]/60">
                       Approve to list studio publicly
                     </p>
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="kyc-review-note" className="block text-xs font-semibold text-[#24384A]">
+                  <label htmlFor="kyc-review-note" className="block text-xs font-semibold text-[#20211F]">
                     Verification Note (Optional)
                   </label>
                   <textarea
@@ -493,7 +493,7 @@ export default function AdminKycReviewPage() {
                     value={reviewNote}
                     onChange={(e) => setReviewNote(e.target.value)}
                     placeholder="Add internal review remarks or rejection reason..."
-                    className="w-full rounded-xl border border-[#24384A]/15 bg-[#F8FAFC] p-3 text-xs text-[#24384A] outline-none focus:border-[#D99A28] focus:bg-white"
+                    className="w-full rounded-xl border border-[#DDD5C8] bg-[#F8FAFC] p-3 text-xs text-[#20211F] outline-none focus:border-[#9E3024] focus:bg-white"
                   />
                 </div>
 
@@ -548,7 +548,7 @@ export default function AdminKycReviewPage() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <FileText className="h-4 w-4 shrink-0 text-[#D99A28]" />
+              <FileText className="h-4 w-4 shrink-0 text-[#9E3024]" />
               <span className="text-xs sm:text-sm font-semibold truncate">{previewItem.title}</span>
             </div>
             <div className="flex items-center gap-2 sm:gap-3 shrink-0">

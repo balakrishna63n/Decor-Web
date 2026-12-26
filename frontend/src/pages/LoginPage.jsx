@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useEventContext } from "../context/EventContext.jsx";
 import SilkWaveBackground from "../components/SilkWaveBackground.jsx";
+import BrandLogo from "../components/BrandLogo.jsx";
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -78,7 +79,7 @@ export default function LoginPage() {
   };
 
   const inputBaseClass =
-    "h-11 w-full rounded-xl border border-border bg-[#FFF9F5]/60 text-sm text-[#24384A] placeholder:text-[#24384A]/40 outline-none transition-all focus:border-[#D99A28] focus:bg-white focus:ring-3 focus:ring-[#D99A28]/15";
+    "h-11 w-full rounded-xl border border-border bg-[#F4EFE5]/60 text-sm text-[#20211F] placeholder:text-[#20211F]/40 outline-none transition-all focus:border-[#9E3024] focus:bg-white focus:ring-3 focus:ring-[#9E3024]/15";
 
   return (
     <div className="relative min-h-screen flex flex-col items-center justify-center px-4 py-8 sm:px-6 overflow-hidden">
@@ -89,17 +90,20 @@ export default function LoginPage() {
         <div className="flex items-center">
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-[#24384A]/75 hover:bg-white/80 hover:text-[#24384A] transition-all"
+            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-[#20211F]/75 hover:bg-white/80 hover:text-[#20211F] transition-all"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to Home
           </Link>
         </div>
 
-        <div className="w-full rounded-2xl border border-[#24384A]/10 bg-white p-7 sm:p-9 shadow-[0_12px_40px_-12px_rgba(36,56,74,0.10)]">
+        <div className="w-full rounded-2xl border border-[#DDD5C8] bg-white p-7 sm:p-9 shadow-[0_12px_40px_-12px_rgba(36,56,74,0.10)]">
           {/* Header */}
-          <div className="text-center space-y-1.5 mb-6">
-            <h1 className="font-serif text-3xl font-semibold tracking-tight text-[#24384A]">
+          <div className="text-center space-y-2 mb-6">
+            <div className="flex justify-center pb-1">
+              <BrandLogo variant="light" size="md" />
+            </div>
+            <h1 className="font-serif text-3xl font-semibold tracking-tight text-[#20211F]">
               {mode === "login" ? "Welcome back" : "Create an account"}
             </h1>
             <p className="text-xs leading-relaxed text-muted-foreground">
@@ -121,12 +125,12 @@ export default function LoginPage() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="login-email"
-                  className="block text-xs font-semibold text-[#24384A]"
+                  className="block text-xs font-semibold text-[#20211F]"
                 >
                   Email Address
                 </label>
                 <div className="relative">
-                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#24384A]/45" />
+                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#20211F]/45" />
                   <input
                     id="login-email"
                     type="email"
@@ -147,12 +151,12 @@ export default function LoginPage() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="login-password"
-                  className="block text-xs font-semibold text-[#24384A]"
+                  className="block text-xs font-semibold text-[#20211F]"
                 >
                   Password
                 </label>
                 <div className="relative">
-                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#24384A]/45" />
+                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#20211F]/45" />
                   <input
                     id="login-password"
                     type={showLoginPassword ? "text" : "password"}
@@ -171,7 +175,7 @@ export default function LoginPage() {
                     type="button"
                     onClick={() => setShowLoginPassword((prev) => !prev)}
                     aria-label={showLoginPassword ? "Hide password" : "Show password"}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#24384A]/45 hover:text-[#24384A] transition-colors cursor-pointer"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#20211F]/45 hover:text-[#20211F] transition-colors cursor-pointer"
                   >
                     {showLoginPassword ? (
                       <EyeOff className="h-4 w-4" />
@@ -185,7 +189,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="mt-2 h-11 w-full rounded-xl bg-[#24384A] text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#1B2B3A] active:scale-[0.99] disabled:opacity-60 cursor-pointer"
+                className="mt-2 h-11 w-full rounded-[10px] bg-[#9E3024] text-[14px] font-semibold text-white shadow-sm transition-colors hover:bg-[#80251C] active:scale-[0.99] disabled:opacity-60 cursor-pointer"
               >
                 {submitting ? "Signing in..." : "Sign In"}
               </button>
@@ -196,12 +200,12 @@ export default function LoginPage() {
                 <div className="space-y-1.5">
                   <label
                     htmlFor="reg-name"
-                    className="block text-xs font-semibold text-[#24384A]"
+                    className="block text-xs font-semibold text-[#20211F]"
                   >
                     Full Name
                   </label>
                   <div className="relative">
-                    <User className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#24384A]/45" />
+                    <User className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#20211F]/45" />
                     <input
                       id="reg-name"
                       type="text"
@@ -218,12 +222,12 @@ export default function LoginPage() {
                 <div className="space-y-1.5">
                   <label
                     htmlFor="reg-phone"
-                    className="block text-xs font-semibold text-[#24384A]"
+                    className="block text-xs font-semibold text-[#20211F]"
                   >
                     Phone Number
                   </label>
                   <div className="relative">
-                    <Phone className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#24384A]/45" />
+                    <Phone className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#20211F]/45" />
                     <input
                       id="reg-phone"
                       type="tel"
@@ -241,12 +245,12 @@ export default function LoginPage() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="reg-email"
-                  className="block text-xs font-semibold text-[#24384A]"
+                  className="block text-xs font-semibold text-[#20211F]"
                 >
                   Email Address
                 </label>
                 <div className="relative">
-                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#24384A]/45" />
+                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#20211F]/45" />
                   <input
                     id="reg-email"
                     type="email"
@@ -267,12 +271,12 @@ export default function LoginPage() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="reg-city"
-                  className="block text-xs font-semibold text-[#24384A]"
+                  className="block text-xs font-semibold text-[#20211F]"
                 >
                   City
                 </label>
                 <div className="relative">
-                  <MapPin className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#24384A]/45" />
+                  <MapPin className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#20211F]/45" />
                   <input
                     id="reg-city"
                     type="text"
@@ -289,12 +293,12 @@ export default function LoginPage() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="reg-password"
-                  className="block text-xs font-semibold text-[#24384A]"
+                  className="block text-xs font-semibold text-[#20211F]"
                 >
                   Password
                 </label>
                 <div className="relative">
-                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#24384A]/45" />
+                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#20211F]/45" />
                   <input
                     id="reg-password"
                     type={showRegPassword ? "text" : "password"}
@@ -309,7 +313,7 @@ export default function LoginPage() {
                     type="button"
                     onClick={() => setShowRegPassword((prev) => !prev)}
                     aria-label={showRegPassword ? "Hide password" : "Show password"}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#24384A]/45 hover:text-[#24384A] transition-colors cursor-pointer"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#20211F]/45 hover:text-[#20211F] transition-colors cursor-pointer"
                   >
                     {showRegPassword ? (
                       <EyeOff className="h-4 w-4" />
@@ -323,7 +327,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="mt-2 h-11 w-full rounded-xl bg-[#D99A28] text-sm font-semibold text-white shadow-sm transition-all hover:brightness-105 active:scale-[0.99] disabled:opacity-60 cursor-pointer"
+                className="mt-2 h-11 w-full rounded-[10px] bg-[#9E3024] text-[14px] font-semibold text-white shadow-sm transition-colors hover:bg-[#80251C] active:scale-[0.99] disabled:opacity-60 cursor-pointer"
               >
                 {submitting ? "Creating account..." : "Create Account"}
               </button>
@@ -331,14 +335,14 @@ export default function LoginPage() {
           )}
 
           {/* Bottom Mode Switch */}
-          <div className="mt-6 pt-5 border-t border-[#24384A]/10 text-center text-xs text-muted-foreground">
+          <div className="mt-6 pt-5 border-t border-[#DDD5C8] text-center text-xs text-muted-foreground">
             {mode === "login" ? (
               <>
                 Don&apos;t have an account?{" "}
                 <button
                   type="button"
                   onClick={() => switchMode("register")}
-                  className="font-semibold text-[#D99A28] hover:text-[#b87e1b] hover:underline underline-offset-4 cursor-pointer"
+                  className="font-semibold text-[#9E3024] hover:text-[#80251C] hover:underline underline-offset-4 cursor-pointer"
                 >
                   Register
                 </button>
@@ -349,7 +353,7 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => switchMode("login")}
-                  className="font-semibold text-[#24384A] hover:text-[#D99A28] hover:underline underline-offset-4 cursor-pointer"
+                  className="font-semibold text-[#9E3024] hover:text-[#80251C] hover:underline underline-offset-4 cursor-pointer"
                 >
                   Sign In
                 </button>
@@ -358,7 +362,7 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <p className="pt-2 text-center text-[11px] text-[#24384A]/45">
+        <p className="pt-2 text-center text-[11px] text-[#20211F]/45">
           Curated event &amp; decor studios
         </p>
       </main>

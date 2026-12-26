@@ -1,6 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { BRAND } from "../config/brand.js";
+import BrandLogo from "./BrandLogo.jsx";
 
 const EXPLORE_LINKS = [
   { to: "/", label: "Home" },
@@ -25,16 +26,16 @@ export default function Footer() {
   return (
     <footer
       id="contact"
-      className="relative overflow-hidden border-t-2 border-[#D99A28] bg-[#24384A] text-white"
+      className="relative overflow-hidden border-t-2 border-[#C99A36] bg-[#20211F] text-[#F4EFE5]"
     >
       <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 space-y-10">
         {/* Top Editorial Strip */}
         <div className="border-b border-white/15 pb-7">
           <div className="space-y-1">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D99A28]">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#C99A36]">
               Bespoke Event Styling
             </span>
-            <h2 className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-[#FFF9F5]">
+            <h2 className="font-serif text-2xl sm:text-[32px] font-semibold tracking-tight text-[#F4EFE5]">
               Crafted for moments worth remembering.
             </h2>
           </div>
@@ -44,12 +45,7 @@ export default function Footer() {
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-12">
           {/* Brand */}
           <div className="lg:col-span-5 space-y-3">
-            <div className="flex items-center gap-2.5">
-              <div className="h-8 w-8 rounded-xl bg-[#D99A28]" />
-              <span className="font-serif text-2xl font-semibold tracking-tight text-[#FFF9F5]">
-                DecorConnect
-              </span>
-            </div>
+            <BrandLogo variant="dark" size="md" />
             <p className="text-xs sm:text-sm text-white/70 max-w-xs leading-relaxed">
               Curated event decor marketplace connecting clients with verified studios, transparent bids, and live setup tracking.
             </p>
@@ -57,7 +53,7 @@ export default function Footer() {
 
           {/* Explore */}
           <div className="lg:col-span-3 space-y-3">
-            <h3 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#D99A28]">
+            <h3 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#C99A36]">
               Explore
             </h3>
             <nav className="flex flex-col gap-2">
@@ -65,7 +61,7 @@ export default function Footer() {
                 <Link
                   key={link.to}
                   to={link.to}
-                  className="text-sm text-white/80 transition-colors hover:text-[#FCE8E5]"
+                  className="text-sm text-[#F4EFE5]/80 transition-colors hover:text-[#FFFFFF]"
                 >
                   {link.label}
                 </Link>
@@ -75,20 +71,20 @@ export default function Footer() {
 
           {/* Contact */}
           <div className="lg:col-span-4 space-y-3">
-            <h3 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#D99A28]">
+            <h3 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#C99A36]">
               Contact Us
             </h3>
-            <ul className="space-y-2.5 text-sm text-white/80">
+            <ul className="space-y-2.5 text-sm text-[#F4EFE5]/80">
               <li className="flex items-center gap-2.5">
-                <Phone className="h-4 w-4 text-[#D99A28] shrink-0" />
+                <Phone className="h-4 w-4 text-[#C99A36] shrink-0" />
                 <span>{BRAND.phone}</span>
               </li>
               <li className="flex items-center gap-2.5">
-                <Mail className="h-4 w-4 text-[#D99A28] shrink-0" />
+                <Mail className="h-4 w-4 text-[#C99A36] shrink-0" />
                 <span>{BRAND.email}</span>
               </li>
               <li className="flex items-start gap-2.5">
-                <MapPin className="h-4 w-4 text-[#D99A28] shrink-0 mt-0.5" />
+                <MapPin className="h-4 w-4 text-[#C99A36] shrink-0 mt-0.5" />
                 <span>{BRAND.address}</span>
               </li>
             </ul>
@@ -98,12 +94,12 @@ export default function Footer() {
         {/* Bottom Bar */}
         <div className="flex flex-col items-center justify-between gap-3 border-t border-white/15 pt-6 sm:flex-row">
           <p className="text-xs text-white/60">
-            © 2026 DecorConnect. All rights reserved.
+            © 2026 {BRAND.name}. All rights reserved.
           </p>
           <div className="flex items-center gap-5 text-xs text-white/70">
             <Link
               to="/privacy-policy"
-              className="transition-colors hover:text-[#D99A28]"
+              className="transition-colors hover:text-[#C99A36]"
             >
               Privacy Policy
             </Link>

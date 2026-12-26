@@ -141,13 +141,13 @@ export default function ProfilePage() {
     return (
       <div className="mx-auto max-w-md px-4 py-20 text-center">
         <div className="rounded-3xl border border-border bg-surface p-8 shadow-xs space-y-4">
-          <Lock className="mx-auto h-10 w-10 text-[#D99A28]" />
-          <h1 className="font-serif text-2xl font-semibold text-[#24384A]">
+          <Lock className="mx-auto h-10 w-10 text-[#9E3024]" />
+          <h1 className="font-serif text-2xl font-semibold text-[#20211F]">
             Sign in to View Your Profile
           </h1>
           <Link
             to="/login"
-            className="inline-block w-full rounded-full bg-[#D99A28] py-2.5 text-sm font-semibold text-white"
+            className="inline-block w-full rounded-full bg-[#9E3024] py-2.5 text-sm font-semibold text-white"
           >
             Go to Login
           </Link>
@@ -161,23 +161,23 @@ export default function ProfilePage() {
       {/* Header Card */}
       <div className="rounded-3xl border border-border bg-surface p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5 min-w-0">
-          <div className="flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-2xl bg-[#24384A] text-white font-serif text-xl sm:text-2xl font-bold">
+          <div className="flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-2xl bg-[#9E3024] text-white font-serif text-xl sm:text-2xl font-bold">
             {(profile?.name || session.name || "U").charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0">
-            <h1 className="truncate font-serif text-xl sm:text-3xl font-semibold text-[#24384A]">
+            <h1 className="truncate font-serif text-xl sm:text-3xl font-semibold text-[#20211F]">
               {profile?.name || session.name}
             </h1>
             <p className="truncate text-xs text-muted-foreground">
               {profile?.email || session.email} •{" "}
-              <span className="capitalize font-semibold text-[#D99A28]">{session.role}</span>
+              <span className="capitalize font-semibold text-[#9E3024]">{session.role}</span>
             </p>
           </div>
         </div>
         <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
           <Link
             to="/rfq"
-            className="inline-flex items-center justify-center whitespace-nowrap rounded-full bg-[#24384A] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1B2B3A]"
+            className="inline-flex items-center justify-center whitespace-nowrap rounded-full bg-[#9E3024] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#80251C]"
           >
             Custom Request
           </Link>
@@ -187,7 +187,7 @@ export default function ProfilePage() {
               await logoutUser();
               navigate("/");
             }}
-            className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-border px-3.5 py-2 text-xs font-semibold text-[#24384A] cursor-pointer hover:bg-[#FFF9F5]"
+            className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-border px-3.5 py-2 text-xs font-semibold text-[#20211F] cursor-pointer hover:bg-[#F4EFE5]"
           >
             <LogOut className="h-3.5 w-3.5" /> Logout
           </button>
@@ -212,8 +212,8 @@ export default function ProfilePage() {
             }}
             className={`inline-flex items-center justify-center gap-1.5 rounded-full px-3 sm:px-4 py-2 text-[11px] sm:text-xs font-semibold transition-all cursor-pointer ${
               tab === key
-                ? "bg-[#24384A] text-white"
-                : "border border-border bg-surface text-muted-foreground hover:text-[#24384A]"
+                ? "bg-[#9E3024] text-white"
+                : "border border-border bg-surface text-muted-foreground hover:text-[#20211F]"
             }`}
           >
             <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -244,37 +244,37 @@ export default function ProfilePage() {
           onSubmit={handleSaveProfile}
           className="rounded-3xl border border-border bg-surface p-6 space-y-4 max-w-2xl"
         >
-          <h2 className="font-serif text-xl font-semibold text-[#24384A]">Personal Information</h2>
+          <h2 className="font-serif text-xl font-semibold text-[#20211F]">Personal Information</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-[#24384A]">Full Name</label>
+              <label className="text-xs font-semibold text-[#20211F]">Full Name</label>
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="h-10 w-full rounded-xl border border-border bg-[#FFF9F5] px-3 text-sm outline-none"
+                className="h-10 w-full rounded-xl border border-border bg-[#F4EFE5] px-3 text-sm outline-none"
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-[#24384A]">Phone Number</label>
+              <label className="text-xs font-semibold text-[#20211F]">Phone Number</label>
               <input
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="h-10 w-full rounded-xl border border-border bg-[#FFF9F5] px-3 text-sm outline-none"
+                className="h-10 w-full rounded-xl border border-border bg-[#F4EFE5] px-3 text-sm outline-none"
               />
             </div>
             <div className="space-y-1 sm:col-span-2">
-              <label className="text-xs font-semibold text-[#24384A]">City</label>
+              <label className="text-xs font-semibold text-[#20211F]">City</label>
               <input
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                className="h-10 w-full rounded-xl border border-border bg-[#FFF9F5] px-3 text-sm outline-none"
+                className="h-10 w-full rounded-xl border border-border bg-[#F4EFE5] px-3 text-sm outline-none"
               />
             </div>
           </div>
           <button
             type="submit"
             disabled={saving}
-            className="rounded-full bg-[#D99A28] px-6 py-2.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
+            className="rounded-full bg-[#9E3024] px-6 py-2.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
           >
             {saving ? "Saving..." : "Save Changes"}
           </button>
@@ -284,7 +284,7 @@ export default function ProfilePage() {
           {bookings.length === 0 ? (
             <div className="rounded-3xl border border-dashed border-border bg-surface p-10 text-center text-xs text-muted-foreground">
               No bookings yet.{" "}
-              <Link to="/#collections" className="text-[#D99A28] font-semibold underline">
+              <Link to="/#collections" className="text-[#9E3024] font-semibold underline">
                 Browse packages
               </Link>
             </div>
@@ -298,7 +298,7 @@ export default function ProfilePage() {
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="text-[10px] font-mono text-muted-foreground">{b.id}</p>
-                      <h3 className="font-serif text-lg font-semibold text-[#24384A] break-words">
+                      <h3 className="font-serif text-lg font-semibold text-[#20211F] break-words">
                         {b.eventTitle}
                       </h3>
                     </div>
@@ -307,17 +307,17 @@ export default function ProfilePage() {
                     </span>
                   </div>
                   <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                    <CalendarDays className="h-3.5 w-3.5 shrink-0 text-[#D99A28]" /> {b.eventDate || b.date}
+                    <CalendarDays className="h-3.5 w-3.5 shrink-0 text-[#9E3024]" /> {b.eventDate || b.date}
                   </p>
                   <p className="text-xs text-muted-foreground flex items-start gap-1.5 break-words">
-                    <MapPin className="h-3.5 w-3.5 shrink-0 mt-0.5 text-[#D99A28]" />{" "}
+                    <MapPin className="h-3.5 w-3.5 shrink-0 mt-0.5 text-[#9E3024]" />{" "}
                     <span className="min-w-0 break-words">{b.venue}</span>
                   </p>
                   <div className="flex items-center justify-between pt-2 border-t border-border text-xs">
-                    <span className="font-semibold text-[#24384A]">
+                    <span className="font-semibold text-[#20211F]">
                       {formatINR(b.totalAmount)}
                     </span>
-                    <Link to="/bookings" className="text-[#D99A28] font-semibold hover:underline">
+                    <Link to="/bookings" className="text-[#9E3024] font-semibold hover:underline">
                       View Details →
                     </Link>
                   </div>
@@ -331,7 +331,7 @@ export default function ProfilePage() {
           {rfqs.length === 0 ? (
             <div className="rounded-3xl border border-dashed border-border bg-surface p-10 text-center text-xs text-muted-foreground">
               No custom requests yet.{" "}
-              <Link to="/rfq" className="text-[#D99A28] font-semibold underline">
+              <Link to="/rfq" className="text-[#9E3024] font-semibold underline">
                 Submit a request
               </Link>
             </div>
@@ -343,7 +343,7 @@ export default function ProfilePage() {
                   className="rounded-2xl border border-border bg-surface p-5 space-y-2"
                 >
                   <div className="flex items-center justify-between">
-                    <h3 className="font-semibold text-sm text-[#24384A]">
+                    <h3 className="font-semibold text-sm text-[#20211F]">
                       {r.eventCategory} • {r.id}
                     </h3>
                     <span className="rounded-full bg-[#FDF5E8] px-2.5 py-0.5 text-[11px] font-semibold text-[#B87E1A]">
@@ -357,14 +357,14 @@ export default function ProfilePage() {
                     <span className="text-muted-foreground">
                       {r.matchedCount || 0} studios matched • {(r.quotes || []).length} quotes
                     </span>
-                    <Link to="/bids" className="text-[#D99A28] font-semibold hover:underline">
+                    <Link to="/bids" className="text-[#9E3024] font-semibold hover:underline">
                       Compare &amp; Accept Quotes →
                     </Link>
                   </div>
 
                   {Array.isArray(r.quotes) && r.quotes.length > 0 && (
                     <div className="mt-3 space-y-2 border-t border-border pt-3">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#24384A]/70">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#20211F]/70">
                         Decorator Quotations
                       </p>
                       <div className="grid gap-2.5 sm:grid-cols-2">
@@ -374,14 +374,14 @@ export default function ProfilePage() {
                             className={`rounded-xl border p-3 text-xs space-y-1 ${
                               q.status === "Accepted"
                                 ? "border-emerald-200 bg-emerald-50/70"
-                                : "border-[#E8DFD5] bg-[#FFF9F5]"
+                                : "border-[#DDD5C8] bg-[#F4EFE5]"
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="font-semibold text-[#24384A]">
+                              <span className="font-semibold text-[#20211F]">
                                 {q.decoratorName || q.decoratorId}
                               </span>
-                              <span className="font-serif text-sm font-bold text-[#D99A28]">
+                              <span className="font-serif text-sm font-bold text-[#9E3024]">
                                 {formatINR(q.total)}
                               </span>
                             </div>
@@ -396,7 +396,7 @@ export default function ProfilePage() {
                               </span>
                               <Link
                                 to="/bids"
-                                className="text-[11px] font-semibold text-[#24384A] hover:text-[#D99A28] underline"
+                                className="text-[11px] font-semibold text-[#20211F] hover:text-[#9E3024] underline"
                               >
                                 {q.status === "Accepted" ? "Accepted" : "Accept Quote"}
                               </Link>
@@ -417,13 +417,13 @@ export default function ProfilePage() {
             onSubmit={handleChangePassword}
             className="rounded-3xl border border-border bg-surface p-6 space-y-4"
           >
-            <h2 className="font-serif text-xl font-semibold text-[#24384A]">Change Password</h2>
+            <h2 className="font-serif text-xl font-semibold text-[#20211F]">Change Password</h2>
             <input
               type="password"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
               placeholder="Current Password"
-              className="h-10 w-full rounded-xl border border-border bg-[#FFF9F5] px-3 text-sm outline-none"
+              className="h-10 w-full rounded-xl border border-border bg-[#F4EFE5] px-3 text-sm outline-none"
               required
             />
             <input
@@ -431,13 +431,13 @@ export default function ProfilePage() {
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               placeholder="New Password (min 6 characters)"
-              className="h-10 w-full rounded-xl border border-border bg-[#FFF9F5] px-3 text-sm outline-none"
+              className="h-10 w-full rounded-xl border border-border bg-[#F4EFE5] px-3 text-sm outline-none"
               required
             />
             <button
               type="submit"
               disabled={saving}
-              className="rounded-full bg-[#24384A] px-6 py-2.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
+              className="rounded-full bg-[#9E3024] px-6 py-2.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
             >
               Update Password
             </button>

@@ -14,7 +14,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { api } from "../lib/api.js";
+import { api, resolveMediaUrl } from "../lib/api.js";
 import { formatINR } from "../lib/format.js";
 
 function shortCategoryLabel(tag = "") {
@@ -52,8 +52,38 @@ export default function DecoratorDetailPage() {
       .get(`/decorators/${encodeURIComponent(id)}`)
       .then((res) => {
         if (!active) return;
-        setDecorator(res.decorator || null);
-        setPackages(Array.isArray(res.packages) ? res.packages : []);
+        const dec = res.decorator;
+        if (dec) {
+          const nextCatPhotos = {};
+          if (dec.categoryPhotos && typeof dec.categoryPhotos === "object") {
+            for (const [tag, urls] of Object.entries(dec.categoryPhotos)) {
+              if (Array.isArray(urls)) {
+                nextCatPhotos[tag] = urls.map(resolveMediaUrl).filter(Boolean);
+              }
+            }
+          }
+          setDecorator({
+            ...dec,
+            profileImage: resolveMediaUrl(dec.profileImage),
+            bannerImage: resolveMediaUrl(dec.bannerImage),
+            featuredPortfolioImage: resolveMediaUrl(dec.featuredPortfolioImage),
+            previousPhotos: Array.isArray(dec.previousPhotos)
+              ? dec.previousPhotos.map(resolveMediaUrl).filter(Boolean)
+              : [],
+            categoryPhotos: nextCatPhotos,
+          });
+        } else {
+          setDecorator(null);
+        }
+        setPackages(
+          Array.isArray(res.packages)
+            ? res.packages.map((p) => ({
+                ...p,
+                image: resolveMediaUrl(p.image),
+                photos: Array.isArray(p.photos) ? p.photos.map(resolveMediaUrl).filter(Boolean) : [],
+              }))
+            : []
+        );
       })
       .catch((err) => {
         if (active) setError(err.message || "Failed to load decorator profile.");
@@ -120,7 +150,7 @@ export default function DecoratorDetailPage() {
         <p className="text-sm text-red-700">{error || "Decorator studio not found."}</p>
         <Link
           to="/#decorators"
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#24384A] px-5 py-2.5 text-xs font-semibold text-white"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#9E3024] px-5 py-2.5 text-xs font-semibold text-white"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> Back to Decorators
         </Link>
@@ -143,7 +173,7 @@ export default function DecoratorDetailPage() {
   const renderPortfolioSection = () => (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-serif text-2xl font-semibold text-[#24384A]">Our Portfolio</h2>
+        <h2 className="font-serif text-2xl font-semibold text-[#20211F]">Our Portfolio</h2>
 
         {categoryEntries.length > 0 && (
           <div className="flex flex-wrap items-center gap-2">
@@ -152,8 +182,8 @@ export default function DecoratorDetailPage() {
               onClick={() => setSelectedPortfolioCat("All")}
               className={`rounded-full px-3.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
                 selectedPortfolioCat === "All"
-                  ? "bg-[#D99A28] text-white shadow-2xs"
-                  : "border border-[#E8DFD5] bg-white text-[#24384A] hover:border-[#D99A28]"
+                  ? "bg-[#9E3024] text-white shadow-2xs"
+                  : "border border-[#DDD5C8] bg-white text-[#20211F] hover:border-[#9E3024]"
               }`}
             >
               All
@@ -167,8 +197,8 @@ export default function DecoratorDetailPage() {
                   onClick={() => setSelectedPortfolioCat(entry.tag)}
                   className={`rounded-full px-3.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
                     isSelected
-                      ? "bg-[#D99A28] text-white shadow-2xs"
-                      : "border border-[#E8DFD5] bg-white text-[#24384A] hover:border-[#D99A28]"
+                      ? "bg-[#9E3024] text-white shadow-2xs"
+                      : "border border-[#DDD5C8] bg-white text-[#20211F] hover:border-[#9E3024]"
                   }`}
                 >
                   {entry.shortName}
@@ -180,7 +210,7 @@ export default function DecoratorDetailPage() {
       </div>
 
       {categoryEntries.length === 0 ? (
-        <div className="border border-dashed border-[#E8DFD5] bg-white p-8 text-center text-xs text-muted-foreground">
+        <div className="border border-dashed border-[#DDD5C8] bg-white p-8 text-center text-xs text-muted-foreground">
           No portfolio photos available.
         </div>
       ) : selectedPortfolioCat === "All" ? (
@@ -193,7 +223,7 @@ export default function DecoratorDetailPage() {
                 key={entry.tag}
                 type="button"
                 onClick={() => setSelectedPortfolioCat(entry.tag)}
-                className="group relative aspect-[4/3] w-full overflow-hidden rounded-none border border-[#E8DFD5] bg-[#1A2634] text-left shadow-xs transition-all hover:shadow-md cursor-pointer"
+                className="group relative aspect-[4/3] w-full overflow-hidden rounded-none border border-[#DDD5C8] bg-[#1A2634] text-left shadow-xs transition-all hover:shadow-md cursor-pointer"
               >
                 <img
                   src={coverUrl}
@@ -216,7 +246,7 @@ export default function DecoratorDetailPage() {
               key={`${url}-${idx}`}
               type="button"
               onClick={() => setLightboxUrl(url)}
-              className="group aspect-[4/3] overflow-hidden rounded-none border border-[#E8DFD5] bg-white shadow-xs cursor-pointer"
+              className="group aspect-[4/3] overflow-hidden rounded-none border border-[#DDD5C8] bg-white shadow-xs cursor-pointer"
             >
               <img
                 src={url}
@@ -233,11 +263,11 @@ export default function DecoratorDetailPage() {
   const renderPackagesSection = () => (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-serif text-2xl font-semibold text-[#24384A]">Our Packages</h2>
+        <h2 className="font-serif text-2xl font-semibold text-[#20211F]">Our Packages</h2>
         <div className="flex items-center gap-3">
           <Link
             to="/occasions/all"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-[#D99A28] hover:underline"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-[#9E3024] hover:underline"
           >
             View All Packages <ArrowRight className="h-3.5 w-3.5" />
           </Link>
@@ -245,11 +275,11 @@ export default function DecoratorDetailPage() {
       </div>
 
       {packages.length === 0 ? (
-        <div className="border border-dashed border-[#E8DFD5] bg-white p-8 text-center space-y-3">
+        <div className="border border-dashed border-[#DDD5C8] bg-white p-8 text-center space-y-3">
           <p className="text-xs text-muted-foreground">No packages available.</p>
           <Link
             to="/rfq"
-            className="inline-flex bg-[#24384A] px-5 py-2 text-xs font-semibold text-white"
+            className="inline-flex bg-[#9E3024] px-5 py-2 text-xs font-semibold text-white"
           >
             Request Custom Quote
           </Link>
@@ -263,7 +293,7 @@ export default function DecoratorDetailPage() {
               <Link
                 key={pkg.id}
                 to={`/occasions/${pkg.category || "all"}/${pkg.id}`}
-                className="group flex items-stretch gap-3.5 border border-[#E8DFD5] bg-white p-3 shadow-xs transition-all hover:shadow-md"
+                className="group flex items-stretch gap-3.5 border border-[#DDD5C8] bg-white p-3 shadow-xs transition-all hover:shadow-md"
               >
                 <div className="h-24 w-24 sm:h-28 sm:w-28 shrink-0 overflow-hidden rounded-none bg-[#1A2634]">
                   {thumb ? (
@@ -281,21 +311,21 @@ export default function DecoratorDetailPage() {
 
                 <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
                   <div>
-                    <h3 className="truncate font-serif text-base font-semibold text-[#24384A]">
+                    <h3 className="truncate font-serif text-base font-semibold text-[#20211F]">
                       {pkg.title}
                     </h3>
                     <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] capitalize text-muted-foreground">
-                      <Icon className="h-3 w-3 text-[#D99A28]" />
+                      <Icon className="h-3 w-3 text-[#9E3024]" />
                       {pkg.category || "Event"}
                     </p>
-                    <p className="mt-1 text-sm font-bold text-[#24384A]">
+                    <p className="mt-1 text-sm font-bold text-[#20211F]">
                       {formatINR(pkg.price)}{" "}
                       <span className="text-[11px] font-normal text-muted-foreground">onwards</span>
                     </p>
                   </div>
 
                   <div className="flex justify-end pt-1">
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#D99A28] group-hover:underline">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#9E3024] group-hover:underline">
                       View Details <ArrowRight className="h-3 w-3" />
                     </span>
                   </div>
@@ -309,17 +339,17 @@ export default function DecoratorDetailPage() {
   );
 
   return (
-    <div className="bg-[#FFF9F5]/40 pb-20">
+    <div className="bg-[#F4EFE5]/40 pb-20">
       {/* Top Hero Banner + Overlapping Studio Card */}
       <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 lg:px-8 space-y-8">
         <Link
           to="/#decorators"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#24384A]/75 hover:text-[#D99A28]"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#20211F]/75 hover:text-[#9E3024]"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> Back to Decorators
         </Link>
 
-        <div className="overflow-hidden rounded-none border border-[#E8DFD5] bg-white shadow-xs">
+        <div className="overflow-hidden rounded-none border border-[#DDD5C8] bg-white shadow-xs">
           {/* Studio Cover Banner */}
           <div className="relative h-48 sm:h-64 w-full bg-[#1A2634]">
             {bannerImg ? (
@@ -329,7 +359,7 @@ export default function DecoratorDetailPage() {
                 className="h-full w-full object-cover"
               />
             ) : (
-              <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#24384A] to-[#1A2634] font-serif text-5xl font-semibold text-white/20">
+              <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#20211F] to-[#1A2634] font-serif text-5xl font-semibold text-white/20">
                 {decorator.studioName?.charAt(0)?.toUpperCase() || "D"}
               </div>
             )}
@@ -357,7 +387,7 @@ export default function DecoratorDetailPage() {
 
                 <div className="space-y-1.5 pt-1">
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#24384A]">
+                    <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#20211F]">
                       {decorator.studioName}
                     </h1>
                     <span className="inline-flex items-center gap-1 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
@@ -367,7 +397,7 @@ export default function DecoratorDetailPage() {
                   </div>
 
                   <p className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                    <MapPin className="h-3.5 w-3.5 text-[#D99A28]" />
+                    <MapPin className="h-3.5 w-3.5 text-[#9E3024]" />
                     <span>{decorator.city}</span>
                   </p>
 
@@ -376,7 +406,7 @@ export default function DecoratorDetailPage() {
                       {headerTags.map((tag) => (
                         <span
                           key={tag}
-                          className="bg-[#FCE8E5]/70 px-2.5 py-0.5 text-[11px] font-medium text-[#7A2E3A]"
+                          className="bg-[#F4EFE5]/70 px-2.5 py-0.5 text-[11px] font-medium text-[#7A2E3A]"
                         >
                           {tag}
                         </span>
@@ -388,7 +418,7 @@ export default function DecoratorDetailPage() {
             </div>
 
             {/* Section Tabs */}
-            <div className="mt-6 flex flex-wrap items-center gap-6 border-t border-[#E8DFD5] pt-3">
+            <div className="mt-6 flex flex-wrap items-center gap-6 border-t border-[#DDD5C8] pt-3">
               {[
                 { id: "about", label: "About", icon: Info },
                 { id: "portfolio", label: "Portfolio", icon: ImageIcon },
@@ -403,11 +433,11 @@ export default function DecoratorDetailPage() {
                     onClick={() => setActiveTab(t.id)}
                     className={`inline-flex items-center gap-1.5 pb-2 text-xs sm:text-sm font-semibold border-b-2 transition-colors cursor-pointer ${
                       active
-                        ? "border-[#D99A28] text-[#24384A]"
-                        : "border-transparent text-muted-foreground hover:text-[#24384A]"
+                        ? "border-[#9E3024] text-[#20211F]"
+                        : "border-transparent text-muted-foreground hover:text-[#20211F]"
                     }`}
                   >
-                    <TabIcon className={`h-3.5 w-3.5 ${active ? "text-[#D99A28]" : ""}`} />
+                    <TabIcon className={`h-3.5 w-3.5 ${active ? "text-[#9E3024]" : ""}`} />
                     {t.label}
                   </button>
                 );
@@ -419,8 +449,8 @@ export default function DecoratorDetailPage() {
         {/* ABOUT TAB: About Our Studio + Our Portfolio + Our Packages */}
         {activeTab === "about" && (
           <div className="space-y-10">
-            <section className="border border-[#E8DFD5] bg-white p-6 sm:p-8 shadow-xs space-y-2.5">
-              <h2 className="font-serif text-2xl font-semibold text-[#24384A]">
+            <section className="border border-[#DDD5C8] bg-white p-6 sm:p-8 shadow-xs space-y-2.5">
+              <h2 className="font-serif text-2xl font-semibold text-[#20211F]">
                 About Our Studio
               </h2>
               <p className="text-sm leading-relaxed text-muted-foreground">
@@ -449,7 +479,7 @@ export default function DecoratorDetailPage() {
             type="button"
             onClick={() => setLightboxUrl("")}
             aria-label="Close preview"
-            className="absolute top-4 right-4 rounded-full bg-white/90 p-2 text-[#24384A] shadow-md hover:bg-white cursor-pointer"
+            className="absolute top-4 right-4 rounded-full bg-white/90 p-2 text-[#20211F] shadow-md hover:bg-white cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>

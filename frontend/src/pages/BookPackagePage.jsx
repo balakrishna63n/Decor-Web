@@ -26,7 +26,7 @@ const BOOKING_STEPS = [
 ];
 
 const INPUT_CLASS =
-  "h-11 w-full rounded-xl border border-[#24384A]/15 bg-[#FFF9F5]/50 px-3.5 text-sm text-[#24384A] placeholder:text-[#24384A]/40 outline-none transition-all focus:border-[#D99A28] focus:bg-white focus:ring-2 focus:ring-[#D99A28]/15";
+  "h-11 w-full rounded-xl border border-[#DDD5C8] bg-[#F4EFE5]/50 px-3.5 text-sm text-[#20211F] placeholder:text-[#20211F]/40 outline-none transition-all focus:border-[#9E3024] focus:bg-white focus:ring-2 focus:ring-[#9E3024]/15";
 
 function formatCountdown(ms) {
   const totalSec = Math.max(0, Math.floor(ms / 1000));
@@ -418,10 +418,10 @@ export default function BookPackagePage() {
   if (!pkg) {
     return (
       <div className="mx-auto min-h-[calc(100vh-4rem)] max-w-4xl px-4 py-20 text-center space-y-4">
-        <h1 className="font-serif text-3xl font-semibold text-[#24384A]">Package Not Found</h1>
+        <h1 className="font-serif text-3xl font-semibold text-[#20211F]">Package Not Found</h1>
         <Link
           to="/occasions/all"
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#24384A] px-5 py-2.5 text-xs font-semibold text-white"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[#9E3024] px-5 py-2.5 text-xs font-semibold text-white"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> Browse Packages
         </Link>
@@ -436,29 +436,29 @@ export default function BookPackagePage() {
         <div className="rounded-2xl border border-emerald-200 bg-white p-8 text-center shadow-sm space-y-5">
           <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
           <div className="space-y-1">
-            <h1 className="font-serif text-3xl font-semibold text-[#24384A]">
+            <h1 className="font-serif text-3xl font-semibold text-[#20211F]">
               Booking Confirmed
             </h1>
             <p className="text-xs text-muted-foreground">
               Booking ID:{" "}
-              <span className="font-mono font-semibold text-[#24384A]">
+              <span className="font-mono font-semibold text-[#20211F]">
                 {confirmedBooking.id}
               </span>
             </p>
           </div>
 
-          <div className="rounded-xl border border-[#E8DFD5] bg-[#FFF9F5] p-4 text-left text-xs space-y-2">
+          <div className="rounded-xl border border-[#DDD5C8] bg-[#F4EFE5] p-4 text-left text-xs space-y-2">
             <div className="flex justify-between">
               <span className="text-muted-foreground">Package</span>
-              <span className="font-semibold text-[#24384A]">{confirmedBooking.eventTitle}</span>
+              <span className="font-semibold text-[#20211F]">{confirmedBooking.eventTitle}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Decorator</span>
-              <span className="font-semibold text-[#24384A]">{confirmedBooking.decoratorName}</span>
+              <span className="font-semibold text-[#20211F]">{confirmedBooking.decoratorName}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Date &amp; Time</span>
-              <span className="font-semibold text-[#24384A]">
+              <span className="font-semibold text-[#20211F]">
                 {confirmedBooking.eventDate} • {confirmedBooking.eventTime}
               </span>
             </div>
@@ -470,7 +470,7 @@ export default function BookPackagePage() {
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">60% Remaining (on sign-off)</span>
-              <span className="font-semibold text-[#24384A]">
+              <span className="font-semibold text-[#20211F]">
                 {formatINR(confirmedBooking.remainingAmount)}
               </span>
             </div>
@@ -480,13 +480,13 @@ export default function BookPackagePage() {
             <button
               type="button"
               onClick={handleDownloadContract}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#24384A]/20 px-5 py-2.5 text-xs font-semibold text-[#24384A] hover:bg-[#FFF9F5] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD5C8] px-5 py-2.5 text-xs font-semibold text-[#20211F] hover:bg-[#F4EFE5] cursor-pointer"
             >
-              <FileDown className="h-3.5 w-3.5 text-[#D99A28]" /> Download Contract PDF
+              <FileDown className="h-3.5 w-3.5 text-[#9E3024]" /> Download Contract PDF
             </button>
             <Link
               to="/bookings"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#24384A] px-6 py-2.5 text-xs font-semibold text-white"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#9E3024] px-6 py-2.5 text-xs font-semibold text-white"
             >
               View My Bookings
             </Link>
@@ -497,25 +497,25 @@ export default function BookPackagePage() {
   }
 
   return (
-    <div className="bg-[#FFF9F5]/50 pb-20">
+    <div className="bg-[#F4EFE5]/50 pb-20">
       <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 lg:px-8 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             to={`/occasions/${pkg.category || "all"}/${pkg.id}`}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#24384A]/75 hover:text-[#D99A28]"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#20211F]/75 hover:text-[#9E3024]"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Back to Package
           </Link>
           {lockInfo?.lockId && remainingMs > 0 && (
             <div className="inline-flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-1.5 text-xs font-semibold text-amber-900">
-              <Clock className="h-3.5 w-3.5 text-[#D99A28]" />
+              <Clock className="h-3.5 w-3.5 text-[#9E3024]" />
               Slot Locked: <span className="font-mono">{formatCountdown(remainingMs)}</span>
             </div>
           )}
         </div>
 
         <div>
-          <h1 className="font-serif text-3xl font-semibold text-[#24384A]">Complete Your Booking</h1>
+          <h1 className="font-serif text-3xl font-semibold text-[#20211F]">Complete Your Booking</h1>
           <p className="text-xs text-muted-foreground mt-1">
             {decoratorName} • {pkg.title}
           </p>
@@ -532,10 +532,10 @@ export default function BookPackagePage() {
                 onClick={() => s.step < currentStep && setCurrentStep(s.step)}
                 className={`rounded-xl border px-3 py-2.5 text-center transition-all ${
                   currentStep === s.step
-                    ? "border-[#D99A28] bg-[#FDF5E8] text-[#24384A]"
+                    ? "border-[#9E3024] bg-[#FDF5E8] text-[#20211F]"
                     : s.step < currentStep
                     ? "border-emerald-200 bg-emerald-50 text-emerald-800 cursor-pointer"
-                    : "border-[#24384A]/10 bg-white text-[#24384A]/50 cursor-default"
+                    : "border-[#DDD5C8] bg-white text-[#20211F]/50 cursor-default"
                 }`}
               >
                 <p className="text-xs font-semibold">
@@ -547,9 +547,9 @@ export default function BookPackagePage() {
         )}
 
         {!session ? (
-          <div className="rounded-2xl border border-[#E8DFD5] bg-white p-8 text-center space-y-4">
-            <Lock className="mx-auto h-9 w-9 text-[#D99A28]" />
-            <h2 className="font-serif text-2xl font-semibold text-[#24384A]">
+          <div className="rounded-2xl border border-[#DDD5C8] bg-white p-8 text-center space-y-4">
+            <Lock className="mx-auto h-9 w-9 text-[#9E3024]" />
+            <h2 className="font-serif text-2xl font-semibold text-[#20211F]">
               Sign in to Book This Package
             </h2>
             <p className="text-xs text-muted-foreground">
@@ -557,7 +557,7 @@ export default function BookPackagePage() {
             </p>
             <Link
               to="/login"
-              className="inline-block rounded-xl bg-[#D99A28] px-6 py-2.5 text-xs font-semibold text-white"
+              className="inline-block rounded-xl bg-[#9E3024] px-6 py-2.5 text-xs font-semibold text-white"
             >
               Sign In / Register
             </Link>
@@ -575,13 +575,13 @@ export default function BookPackagePage() {
 
               {/* Step 1: Customer & Package Info */}
               {currentStep === 1 && (
-                <section className="rounded-2xl border border-[#E8DFD5] bg-white p-6 shadow-xs space-y-4">
-                  <h2 className="font-serif text-xl font-semibold text-[#24384A]">
+                <section className="rounded-2xl border border-[#DDD5C8] bg-white p-6 shadow-xs space-y-4">
+                  <h2 className="font-serif text-xl font-semibold text-[#20211F]">
                     1. Customer &amp; Studio Details
                   </h2>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-1.5">
-                      <label className="block text-xs font-semibold text-[#24384A]">
+                      <label className="block text-xs font-semibold text-[#20211F]">
                         Customer Name <span className="text-red-500">*</span>
                       </label>
                       <input
@@ -593,7 +593,7 @@ export default function BookPackagePage() {
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label className="block text-xs font-semibold text-[#24384A]">
+                      <label className="block text-xs font-semibold text-[#20211F]">
                         Mobile Number <span className="text-red-500">*</span>
                       </label>
                       <input
@@ -606,7 +606,7 @@ export default function BookPackagePage() {
                       />
                     </div>
                     <div className="sm:col-span-2 space-y-1.5">
-                      <label className="block text-xs font-semibold text-[#24384A]">
+                      <label className="block text-xs font-semibold text-[#20211F]">
                         Email Address <span className="text-red-500">*</span>
                       </label>
                       <input
@@ -618,13 +618,13 @@ export default function BookPackagePage() {
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label className="block text-xs font-semibold text-[#24384A]">
+                      <label className="block text-xs font-semibold text-[#20211F]">
                         Decorator Studio
                       </label>
                       <input type="text" value={decoratorName} readOnly className={`${INPUT_CLASS} opacity-80`} />
                     </div>
                     <div className="space-y-1.5">
-                      <label className="block text-xs font-semibold text-[#24384A]">
+                      <label className="block text-xs font-semibold text-[#20211F]">
                         Selected Package
                       </label>
                       <input type="text" value={pkg.title} readOnly className={`${INPUT_CLASS} opacity-80`} />
@@ -635,13 +635,13 @@ export default function BookPackagePage() {
 
               {/* Step 2: Event Date, Time & Venue */}
               {currentStep === 2 && (
-                <section className="rounded-2xl border border-[#E8DFD5] bg-white p-6 shadow-xs space-y-4">
-                  <h2 className="font-serif text-xl font-semibold text-[#24384A]">
+                <section className="rounded-2xl border border-[#DDD5C8] bg-white p-6 shadow-xs space-y-4">
+                  <h2 className="font-serif text-xl font-semibold text-[#20211F]">
                     2. Event Schedule &amp; Venue
                   </h2>
                   <div className="grid gap-4 sm:grid-cols-3">
                     <div className="space-y-1.5">
-                      <label className="block text-xs font-semibold text-[#24384A]">
+                      <label className="block text-xs font-semibold text-[#20211F]">
                         Event Date <span className="text-red-500">*</span>
                       </label>
                       <input
@@ -656,7 +656,7 @@ export default function BookPackagePage() {
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label className="block text-xs font-semibold text-[#24384A]">
+                      <label className="block text-xs font-semibold text-[#20211F]">
                         Start Time <span className="text-red-500">*</span>
                       </label>
                       <input
@@ -668,7 +668,7 @@ export default function BookPackagePage() {
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label className="block text-xs font-semibold text-[#24384A]">
+                      <label className="block text-xs font-semibold text-[#20211F]">
                         End Time <span className="text-red-500">*</span>
                       </label>
                       <input
@@ -683,7 +683,7 @@ export default function BookPackagePage() {
 
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="sm:col-span-2 space-y-1.5">
-                      <label className="block text-xs font-semibold text-[#24384A]">
+                      <label className="block text-xs font-semibold text-[#20211F]">
                         Venue Name <span className="text-red-500">*</span>
                       </label>
                       <input
@@ -696,7 +696,7 @@ export default function BookPackagePage() {
                       />
                     </div>
                     <div className="sm:col-span-2 space-y-1.5">
-                      <label className="block text-xs font-semibold text-[#24384A]">
+                      <label className="block text-xs font-semibold text-[#20211F]">
                         Full Venue Address <span className="text-red-500">*</span>
                       </label>
                       <input
@@ -709,7 +709,7 @@ export default function BookPackagePage() {
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label className="block text-xs font-semibold text-[#24384A]">
+                      <label className="block text-xs font-semibold text-[#20211F]">
                         City <span className="text-red-500">*</span>
                       </label>
                       <input
@@ -725,7 +725,7 @@ export default function BookPackagePage() {
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label className="block text-xs font-semibold text-[#24384A]">
+                      <label className="block text-xs font-semibold text-[#20211F]">
                         Pincode <span className="text-red-500">*</span>
                       </label>
                       <input
@@ -742,7 +742,7 @@ export default function BookPackagePage() {
                     </div>
                   </div>
 
-                  <div className="border-t border-[#E8DFD5] pt-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="border-t border-[#DDD5C8] pt-4 flex flex-wrap items-center justify-between gap-3">
                     <div className="text-xs text-muted-foreground">
                       {lockInfo?.lockId
                         ? `Slot ${lockInfo.lockId} reserved for ${formatCountdown(remainingMs)}`
@@ -752,9 +752,9 @@ export default function BookPackagePage() {
                       type="button"
                       disabled={locking || !eventDate}
                       onClick={handleCheckAndLockSlot}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#24384A] px-4 py-2 text-xs font-semibold text-[#24384A] hover:bg-[#24384A] hover:text-white disabled:opacity-50 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#20211F] px-4 py-2 text-xs font-semibold text-[#20211F] hover:bg-[#20211F] hover:text-white disabled:opacity-50 cursor-pointer"
                     >
-                      <CalendarDays className="h-3.5 w-3.5 text-[#D99A28]" />
+                      <CalendarDays className="h-3.5 w-3.5 text-[#9E3024]" />
                       {locking
                         ? "Checking..."
                         : lockInfo
@@ -767,14 +767,14 @@ export default function BookPackagePage() {
 
               {/* Step 3: Add-ons & Special Instructions */}
               {currentStep === 3 && (
-                <section className="rounded-2xl border border-[#E8DFD5] bg-white p-6 shadow-xs space-y-4">
-                  <h2 className="font-serif text-xl font-semibold text-[#24384A]">
+                <section className="rounded-2xl border border-[#DDD5C8] bg-white p-6 shadow-xs space-y-4">
+                  <h2 className="font-serif text-xl font-semibold text-[#20211F]">
                     3. Add-ons &amp; Instructions
                   </h2>
 
                   {availableAddons.length > 0 ? (
                     <div className="space-y-2">
-                      <p className="text-xs font-semibold text-[#24384A]">Available Package Add-ons</p>
+                      <p className="text-xs font-semibold text-[#20211F]">Available Package Add-ons</p>
                       <div className="grid gap-2.5 sm:grid-cols-2">
                         {availableAddons.map((addon) => {
                           const checked = selectedAddons.some((a) => a.id === addon.id);
@@ -783,11 +783,11 @@ export default function BookPackagePage() {
                               key={addon.id}
                               className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs cursor-pointer transition-colors ${
                                 checked
-                                  ? "border-[#D99A28] bg-[#FDF5E8]"
-                                  : "border-[#E8DFD5] bg-[#FFF9F5]/40"
+                                  ? "border-[#9E3024] bg-[#FDF5E8]"
+                                  : "border-[#DDD5C8] bg-[#F4EFE5]/40"
                               }`}
                             >
-                              <span className="flex items-center gap-2 font-medium text-[#24384A]">
+                              <span className="flex items-center gap-2 font-medium text-[#20211F]">
                                 <input
                                   type="checkbox"
                                   checked={checked}
@@ -796,7 +796,7 @@ export default function BookPackagePage() {
                                 />
                                 {addon.name}
                               </span>
-                              <span className="font-semibold text-[#24384A]">
+                              <span className="font-semibold text-[#20211F]">
                                 +{formatINR(addon.price)}
                               </span>
                             </label>
@@ -811,7 +811,7 @@ export default function BookPackagePage() {
                   )}
 
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-semibold text-[#24384A]">
+                    <label className="block text-xs font-semibold text-[#20211F]">
                       Special Instructions (Optional)
                     </label>
                     <textarea
@@ -819,7 +819,7 @@ export default function BookPackagePage() {
                       value={specialInstructions}
                       onChange={(e) => setSpecialInstructions(e.target.value)}
                       placeholder="Color preferences, entry timing, or venue access notes..."
-                      className="w-full rounded-xl border border-[#24384A]/15 bg-[#FFF9F5]/50 p-3.5 text-sm text-[#24384A] placeholder:text-[#24384A]/40 outline-none focus:border-[#D99A28] focus:bg-white"
+                      className="w-full rounded-xl border border-[#DDD5C8] bg-[#F4EFE5]/50 p-3.5 text-sm text-[#20211F] placeholder:text-[#20211F]/40 outline-none focus:border-[#9E3024] focus:bg-white"
                     />
                   </div>
                 </section>
@@ -827,14 +827,14 @@ export default function BookPackagePage() {
 
               {/* Step 4: Terms, Contract PDF & Advance Payment */}
               {currentStep === 4 && (
-                <section className="rounded-2xl border border-[#E8DFD5] bg-white p-6 shadow-xs space-y-5">
-                  <h2 className="font-serif text-xl font-semibold text-[#24384A]">
+                <section className="rounded-2xl border border-[#DDD5C8] bg-white p-6 shadow-xs space-y-5">
+                  <h2 className="font-serif text-xl font-semibold text-[#20211F]">
                     4. Contract &amp; 40% Advance Payment
                   </h2>
 
-                  <div className="rounded-xl border border-[#E8DFD5] bg-[#FFF9F5] p-4 text-xs text-[#24384A]/80 space-y-2">
-                    <p className="font-semibold text-[#24384A] flex items-center gap-1.5">
-                      <ShieldCheck className="h-4 w-4 text-[#D99A28]" />
+                  <div className="rounded-xl border border-[#DDD5C8] bg-[#F4EFE5] p-4 text-xs text-[#20211F]/80 space-y-2">
+                    <p className="font-semibold text-[#20211F] flex items-center gap-1.5">
+                      <ShieldCheck className="h-4 w-4 text-[#9E3024]" />
                       Booking Terms &amp; Cancellation Policy
                     </p>
                     <ul className="list-disc pl-4 space-y-1">
@@ -842,7 +842,7 @@ export default function BookPackagePage() {
                       <li>14+ days prior: 80% advance refund · 7–13 days: 50% · &lt;7 days: non-refundable.</li>
                       <li>Remaining 60% is settled after setup verification &amp; sign-off.</li>
                     </ul>
-                    <label className="flex items-center gap-2 pt-2 font-semibold text-[#24384A] cursor-pointer">
+                    <label className="flex items-center gap-2 pt-2 font-semibold text-[#20211F] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={acceptedTerms}
@@ -854,13 +854,13 @@ export default function BookPackagePage() {
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <span className="text-xs font-semibold text-[#24384A] flex items-center gap-1.5">
-                      <CreditCard className="h-4 w-4 text-[#D99A28]" /> Payment Method
+                    <span className="text-xs font-semibold text-[#20211F] flex items-center gap-1.5">
+                      <CreditCard className="h-4 w-4 text-[#9E3024]" /> Payment Method
                     </span>
                     <select
                       value={paymentMethod}
                       onChange={(e) => setPaymentMethod(e.target.value)}
-                      className="h-10 rounded-xl border border-[#E8DFD5] bg-white px-3 text-xs font-medium text-[#24384A] outline-none"
+                      className="h-10 rounded-xl border border-[#DDD5C8] bg-white px-3 text-xs font-medium text-[#20211F] outline-none"
                     >
                       <option value="UPI">UPI</option>
                       <option value="Card">Credit / Debit Card</option>
@@ -871,9 +871,9 @@ export default function BookPackagePage() {
                   <button
                     type="button"
                     onClick={handleDownloadContract}
-                    className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#24384A]/20 bg-white py-2.5 text-xs font-semibold text-[#24384A] hover:bg-[#FFF9F5] cursor-pointer"
+                    className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#DDD5C8] bg-white py-2.5 text-xs font-semibold text-[#20211F] hover:bg-[#F4EFE5] cursor-pointer"
                   >
-                    <FileDown className="h-3.5 w-3.5 text-[#D99A28]" />
+                    <FileDown className="h-3.5 w-3.5 text-[#9E3024]" />
                     Generate &amp; Download Contract (PDF)
                   </button>
                 </section>
@@ -888,7 +888,7 @@ export default function BookPackagePage() {
                       setError("");
                       setCurrentStep((s) => Math.max(1, s - 1));
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#24384A]/20 bg-white px-5 py-2.5 text-xs font-semibold text-[#24384A] hover:bg-[#FFF9F5] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD5C8] bg-white px-5 py-2.5 text-xs font-semibold text-[#20211F] hover:bg-[#F4EFE5] cursor-pointer"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" /> Back
                   </button>
@@ -901,7 +901,7 @@ export default function BookPackagePage() {
                     type="button"
                     disabled={locking}
                     onClick={handleNextStep}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#24384A] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#1B2B3A] disabled:opacity-50 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#9E3024] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#80251C] disabled:opacity-50 cursor-pointer"
                   >
                     {locking ? "Checking Availability..." : "Save & Next"}
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -910,7 +910,7 @@ export default function BookPackagePage() {
                   <button
                     type="submit"
                     disabled={submitting || !lockInfo?.lockId || remainingMs <= 0 || !acceptedTerms}
-                    className="rounded-xl bg-[#D99A28] px-7 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#C88E26] disabled:opacity-50 cursor-pointer"
+                    className="rounded-xl bg-[#9E3024] px-7 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#9E3024] disabled:opacity-50 cursor-pointer"
                   >
                     {submitting
                       ? "Processing Payment..."
@@ -922,23 +922,23 @@ export default function BookPackagePage() {
 
             {/* Right Column: Sticky Booking Summary */}
             <aside className="lg:col-span-5">
-              <div className="sticky top-24 rounded-2xl border border-[#E8DFD5] bg-white p-6 shadow-xs space-y-5">
-                <h2 className="font-serif text-xl font-semibold text-[#24384A]">
+              <div className="sticky top-24 rounded-2xl border border-[#DDD5C8] bg-white p-6 shadow-xs space-y-5">
+                <h2 className="font-serif text-xl font-semibold text-[#20211F]">
                   Booking Summary
                 </h2>
 
-                <div className="flex items-center gap-3.5 border-b border-[#E8DFD5] pb-4">
+                <div className="flex items-center gap-3.5 border-b border-[#DDD5C8] pb-4">
                   <img
                     src={pkgImage}
                     alt={pkg.title}
-                    className="h-20 w-20 shrink-0 rounded-none object-cover border border-[#E8DFD5]"
+                    className="h-20 w-20 shrink-0 rounded-none object-cover border border-[#DDD5C8]"
                   />
                   <div className="min-w-0">
-                    <p className="truncate font-serif text-base font-semibold text-[#24384A]">
+                    <p className="truncate font-serif text-base font-semibold text-[#20211F]">
                       {pkg.title}
                     </p>
                     <p className="text-xs text-muted-foreground">{decoratorName}</p>
-                    <p className="text-sm font-bold text-[#D99A28] mt-1">
+                    <p className="text-sm font-bold text-[#9E3024] mt-1">
                       {formatINR(basePrice)}
                     </p>
                   </div>
@@ -947,21 +947,21 @@ export default function BookPackagePage() {
                 <div className="space-y-2 text-xs">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Base Package Price</span>
-                    <span className="font-medium text-[#24384A]">{formatINR(basePrice)}</span>
+                    <span className="font-medium text-[#20211F]">{formatINR(basePrice)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Add-on Charges</span>
-                    <span className="font-medium text-[#24384A]">{formatINR(addonsTotal)}</span>
+                    <span className="font-medium text-[#20211F]">{formatINR(addonsTotal)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Transport</span>
-                    <span className="font-medium text-[#24384A]">{formatINR(transportFee)}</span>
+                    <span className="font-medium text-[#20211F]">{formatINR(transportFee)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Applicable Taxes ({gstPct}% GST)</span>
-                    <span className="font-medium text-[#24384A]">{formatINR(taxAmount)}</span>
+                    <span className="font-medium text-[#20211F]">{formatINR(taxAmount)}</span>
                   </div>
-                  <div className="flex justify-between border-t border-[#E8DFD5] pt-2.5 text-sm font-bold text-[#24384A]">
+                  <div className="flex justify-between border-t border-[#DDD5C8] pt-2.5 text-sm font-bold text-[#20211F]">
                     <span>Total Amount</span>
                     <span>{formatINR(totalAmount)}</span>
                   </div>
@@ -971,7 +971,7 @@ export default function BookPackagePage() {
                   </div>
                   <div className="flex justify-between text-muted-foreground">
                     <span>{100 - advPct}% Remaining (On Sign-Off)</span>
-                    <span className="font-medium text-[#24384A]">{formatINR(remainingAmount)}</span>
+                    <span className="font-medium text-[#20211F]">{formatINR(remainingAmount)}</span>
                   </div>
                 </div>
               </div>

@@ -98,3 +98,29 @@ export async function uploadFile(file) {
   const res = await api.post("/files", formData);
   return res.url;
 }
+
+export function resolveMediaUrl(value) {
+  const raw =
+    typeof value === "string"
+      ? value.trim()
+      : value && typeof value === "object" && typeof value.url === "string"
+      ? value.url.trim()
+      : "";
+  if (!raw) return "";
+  if (raw.startsWith("data:") || raw.startsWith("blob:")) return raw;
+
+  // Normalize accidental localhost URLs saved in DB
+  const localhostMatch = raw.match(/^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(\/.*)$/i);
+  const normalized = localhostMatch ? localhostMatch[1] : raw;
+
+  if (normalized.startsWith("http://") || normalized.startsWith("https://")) {
+    return normalized;
+  }
+  if (normalized.startsWith("/api/") || normalized.startsWith("/uploads/")) {
+    return API_ORIGIN ? `${API_ORIGIN}${normalized}` : normalized;
+  }
+  if (normalized.startsWith("api/") || normalized.startsWith("uploads/")) {
+    return API_ORIGIN ? `${API_ORIGIN}/${normalized}` : `/${normalized}`;
+  }
+  return normalized;
+}

@@ -1,21 +1,21 @@
 @import "tailwindcss";
 
 :root {
-  --background: #FFF9F5;
+  --background: #F8F5EF;
   --surface: #FFFFFF;
-  --surface-muted: #FCE8E5;
-  --foreground: #24384A;
-  --muted-foreground: rgba(36, 56, 74, 0.68);
-  --border: rgba(36, 56, 74, 0.12);
-  --plum: #24384A;
-  --plum-hover: #1B2B3A;
-  --plum-soft: #FCE8E5;
-  --marigold: #D99A28;
-  --marigold-soft: #FCE8E5;
-  --sage: #D99A28;
-  --sage-soft: #FCE8E5;
-  --font-plus-jakarta: "Plus Jakarta Sans";
-  --font-cormorant: "Cormorant Garamond";
+  --surface-muted: #EFE8DA;
+  --foreground: #20211F;
+  --muted-foreground: rgba(32, 33, 31, 0.68);
+  --border: #DDD5C8;
+  --plum: #9E3024;
+  --plum-hover: #80251C;
+  --plum-soft: #F9EAE7;
+  --marigold: #C99A36;
+  --marigold-soft: #F6EFE0;
+  --sage: #C99A36;
+  --sage-soft: #F6EFE0;
+  --font-inter: "Inter";
+  --font-playfair: "Playfair Display";
 }
 
 @theme inline {
@@ -32,8 +32,8 @@
   --color-marigold-soft: var(--marigold-soft);
   --color-sage: var(--sage);
   --color-sage-soft: var(--sage-soft);
-  --font-sans: var(--font-plus-jakarta), system-ui, sans-serif;
-  --font-serif: var(--font-cormorant), Georgia, serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-serif: var(--font-playfair), Georgia, serif;
 }
 
 body {
@@ -54,12 +54,12 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(36, 56, 74, 0.22);
+  background: rgba(32, 33, 31, 0.2);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(36, 56, 74, 0.38);
+  background: rgba(158, 48, 36, 0.45);
 }
 
 @keyframes fadeUp {
