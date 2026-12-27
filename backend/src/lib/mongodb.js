@@ -47,5 +47,7 @@ export async function ensureIndexes() {
     db.collection("rfq_assignments").createIndex({ rfqId: 1, decoratorId: 1 }, { unique: true }),
     db.collection("slot_locks").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     db.collection("files").createIndex({ id: 1 }, { unique: true }),
+    db.collection("banners").createIndex({ id: 1 }, { unique: true }),
+    db.collection("banners").createIndex({ active: 1, displayOrder: 1 }),
   ]);
 }

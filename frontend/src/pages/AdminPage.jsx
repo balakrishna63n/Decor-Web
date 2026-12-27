@@ -14,8 +14,10 @@ import {
   Mail,
   MapPin,
   Menu,
+  Pencil,
   Phone,
   Plus,
+  Power,
   Scale,
   Settings,
   ShieldAlert,
@@ -24,7 +26,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { api, uploadFile } from "../lib/api.js";
+import { api, resolveMediaUrl, uploadFile } from "../lib/api.js";
 import { formatINR } from "../lib/format.js";
 import { useEventContext } from "../context/EventContext.jsx";
 import AdminSidebar, { getAdminNavItems } from "../components/AdminSidebar.jsx";
@@ -37,6 +39,7 @@ export default function AdminPage() {
     session,
     logoutUser,
     categoriesList,
+    packages,
     addCategory,
     deleteCategory,
   } = useEventContext();
@@ -60,6 +63,18 @@ export default function AdminPage() {
   const [catSlug, setCatSlug] = useState("");
   const [catSlugEdited, setCatSlugEdited] = useState(false);
   const [catImage, setCatImage] = useState("");
+
+  // Carousel Banner Master Data
+  const [banners, setBanners] = useState([]);
+  const [editingBannerId, setEditingBannerId] = useState("");
+  const [bannerTitle, setBannerTitle] = useState("");
+  const [bannerImage, setBannerImage] = useState("");
+  const [bannerUploading, setBannerUploading] = useState(false);
+  const [bannerRedirectType, setBannerRedirectType] = useState("category");
+  const [bannerTargetId, setBannerTargetId] = useState("");
+  const [bannerDisplayOrder, setBannerDisplayOrder] = useState(1);
+  const [bannerActive, setBannerActive] = useState(true);
+  const [bannerSaving, setBannerSaving] = useState(false);
 
   // Super Admin governance forms
   const [commPct, setCommPct] = useState(12);
@@ -89,8 +104,12 @@ export default function AdminPage() {
     setLoading(true);
     setError("");
     try {
-      const res = await api.get("/admin/dashboard");
+      const [res, bannersRes] = await Promise.all([
+        api.get("/admin/dashboard"),
+        api.get("/banners/admin").catch(() => ({ banners: [] })),
+      ]);
       setData(res);
+      setBanners(Array.isArray(bannersRes?.banners) ? bannersRes.banners : []);
       if (res.commissionConfig) {
         setCommPct(res.commissionConfig.platformCommissionPct ?? 12);
         setAdvPct(res.commissionConfig.advancePct ?? 40);
@@ -145,6 +164,136 @@ export default function AdminPage() {
       setNotice("Category added.");
     } catch (err) {
       setError(err.message || "Failed to add category.");
+    }
+  };
+
+  const resetBannerForm = () => {
+    setEditingBannerId("");
+    setBannerTitle("");
+    setBannerImage("");
+    setBannerRedirectType("category");
+    setBannerTargetId("");
+    setBannerDisplayOrder((banners?.length || 0) + 1);
+    setBannerActive(true);
+  };
+
+  const resolveBannerTargetMeta = (type, targetId) => {
+    if (type === "category") {
+      const cat = categoriesList.find((c) => c.id === targetId || c.slug === targetId);
+      return {
+        targetSlug: cat?.slug || "",
+        targetLabel: cat?.label || "",
+      };
+    }
+    if (type === "package") {
+      const pkg = (packages || []).find((p) => p.id === targetId);
+      return { targetSlug: "", targetLabel: pkg?.title || "" };
+    }
+    if (type === "decorator") {
+      const dec = (data?.decorators || []).find((d) => d.id === targetId);
+      return {
+        targetSlug: "",
+        targetLabel: dec?.studioName || dec?.ownerName || "",
+      };
+    }
+    return { targetSlug: "", targetLabel: "" };
+  };
+
+  const handleSaveBanner = async (e) => {
+    e.preventDefault();
+    setError("");
+    setNotice("");
+    const cleanTitle = bannerTitle.trim();
+    if (!cleanTitle) {
+      setError("Banner title is required.");
+      return;
+    }
+    if (!bannerImage) {
+      setError("Please upload a banner image.");
+      return;
+    }
+    if (bannerRedirectType !== "none" && !bannerTargetId) {
+      setError(`Please select a ${bannerRedirectType} target for the banner.`);
+      return;
+    }
+
+    const { targetSlug, targetLabel } = resolveBannerTargetMeta(
+      bannerRedirectType,
+      bannerTargetId
+    );
+    const payload = {
+      title: cleanTitle,
+      image: bannerImage,
+      redirectType: bannerRedirectType,
+      targetId: bannerRedirectType === "none" ? "" : bannerTargetId,
+      targetSlug,
+      targetLabel,
+      displayOrder: Number(bannerDisplayOrder) || 1,
+      active: Boolean(bannerActive),
+    };
+
+    setBannerSaving(true);
+    try {
+      if (editingBannerId) {
+        const res = await api.put(`/banners/${editingBannerId}`, payload);
+        setBanners((prev) =>
+          prev
+            .map((b) => (b.id === editingBannerId ? res.banner : b))
+            .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0))
+        );
+        setNotice("Carousel banner updated.");
+      } else {
+        const res = await api.post("/banners", payload);
+        setBanners((prev) =>
+          [...prev, res.banner].sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0))
+        );
+        setNotice("Carousel banner added.");
+      }
+      resetBannerForm();
+    } catch (err) {
+      setError(err.message || "Failed to save carousel banner.");
+    } finally {
+      setBannerSaving(false);
+    }
+  };
+
+  const handleEditBanner = (b) => {
+    setEditingBannerId(b.id);
+    setBannerTitle(b.title || "");
+    setBannerImage(b.image || "");
+    setBannerRedirectType(b.redirectType || "none");
+    setBannerTargetId(b.targetId || "");
+    setBannerDisplayOrder(b.displayOrder ?? 1);
+    setBannerActive(b.active !== false);
+  };
+
+  const handleToggleBannerStatus = async (b) => {
+    setError("");
+    setNotice("");
+    const nextActive = b.active === false;
+    try {
+      const res = await api.put(`/banners/${b.id}/status`, { active: nextActive });
+      setBanners((prev) =>
+        prev.map((item) => (item.id === b.id ? res.banner : item))
+      );
+      setNotice(`Banner ${nextActive ? "activated" : "deactivated"}.`);
+    } catch (err) {
+      setError(err.message || "Failed to update banner status.");
+    }
+  };
+
+  const handleDeleteBanner = async (bannerId) => {
+    setError("");
+    setNotice("");
+    try {
+      await api.delete(`/banners/${bannerId}`);
+      setBanners((prev) => prev.filter((b) => b.id !== bannerId));
+      if (editingBannerId === bannerId) {
+        resetBannerForm();
+      }
+      setNotice("Carousel banner deleted.");
+    } catch (err) {
+      setError(err.message || "Failed to delete carousel banner.");
     }
   };
 
@@ -231,11 +380,11 @@ export default function AdminPage() {
       setData((prev) =>
         prev
           ? {
-              ...prev,
-              customers: (prev.customers || []).map((c) =>
-                c.id === customer.id ? { ...c, active: nextActive } : c
-              ),
-            }
+            ...prev,
+            customers: (prev.customers || []).map((c) =>
+              c.id === customer.id ? { ...c, active: nextActive } : c
+            ),
+          }
           : prev
       );
       setNotice(
@@ -260,11 +409,11 @@ export default function AdminPage() {
       setData((prev) =>
         prev
           ? {
-              ...prev,
-              decorators: (prev.decorators || []).map((d) =>
-                d.id === decorator.id ? { ...d, active: nextActive } : d
-              ),
-            }
+            ...prev,
+            decorators: (prev.decorators || []).map((d) =>
+              d.id === decorator.id ? { ...d, active: nextActive } : d
+            ),
+          }
           : prev
       );
       setNotice(
@@ -380,13 +529,12 @@ export default function AdminPage() {
             </div>
 
             <span
-              className={`shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold border ${
-                dec.status === "Approved"
-                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                  : dec.status === "Rejected"
+              className={`shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold border ${dec.status === "Approved"
+                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                : dec.status === "Rejected"
                   ? "bg-red-50 text-red-700 border-red-200"
                   : "bg-amber-50 text-amber-800 border-amber-200"
-              }`}
+                }`}
             >
               {dec.status === "Pending" && <Clock className="h-2.5 w-2.5" />}
               {dec.status || "Pending"}
@@ -520,11 +668,10 @@ export default function AdminPage() {
                 ].map((card) => (
                   <div
                     key={card.label}
-                    className={`rounded-2xl border bg-white p-4 sm:p-5 shadow-2xs ${
-                      card.highlight && Number(card.value) > 0
-                        ? "border-[#9E3024]/50 bg-[#FDF5E8]/40"
-                        : "border-[#DDD5C8]"
-                    }`}
+                    className={`rounded-2xl border bg-white p-4 sm:p-5 shadow-2xs ${card.highlight && Number(card.value) > 0
+                      ? "border-[#9E3024]/50 bg-[#FDF5E8]/40"
+                      : "border-[#DDD5C8]"
+                      }`}
                   >
                     <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-[#20211F]/55">
                       {card.label}
@@ -599,17 +746,15 @@ export default function AdminPage() {
                       key={statusKey}
                       type="button"
                       onClick={() => setKycFilter(statusKey)}
-                      className={`group flex items-center justify-between rounded-xl border bg-white px-4 py-3 sm:px-5 sm:py-3.5 text-xs sm:text-sm transition-all cursor-pointer ${
-                        active
-                          ? `${activeBorder} font-semibold text-[#20211F] shadow-sm`
-                          : "border-[#DDD5C8] font-medium text-[#20211F]/65 hover:border-[#9E3024]/25 hover:text-[#20211F]"
-                      }`}
+                      className={`group flex items-center justify-between rounded-xl border bg-white px-4 py-3 sm:px-5 sm:py-3.5 text-xs sm:text-sm transition-all cursor-pointer ${active
+                        ? `${activeBorder} font-semibold text-[#20211F] shadow-sm`
+                        : "border-[#DDD5C8] font-medium text-[#20211F]/65 hover:border-[#9E3024]/25 hover:text-[#20211F]"
+                        }`}
                     >
                       <span>{statusKey}</span>
                       <span
-                        className={`text-xs font-semibold tabular-nums ${
-                          active ? "text-[#20211F]" : "text-[#20211F]/45 group-hover:text-[#20211F]/70"
-                        }`}
+                        className={`text-xs font-semibold tabular-nums ${active ? "text-[#20211F]" : "text-[#20211F]/45 group-hover:text-[#20211F]/70"
+                          }`}
                       >
                         {count}
                       </span>
@@ -713,6 +858,260 @@ export default function AdminPage() {
                 ))}
               </div>
             </div>
+          ) : tab === "banners" ? (
+            <div className="space-y-6">
+              <form
+                onSubmit={handleSaveBanner}
+                className="rounded-2xl border border-[#DDD5C8] bg-white p-5 space-y-4 shadow-2xs"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-semibold text-[#20211F]">
+                      {editingBannerId ? "Edit Carousel Banner" : "Add Carousel Banner"}
+                    </h3>
+                    <p className="text-[11px] text-[#20211F]/55">
+                      Master data served publicly at GET /api/v1/banners for the mobile app.
+                    </p>
+                  </div>
+                  {editingBannerId && (
+                    <button
+                      type="button"
+                      onClick={resetBannerForm}
+                      className="rounded-lg border border-[#DDD5C8] px-3 py-1.5 text-xs font-semibold text-[#20211F] hover:bg-[#F4EFE5] cursor-pointer"
+                    >
+                      Cancel Edit
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="space-y-1 sm:col-span-2">
+                    <label className="block text-[11px] font-semibold text-[#20211F]">
+                      Banner Title *
+                    </label>
+                    <input
+                      value={bannerTitle}
+                      onChange={(e) => setBannerTitle(e.target.value)}
+                      placeholder="e.g., Grand Royal Wedding Collection"
+                      className="h-10 w-full rounded-xl border border-[#DDD5C8] bg-[#F8FAFC] px-3 text-xs outline-none focus:border-[#9E3024]"
+                      required
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-semibold text-[#20211F]">
+                      Redirect Type
+                    </label>
+                    <select
+                      value={bannerRedirectType}
+                      onChange={(e) => {
+                        setBannerRedirectType(e.target.value);
+                        setBannerTargetId("");
+                      }}
+                      className="h-10 w-full rounded-xl border border-[#DDD5C8] bg-[#F8FAFC] px-3 text-xs outline-none focus:border-[#9E3024]"
+                    >
+                      <option value="category">Category</option>
+                      <option value="package">Package</option>
+                      <option value="decorator">Decorator</option>
+                      <option value="none">No Redirect</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-semibold text-[#20211F]">
+                      Display Order
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      value={bannerDisplayOrder}
+                      onChange={(e) => setBannerDisplayOrder(e.target.value)}
+                      className="h-10 w-full rounded-xl border border-[#DDD5C8] bg-[#F8FAFC] px-3 text-xs outline-none focus:border-[#9E3024]"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 items-end">
+                  {bannerRedirectType !== "none" && (
+                    <div className="space-y-1">
+                      <label className="block text-[11px] font-semibold text-[#20211F] capitalize">
+                        Select {bannerRedirectType} *
+                      </label>
+                      <select
+                        value={bannerTargetId}
+                        onChange={(e) => setBannerTargetId(e.target.value)}
+                        className="h-10 w-full rounded-xl border border-[#DDD5C8] bg-[#F8FAFC] px-3 text-xs outline-none focus:border-[#9E3024]"
+                        required
+                      >
+                        <option value="">Choose {bannerRedirectType}...</option>
+                        {bannerRedirectType === "category" &&
+                          categoriesList.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.label} ({c.slug})
+                            </option>
+                          ))}
+                        {bannerRedirectType === "package" &&
+                          (packages || []).map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.title}
+                            </option>
+                          ))}
+                        {bannerRedirectType === "decorator" &&
+                          decorators.map((d) => (
+                            <option key={d.id} value={d.id}>
+                              {d.studioName || d.ownerName || d.email}
+                            </option>
+                          ))}
+                      </select>
+                    </div>
+                  )}
+
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-semibold text-[#20211F]">
+                      Banner Image *
+                    </label>
+                    <label className="flex h-10 items-center justify-center rounded-xl border border-dashed border-[#20211F]/25 bg-[#F8FAFC] px-3 text-xs font-medium cursor-pointer hover:border-[#9E3024]">
+                      {bannerUploading
+                        ? "Uploading..."
+                        : bannerImage
+                        ? "Change Banner Image"
+                        : "Upload Banner Image"}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={async (e) => {
+                          const f = e.target.files?.[0];
+                          e.target.value = "";
+                          if (!f) return;
+                          setBannerUploading(true);
+                          setError("");
+                          try {
+                            setBannerImage(await uploadFile(f));
+                          } catch (err) {
+                            setError(err.message || "Banner upload failed.");
+                          } finally {
+                            setBannerUploading(false);
+                          }
+                        }}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3">
+                    <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#20211F] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={bannerActive}
+                        onChange={(e) => setBannerActive(e.target.checked)}
+                        className="h-4 w-4 accent-[#9E3024]"
+                      />
+                      Active
+                    </label>
+                    <button
+                      type="submit"
+                      disabled={bannerSaving || bannerUploading}
+                      className="rounded-xl bg-[#9E3024] px-5 py-2.5 text-xs font-semibold text-white cursor-pointer hover:bg-[#80251C] disabled:opacity-60"
+                    >
+                      {bannerSaving
+                        ? "Saving..."
+                        : editingBannerId
+                        ? "Update Banner"
+                        : "Add Banner"}
+                    </button>
+                  </div>
+                </div>
+
+                {bannerImage && (
+                  <div className="pt-1">
+                    <img
+                      src={resolveMediaUrl(bannerImage)}
+                      alt="Banner preview"
+                      className="h-28 w-full max-w-md rounded-xl border border-[#DDD5C8] object-cover"
+                    />
+                  </div>
+                )}
+              </form>
+
+              {banners.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-[#DDD5C8] bg-white p-8 text-center text-xs text-[#20211F]/55">
+                  No carousel banners configured yet.
+                </div>
+              ) : (
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {banners.map((b) => (
+                    <div
+                      key={b.id}
+                      className="overflow-hidden rounded-2xl border border-[#DDD5C8] bg-white flex flex-col justify-between shadow-2xs"
+                    >
+                      <div className="relative h-36 w-full bg-[#F4EFE5]">
+                        <img
+                          src={resolveMediaUrl(b.image)}
+                          alt={b.title}
+                          className="h-full w-full object-cover"
+                        />
+                        <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-bold text-[#20211F] shadow-2xs">
+                          Order #{b.displayOrder ?? 1}
+                        </span>
+                        <span
+                          className={`absolute right-3 top-3 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                            b.active !== false
+                              ? "bg-emerald-100 text-emerald-800"
+                              : "bg-slate-200 text-slate-700"
+                          }`}
+                        >
+                          {b.active !== false ? "Active" : "Inactive"}
+                        </span>
+                      </div>
+
+                      <div className="p-4 space-y-3">
+                        <div>
+                          <p className="font-semibold text-sm text-[#20211F] truncate">
+                            {b.title}
+                          </p>
+                          <p className="text-[11px] text-[#20211F]/60 mt-0.5 capitalize">
+                            {b.redirectType === "none"
+                              ? "No redirect"
+                              : `${b.redirectType}: ${b.targetLabel || b.targetId}`}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-2 pt-1 border-t border-[#DDD5C8]/60">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleBannerStatus(b)}
+                            className={`flex-1 inline-flex items-center justify-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer transition-colors ${
+                              b.active !== false
+                                ? "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                                : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                            }`}
+                          >
+                            <Power className="h-3 w-3" />
+                            {b.active !== false ? "Deactivate" : "Activate"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleEditBanner(b)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#DDD5C8] px-2.5 py-1.5 text-[11px] font-semibold text-[#20211F] hover:bg-[#F4EFE5] cursor-pointer"
+                          >
+                            <Pencil className="h-3 w-3" />
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteBanner(b.id)}
+                            aria-label="Delete banner"
+                            className="rounded-lg border border-red-200 p-1.5 text-red-600 hover:bg-red-50 cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           ) : tab === "bookings" ? (
             <>
               {/* Mobile Separate Cards View */}
@@ -810,11 +1209,10 @@ export default function AdminPage() {
                           <p className="text-xs text-[#20211F]/65 truncate">{d.email}</p>
                         </div>
                         <span
-                          className={`shrink-0 inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-semibold border ${
-                            isActive
-                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                              : "bg-red-50 text-red-700 border-red-200"
-                          }`}
+                          className={`shrink-0 inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-semibold border ${isActive
+                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                            : "bg-red-50 text-red-700 border-red-200"
+                            }`}
                         >
                           {isActive ? "Active" : "Inactive"}
                         </span>
@@ -828,11 +1226,10 @@ export default function AdminPage() {
                           type="button"
                           disabled={togglingId === d.id || isActive}
                           onClick={() => handleToggleDecoratorActive(d)}
-                          className={`flex-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition-colors cursor-pointer ${
-                            isActive
-                              ? "bg-emerald-600 text-white opacity-90 cursor-default"
-                              : "border border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white"
-                          }`}
+                          className={`flex-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition-colors cursor-pointer ${isActive
+                            ? "bg-emerald-600 text-white opacity-90 cursor-default"
+                            : "border border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white"
+                            }`}
                         >
                           Active
                         </button>
@@ -840,11 +1237,10 @@ export default function AdminPage() {
                           type="button"
                           disabled={togglingId === d.id || !isActive}
                           onClick={() => handleToggleDecoratorActive(d)}
-                          className={`flex-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition-colors cursor-pointer ${
-                            !isActive
-                              ? "bg-red-600 text-white opacity-90 cursor-default"
-                              : "border border-red-200 bg-red-50 text-red-700 hover:bg-red-600 hover:text-white"
-                          }`}
+                          className={`flex-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition-colors cursor-pointer ${!isActive
+                            ? "bg-red-600 text-white opacity-90 cursor-default"
+                            : "border border-red-200 bg-red-50 text-red-700 hover:bg-red-600 hover:text-white"
+                            }`}
                         >
                           Inactive
                         </button>
@@ -880,11 +1276,10 @@ export default function AdminPage() {
                           <td className="p-3.5">{d.status || "Pending"}</td>
                           <td className="p-3.5">
                             <span
-                              className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-semibold border ${
-                                isActive
-                                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                  : "bg-red-50 text-red-700 border-red-200"
-                              }`}
+                              className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-semibold border ${isActive
+                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                : "bg-red-50 text-red-700 border-red-200"
+                                }`}
                             >
                               {isActive ? "Active" : "Inactive"}
                             </span>
@@ -895,11 +1290,10 @@ export default function AdminPage() {
                                 type="button"
                                 disabled={togglingId === d.id || isActive}
                                 onClick={() => handleToggleDecoratorActive(d)}
-                                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
-                                  isActive
-                                    ? "bg-emerald-600 text-white opacity-90 cursor-default"
-                                    : "border border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white"
-                                }`}
+                                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${isActive
+                                  ? "bg-emerald-600 text-white opacity-90 cursor-default"
+                                  : "border border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white"
+                                  }`}
                               >
                                 Active
                               </button>
@@ -907,11 +1301,10 @@ export default function AdminPage() {
                                 type="button"
                                 disabled={togglingId === d.id || !isActive}
                                 onClick={() => handleToggleDecoratorActive(d)}
-                                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
-                                  !isActive
-                                    ? "bg-red-600 text-white opacity-90 cursor-default"
-                                    : "border border-red-200 bg-red-50 text-red-700 hover:bg-red-600 hover:text-white"
-                                }`}
+                                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${!isActive
+                                  ? "bg-red-600 text-white opacity-90 cursor-default"
+                                  : "border border-red-200 bg-red-50 text-red-700 hover:bg-red-600 hover:text-white"
+                                  }`}
                               >
                                 Inactive
                               </button>
@@ -941,11 +1334,10 @@ export default function AdminPage() {
                           <p className="text-xs text-[#20211F]/65 truncate">{c.email}</p>
                         </div>
                         <span
-                          className={`shrink-0 inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-semibold border ${
-                            isActive
-                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                              : "bg-red-50 text-red-700 border-red-200"
-                          }`}
+                          className={`shrink-0 inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-semibold border ${isActive
+                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                            : "bg-red-50 text-red-700 border-red-200"
+                            }`}
                         >
                           {isActive ? "Active" : "Inactive"}
                         </span>
@@ -959,11 +1351,10 @@ export default function AdminPage() {
                           type="button"
                           disabled={togglingId === c.id || isActive}
                           onClick={() => handleToggleCustomerActive(c)}
-                          className={`flex-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition-colors cursor-pointer ${
-                            isActive
-                              ? "bg-emerald-600 text-white opacity-90 cursor-default"
-                              : "border border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white"
-                          }`}
+                          className={`flex-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition-colors cursor-pointer ${isActive
+                            ? "bg-emerald-600 text-white opacity-90 cursor-default"
+                            : "border border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white"
+                            }`}
                         >
                           Active
                         </button>
@@ -971,11 +1362,10 @@ export default function AdminPage() {
                           type="button"
                           disabled={togglingId === c.id || !isActive}
                           onClick={() => handleToggleCustomerActive(c)}
-                          className={`flex-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition-colors cursor-pointer ${
-                            !isActive
-                              ? "bg-red-600 text-white opacity-90 cursor-default"
-                              : "border border-red-200 bg-red-50 text-red-700 hover:bg-red-600 hover:text-white"
-                          }`}
+                          className={`flex-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition-colors cursor-pointer ${!isActive
+                            ? "bg-red-600 text-white opacity-90 cursor-default"
+                            : "border border-red-200 bg-red-50 text-red-700 hover:bg-red-600 hover:text-white"
+                            }`}
                         >
                           Inactive
                         </button>
@@ -1009,11 +1399,10 @@ export default function AdminPage() {
                           <td className="p-3.5">{c.phone || "—"}</td>
                           <td className="p-3.5">
                             <span
-                              className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-semibold border ${
-                                isActive
-                                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                  : "bg-red-50 text-red-700 border-red-200"
-                              }`}
+                              className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-semibold border ${isActive
+                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                : "bg-red-50 text-red-700 border-red-200"
+                                }`}
                             >
                               {isActive ? "Active" : "Inactive"}
                             </span>
@@ -1024,11 +1413,10 @@ export default function AdminPage() {
                                 type="button"
                                 disabled={togglingId === c.id || isActive}
                                 onClick={() => handleToggleCustomerActive(c)}
-                                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
-                                  isActive
-                                    ? "bg-emerald-600 text-white opacity-90 cursor-default"
-                                    : "border border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white"
-                                }`}
+                                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${isActive
+                                  ? "bg-emerald-600 text-white opacity-90 cursor-default"
+                                  : "border border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white"
+                                  }`}
                               >
                                 Active
                               </button>
@@ -1036,11 +1424,10 @@ export default function AdminPage() {
                                 type="button"
                                 disabled={togglingId === c.id || !isActive}
                                 onClick={() => handleToggleCustomerActive(c)}
-                                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
-                                  !isActive
-                                    ? "bg-red-600 text-white opacity-90 cursor-default"
-                                    : "border border-red-200 bg-red-50 text-red-700 hover:bg-red-600 hover:text-white"
-                                }`}
+                                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${!isActive
+                                  ? "bg-red-600 text-white opacity-90 cursor-default"
+                                  : "border border-red-200 bg-red-50 text-red-700 hover:bg-red-600 hover:text-white"
+                                  }`}
                               >
                                 Inactive
                               </button>

@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import {
   FileText,
+  Image as ImageIcon,
   Layers,
   LayoutDashboard,
   LogOut,
@@ -38,6 +39,7 @@ export function getAdminNavItems(isSuperAdmin, counts = {}) {
       icon: Plus,
     },
     { key: "categories", label: "Categories", icon: Layers },
+    { key: "banners", label: "Carousel Banners", icon: ImageIcon },
     { key: "bookings", label: "Bookings", icon: FileText, count: bookingsCount },
     { key: "decorators", label: "Decorators", icon: ShieldCheck, count: decoratorsCount },
     ...(isSuperAdmin
