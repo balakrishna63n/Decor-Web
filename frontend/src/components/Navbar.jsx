@@ -43,7 +43,8 @@ export default function Navbar() {
     pathname === "/admin" ||
     pathname === "/admin/decorators/new" ||
     pathname.startsWith("/admin/kyc/") ||
-    pathname === "/decorator"
+    pathname === "/decorator" ||
+    pathname === "/profile"
   ) {
     return null;
   }

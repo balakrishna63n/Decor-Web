@@ -283,7 +283,7 @@ export default function OccasionDetailPage() {
                 <Link
                   to={session ? `/book/${pkg.id}` : "/login"}
                   state={session ? undefined : { from: `/book/${pkg.id}` }}
-                  className="block w-full bg-[#9E3024] py-3 text-center text-sm font-semibold text-white shadow-sm hover:bg-[#9E3024] transition-colors"
+                  className="block w-full rounded-xl bg-[#9E3024] py-3 text-center text-sm font-semibold text-white shadow-sm hover:bg-[#80251C] transition-colors"
                 >
                   Book Now
                 </Link>
@@ -295,42 +295,42 @@ export default function OccasionDetailPage() {
         {/* Bottom Section: Related Decoration Packages */}
         {relatedPackages.length > 0 && (
           <section className="space-y-4 border-t border-[#DDD5C8] pt-8">
-            <div className="flex items-center justify-between">
-              <h2 className="font-serif text-2xl font-semibold text-[#20211F]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-serif text-xl sm:text-2xl font-semibold text-[#20211F]">
                 Related Decorations
               </h2>
               <Link
                 to={`/occasions/${pkg.category || "all"}`}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#9E3024] hover:underline"
+                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-semibold text-[#9E3024] hover:underline"
               >
                 View All <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 lg:grid-cols-4">
               {relatedPackages.map((rel) => {
                 const relImg = rel.image || rel.photos?.[0] || "/images/wedding-1.jpg";
                 return (
                   <Link
                     key={rel.id}
                     to={`/occasions/${rel.category || "all"}/${rel.id}`}
-                    className="group flex flex-col overflow-hidden rounded-none border border-[#DDD5C8] bg-white shadow-xs transition-all hover:shadow-md"
+                    className="group flex flex-col overflow-hidden rounded-xl border border-[#DDD5C8] bg-white shadow-xs transition-all hover:border-[#C99A36]/75 hover:shadow-md"
                   >
-                    <div className="aspect-square w-full overflow-hidden rounded-none bg-[#1A2634]">
+                    <div className="aspect-square w-full overflow-hidden bg-[#1A2634]">
                       <img
                         src={relImg}
                         alt={rel.title}
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
                     </div>
-                    <div className="p-3 space-y-1">
+                    <div className="p-2.5 sm:p-3 space-y-1">
                       <h3 className="truncate font-serif text-sm font-semibold text-[#20211F]">
                         {rel.title}
                       </h3>
                       <p className="text-[11px] capitalize text-muted-foreground">
                         {rel.category || "Event"}
                       </p>
-                      <p className="text-sm font-bold text-[#20211F] pt-0.5">
+                      <p className="font-sans text-sm font-bold tabular-nums text-[#20211F] pt-0.5">
                         {formatINR(rel.price)}
                       </p>
                     </div>

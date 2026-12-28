@@ -98,15 +98,7 @@ export default function AdminPage() {
   const isSuperAdmin = session?.role === "admin" && session?.adminRole === "super_admin";
 
   const loadDashboard = useCallback(async () => {
-    if (!authReady) {
-      return (
-        <div className="min-h-screen bg-[#F4EFE5] flex items-center justify-center px-4">
-          <div className="max-w-md w-full rounded-2xl border border-[#DDD5C8] bg-white p-8 shadow-sm text-center text-sm text-[#20211F]/70">
-            Restoring admin session...
-          </div>
-        </div>
-      );
-    }
+    if (!authReady) return;
 
     if (!session || session.role !== "admin") {
       setLoading(false);
@@ -132,7 +124,7 @@ export default function AdminPage() {
     } finally {
       setLoading(false);
     }
-  }, [session]);
+  }, [authReady, session]);
 
   useEffect(() => {
     loadDashboard();

@@ -204,11 +204,11 @@ export default function DecoratorDetailPage() {
         </div>
 
         {categoryEntries.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => setSelectedPortfolioCat("All")}
-              className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-all duration-200 cursor-pointer ${
+              className={`rounded-full px-3 sm:px-4 py-1.5 text-[11.5px] sm:text-xs font-semibold transition-all duration-200 cursor-pointer ${
                 selectedPortfolioCat === "All"
                   ? "bg-[#9E3024] text-white shadow-xs"
                   : "border border-[#DDD5C8] bg-white text-[#20211F] hover:border-[#9E3024] hover:text-[#9E3024]"
@@ -223,7 +223,7 @@ export default function DecoratorDetailPage() {
                   key={entry.tag}
                   type="button"
                   onClick={() => setSelectedPortfolioCat(entry.tag)}
-                  className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-all duration-200 cursor-pointer ${
+                  className={`rounded-full px-3 sm:px-4 py-1.5 text-[11.5px] sm:text-xs font-semibold transition-all duration-200 cursor-pointer ${
                     isSelected
                       ? "bg-[#9E3024] text-white shadow-xs"
                       : "border border-[#DDD5C8] bg-white text-[#20211F] hover:border-[#9E3024] hover:text-[#9E3024]"
@@ -407,7 +407,7 @@ export default function DecoratorDetailPage() {
 
         <div className="overflow-hidden rounded-3xl border border-[#DDD5C8] bg-white shadow-[0_12px_36px_-18px_rgba(32,33,31,0.18)]">
           {/* Studio Cover Banner */}
-          <div className="relative h-52 sm:h-72 lg:h-80 w-full bg-[#20211F]">
+          <div className="relative h-44 sm:h-72 lg:h-80 w-full bg-[#20211F]">
             {bannerImg ? (
               <img
                 src={bannerImg}
@@ -423,11 +423,11 @@ export default function DecoratorDetailPage() {
           </div>
 
           {/* Studio Header Info */}
-          <div className="px-5 sm:px-8">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6">
-              <div className="flex flex-col sm:flex-row sm:items-end gap-4 sm:gap-5">
+          <div className="px-4 sm:px-8">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 sm:pb-6">
+              <div className="flex flex-col sm:flex-row sm:items-end gap-3.5 sm:gap-5">
                 {/* Overlapping Logo */}
-                <div className="-mt-12 sm:-mt-16 relative z-10 h-24 w-24 sm:h-28 sm:w-28 shrink-0 overflow-hidden rounded-2xl border-4 border-white bg-[#9E3024] shadow-lg ring-1 ring-[#DDD5C8]/60 flex items-center justify-center">
+                <div className="-mt-10 sm:-mt-16 relative z-10 h-20 w-20 sm:h-28 sm:w-28 shrink-0 overflow-hidden rounded-2xl border-4 border-white bg-[#9E3024] shadow-lg ring-1 ring-[#DDD5C8]/60 flex items-center justify-center">
                   {avatarImg ? (
                     <img
                       src={avatarImg}
@@ -435,25 +435,25 @@ export default function DecoratorDetailPage() {
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <span className="font-serif text-3xl font-bold text-[#F4EFE5]">
+                    <span className="font-serif text-2xl sm:text-3xl font-bold text-[#F4EFE5]">
                       {decorator.studioName?.charAt(0)?.toUpperCase() || "D"}
                     </span>
                   )}
                 </div>
 
-                <div className="space-y-2 pt-1">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <h1 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-tight text-[#20211F]">
+                <div className="space-y-2 pt-0.5 sm:pt-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+                    <h1 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-tight text-[#20211F] break-words">
                       {decorator.studioName}
                     </h1>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-[11px] font-semibold text-emerald-700">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 sm:px-3 py-0.5 sm:py-1 text-[10.5px] sm:text-[11px] font-semibold text-emerald-700 shrink-0">
                       <BadgeCheck className="h-3.5 w-3.5 text-emerald-600" />
                       {decorator.status === "Approved" ? "Verified Studio" : decorator.status}
                     </span>
                   </div>
 
                   <p className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-muted-foreground">
-                    <MapPin className="h-3.5 w-3.5 text-[#9E3024]" />
+                    <MapPin className="h-3.5 w-3.5 text-[#9E3024] shrink-0" />
                     <span>{decorator.city}</span>
                   </p>
 
@@ -462,7 +462,7 @@ export default function DecoratorDetailPage() {
                       {headerTags.map((tag) => (
                         <span
                           key={tag}
-                          className="rounded-full border border-[#DDD5C8] bg-[#F4EFE5]/85 px-3 py-0.5 text-[11px] font-medium text-[#20211F]/80"
+                          className="rounded-full border border-[#DDD5C8] bg-[#F4EFE5]/85 px-2.5 sm:px-3 py-0.5 text-[10.5px] sm:text-[11px] font-medium text-[#20211F]/80"
                         >
                           {tag}
                         </span>
@@ -474,7 +474,7 @@ export default function DecoratorDetailPage() {
             </div>
 
             {/* Section Tabs */}
-            <div className="flex items-center gap-6 sm:gap-8 overflow-x-auto border-t border-[#DDD5C8]/80">
+            <div className="grid grid-cols-3 sm:flex sm:items-center sm:gap-8 border-t border-[#DDD5C8]/80">
               {[
                 { id: "about", label: "About", icon: Info },
                 { id: "portfolio", label: "Portfolio", icon: ImageIcon, count: allPhotos.length },
@@ -487,17 +487,17 @@ export default function DecoratorDetailPage() {
                     key={t.id}
                     type="button"
                     onClick={() => setActiveTab(t.id)}
-                    className={`relative inline-flex shrink-0 items-center gap-2 py-3.5 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                    className={`relative inline-flex items-center justify-center sm:justify-start gap-1 sm:gap-2 py-3 sm:py-3.5 px-1 sm:px-0 text-[11.5px] sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                       active
                         ? "text-[#9E3024]"
                         : "text-muted-foreground hover:text-[#20211F]"
                     }`}
                   >
-                    <TabIcon className={`h-4 w-4 ${active ? "text-[#9E3024]" : ""}`} />
+                    <TabIcon className={`h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 ${active ? "text-[#9E3024]" : ""}`} />
                     <span>{t.label}</span>
                     {typeof t.count === "number" && (
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold tabular-nums ${
+                        className={`rounded-full px-1.5 sm:px-2 py-0.5 text-[9.5px] sm:text-[10px] font-semibold tabular-nums shrink-0 ${
                           active
                             ? "bg-[#9E3024]/10 text-[#9E3024]"
                             : "bg-[#F4EFE5] text-muted-foreground"

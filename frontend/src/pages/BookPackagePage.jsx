@@ -433,12 +433,12 @@ export default function BookPackagePage() {
 
   if (confirmedBooking) {
     return (
-      <div className="mx-auto min-h-[calc(100vh-4rem)] max-w-2xl px-4 py-14 space-y-6">
+      <div className="mx-auto min-h-[calc(100vh-4rem)] max-w-2xl px-3.5 py-10 sm:px-4 sm:py-14 space-y-6">
         <ConfettiCanvas />
-        <div className="rounded-2xl border border-emerald-200 bg-white p-8 text-center shadow-sm space-y-5">
+        <div className="rounded-2xl border border-emerald-200 bg-white p-5 sm:p-8 text-center shadow-sm space-y-5">
           <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
           <div className="space-y-1">
-            <h1 className="font-serif text-3xl font-semibold text-[#20211F]">
+            <h1 className="font-serif text-2xl sm:text-3xl leading-tight font-semibold text-[#20211F]">
               Booking Confirmed
             </h1>
             <p className="text-xs text-muted-foreground">
@@ -449,46 +449,52 @@ export default function BookPackagePage() {
             </p>
           </div>
 
-          <div className="rounded-xl border border-[#DDD5C8] bg-[#F4EFE5] p-4 text-left text-xs space-y-2">
-            <div className="flex justify-between">
+          <div className="rounded-xl border border-[#DDD5C8] bg-[#F4EFE5] p-4 text-left text-xs space-y-2.5">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-3">
               <span className="text-muted-foreground">Package</span>
-              <span className="font-semibold text-[#20211F]">{confirmedBooking.eventTitle}</span>
+              <span className="font-semibold text-[#20211F] sm:text-right break-words">
+                {confirmedBooking.eventTitle}
+              </span>
             </div>
-            <div className="flex justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-3">
               <span className="text-muted-foreground">Decorator</span>
-              <span className="font-semibold text-[#20211F]">{confirmedBooking.decoratorName}</span>
+              <span className="font-semibold text-[#20211F] sm:text-right break-words">
+                {confirmedBooking.decoratorName}
+              </span>
             </div>
-            <div className="flex justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-3">
               <span className="text-muted-foreground">Date &amp; Time</span>
-              <span className="font-semibold text-[#20211F]">
+              <span className="font-semibold tabular-nums text-[#20211F] sm:text-right">
                 {confirmedBooking.eventDate} • {confirmedBooking.eventTime}
               </span>
             </div>
-            <div className="flex justify-between">
+            <div className="flex items-center justify-between gap-3 pt-1 border-t border-[#DDD5C8]/70">
               <span className="text-muted-foreground">40% Advance Paid</span>
-              <span className="font-semibold text-emerald-700">
+              <span className="shrink-0 font-semibold tabular-nums text-emerald-700">
                 {formatINR(confirmedBooking.advanceAmount)}
               </span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">60% Remaining (on sign-off)</span>
-              <span className="font-semibold text-[#20211F]">
+            <div className="flex items-start sm:items-center justify-between gap-3">
+              <span className="text-muted-foreground leading-snug">
+                60% Remaining (on sign-off)
+              </span>
+              <span className="shrink-0 font-semibold tabular-nums text-[#20211F]">
                 {formatINR(confirmedBooking.remainingAmount)}
               </span>
             </div>
           </div>
 
-          <div className="flex flex-wrap justify-center gap-3 pt-1">
+          <div className="flex flex-col sm:flex-row justify-center gap-2.5 sm:gap-3 pt-1">
             <button
               type="button"
               onClick={handleDownloadContract}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD5C8] px-5 py-2.5 text-xs font-semibold text-[#20211F] hover:bg-[#F4EFE5] cursor-pointer"
+              className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-[#DDD5C8] px-5 py-2.5 text-xs font-semibold text-[#20211F] hover:bg-[#F4EFE5] cursor-pointer"
             >
               <FileDown className="h-3.5 w-3.5 text-[#9E3024]" /> Download Contract PDF
             </button>
             <Link
               to="/bookings"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#9E3024] px-6 py-2.5 text-xs font-semibold text-white"
+              className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl bg-[#9E3024] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#80251C] transition-colors"
             >
               View My Bookings
             </Link>
@@ -830,14 +836,14 @@ export default function BookPackagePage() {
 
               {/* Step 4: Terms, Contract PDF & Advance Payment */}
               {currentStep === 4 && (
-                <section className="rounded-2xl border border-[#DDD5C8] bg-white p-6 shadow-xs space-y-5">
+                <section className="rounded-2xl border border-[#DDD5C8] bg-white p-4 sm:p-6 shadow-xs space-y-5">
                   <h2 className="font-serif text-xl font-semibold text-[#20211F]">
                     4. Contract &amp; 40% Advance Payment
                   </h2>
 
-                  <div className="rounded-xl border border-[#DDD5C8] bg-[#F4EFE5] p-4 text-xs text-[#20211F]/80 space-y-2">
+                  <div className="rounded-xl border border-[#DDD5C8] bg-[#F4EFE5] p-3.5 sm:p-4 text-xs text-[#20211F]/80 space-y-2">
                     <p className="font-semibold text-[#20211F] flex items-center gap-1.5">
-                      <ShieldCheck className="h-4 w-4 text-[#9E3024]" />
+                      <ShieldCheck className="h-4 w-4 text-[#9E3024] shrink-0" />
                       Booking Terms &amp; Cancellation Policy
                     </p>
                     <ul className="list-disc pl-4 space-y-1">
@@ -845,25 +851,25 @@ export default function BookPackagePage() {
                       <li>14+ days prior: 80% advance refund · 7–13 days: 50% · &lt;7 days: non-refundable.</li>
                       <li>Remaining 60% is settled after setup verification &amp; sign-off.</li>
                     </ul>
-                    <label className="flex items-center gap-2 pt-2 font-semibold text-[#20211F] cursor-pointer">
+                    <label className="flex items-start gap-2 pt-2 font-semibold text-[#20211F] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={acceptedTerms}
                         onChange={(e) => setAcceptedTerms(e.target.checked)}
-                        className="accent-[#D99A28]"
+                        className="accent-[#D99A28] mt-0.5 shrink-0"
                       />
-                      I accept the Booking Terms &amp; Cancellation Policy
+                      <span>I accept the Booking Terms &amp; Cancellation Policy</span>
                     </label>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
                     <span className="text-xs font-semibold text-[#20211F] flex items-center gap-1.5">
                       <CreditCard className="h-4 w-4 text-[#9E3024]" /> Payment Method
                     </span>
                     <select
                       value={paymentMethod}
                       onChange={(e) => setPaymentMethod(e.target.value)}
-                      className="h-10 rounded-xl border border-[#DDD5C8] bg-white px-3 text-xs font-medium text-[#20211F] outline-none"
+                      className="h-10 w-full sm:w-auto rounded-xl border border-[#DDD5C8] bg-white px-3 text-xs font-medium text-[#20211F] outline-none"
                     >
                       <option value="UPI">UPI</option>
                       <option value="Card">Credit / Debit Card</option>
@@ -874,16 +880,16 @@ export default function BookPackagePage() {
                   <button
                     type="button"
                     onClick={handleDownloadContract}
-                    className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#DDD5C8] bg-white py-2.5 text-xs font-semibold text-[#20211F] hover:bg-[#F4EFE5] cursor-pointer"
+                    className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#DDD5C8] bg-white px-3 py-2.5 text-xs font-semibold text-[#20211F] hover:bg-[#F4EFE5] cursor-pointer"
                   >
-                    <FileDown className="h-3.5 w-3.5 text-[#9E3024]" />
-                    Generate &amp; Download Contract (PDF)
+                    <FileDown className="h-3.5 w-3.5 shrink-0 text-[#9E3024]" />
+                    <span>Generate &amp; Download Contract (PDF)</span>
                   </button>
                 </section>
               )}
 
               {/* Step Navigation */}
-              <div className="flex items-center justify-between pt-2">
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-2">
                 {currentStep > 1 ? (
                   <button
                     type="button"
@@ -891,12 +897,12 @@ export default function BookPackagePage() {
                       setError("");
                       setCurrentStep((s) => Math.max(1, s - 1));
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD5C8] bg-white px-5 py-2.5 text-xs font-semibold text-[#20211F] hover:bg-[#F4EFE5] cursor-pointer"
+                    className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-[#DDD5C8] bg-white px-5 py-2.5 text-xs font-semibold text-[#20211F] hover:bg-[#F4EFE5] cursor-pointer"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" /> Back
                   </button>
                 ) : (
-                  <div />
+                  <div className="hidden sm:block" />
                 )}
 
                 {currentStep < 4 ? (
@@ -904,7 +910,7 @@ export default function BookPackagePage() {
                     type="button"
                     disabled={locking}
                     onClick={handleNextStep}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#9E3024] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#80251C] disabled:opacity-50 cursor-pointer"
+                    className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl bg-[#9E3024] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#80251C] disabled:opacity-50 cursor-pointer"
                   >
                     {locking ? "Checking Availability..." : "Save & Next"}
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -913,7 +919,7 @@ export default function BookPackagePage() {
                   <button
                     type="submit"
                     disabled={submitting || !lockInfo?.lockId || remainingMs <= 0 || !acceptedTerms}
-                    className="rounded-xl bg-[#9E3024] px-7 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#9E3024] disabled:opacity-50 cursor-pointer"
+                    className="w-full sm:w-auto rounded-xl bg-[#9E3024] px-5 sm:px-7 py-3 text-center text-[13px] sm:text-sm leading-snug font-semibold text-white shadow-sm hover:bg-[#80251C] disabled:opacity-50 cursor-pointer"
                   >
                     {submitting
                       ? "Processing Payment..."
@@ -925,7 +931,7 @@ export default function BookPackagePage() {
 
             {/* Right Column: Sticky Booking Summary */}
             <aside className="lg:col-span-5">
-              <div className="sticky top-24 rounded-2xl border border-[#DDD5C8] bg-white p-6 shadow-xs space-y-5">
+              <div className="sticky top-24 rounded-2xl border border-[#DDD5C8] bg-white p-4 sm:p-6 shadow-xs space-y-5">
                 <h2 className="font-serif text-xl font-semibold text-[#20211F]">
                   Booking Summary
                 </h2>
@@ -934,47 +940,47 @@ export default function BookPackagePage() {
                   <img
                     src={pkgImage}
                     alt={pkg.title}
-                    className="h-20 w-20 shrink-0 rounded-none object-cover border border-[#DDD5C8]"
+                    className="h-20 w-20 shrink-0 rounded-xl object-cover border border-[#DDD5C8]"
                   />
                   <div className="min-w-0">
                     <p className="truncate font-serif text-base font-semibold text-[#20211F]">
                       {pkg.title}
                     </p>
                     <p className="text-xs text-muted-foreground">{decoratorName}</p>
-                    <p className="text-sm font-bold text-[#9E3024] mt-1">
+                    <p className="font-sans text-sm font-bold tabular-nums text-[#9E3024] mt-1">
                       {formatINR(basePrice)}
                     </p>
                   </div>
                 </div>
 
                 <div className="space-y-2 text-xs">
-                  <div className="flex justify-between">
+                  <div className="flex items-center justify-between gap-3">
                     <span className="text-muted-foreground">Base Package Price</span>
-                    <span className="font-medium text-[#20211F]">{formatINR(basePrice)}</span>
+                    <span className="shrink-0 font-medium tabular-nums text-[#20211F]">{formatINR(basePrice)}</span>
                   </div>
-                  <div className="flex justify-between">
+                  <div className="flex items-center justify-between gap-3">
                     <span className="text-muted-foreground">Add-on Charges</span>
-                    <span className="font-medium text-[#20211F]">{formatINR(addonsTotal)}</span>
+                    <span className="shrink-0 font-medium tabular-nums text-[#20211F]">{formatINR(addonsTotal)}</span>
                   </div>
-                  <div className="flex justify-between">
+                  <div className="flex items-center justify-between gap-3">
                     <span className="text-muted-foreground">Transport</span>
-                    <span className="font-medium text-[#20211F]">{formatINR(transportFee)}</span>
+                    <span className="shrink-0 font-medium tabular-nums text-[#20211F]">{formatINR(transportFee)}</span>
                   </div>
-                  <div className="flex justify-between">
+                  <div className="flex items-center justify-between gap-3">
                     <span className="text-muted-foreground">Applicable Taxes ({gstPct}% GST)</span>
-                    <span className="font-medium text-[#20211F]">{formatINR(taxAmount)}</span>
+                    <span className="shrink-0 font-medium tabular-nums text-[#20211F]">{formatINR(taxAmount)}</span>
                   </div>
-                  <div className="flex justify-between border-t border-[#DDD5C8] pt-2.5 text-sm font-bold text-[#20211F]">
+                  <div className="flex items-center justify-between gap-3 border-t border-[#DDD5C8] pt-2.5 text-sm font-bold text-[#20211F]">
                     <span>Total Amount</span>
-                    <span>{formatINR(totalAmount)}</span>
+                    <span className="shrink-0 tabular-nums">{formatINR(totalAmount)}</span>
                   </div>
-                  <div className="flex justify-between text-emerald-700 font-semibold">
+                  <div className="flex items-center justify-between gap-3 text-emerald-700 font-semibold">
                     <span>{advPct}% Advance (Pay Now)</span>
-                    <span>{formatINR(advanceAmount)}</span>
+                    <span className="shrink-0 tabular-nums">{formatINR(advanceAmount)}</span>
                   </div>
-                  <div className="flex justify-between text-muted-foreground">
-                    <span>{100 - advPct}% Remaining (On Sign-Off)</span>
-                    <span className="font-medium text-[#20211F]">{formatINR(remainingAmount)}</span>
+                  <div className="flex items-start justify-between gap-3 text-muted-foreground">
+                    <span className="leading-snug">{100 - advPct}% Remaining (On Sign-Off)</span>
+                    <span className="shrink-0 font-medium tabular-nums text-[#20211F]">{formatINR(remainingAmount)}</span>
                   </div>
                 </div>
               </div>

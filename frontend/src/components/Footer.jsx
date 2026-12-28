@@ -19,7 +19,8 @@ export default function Footer() {
     pathname === "/login/decorator" ||
     pathname === "/login/admin" ||
     pathname.startsWith("/admin") ||
-    pathname === "/decorator"
+    pathname === "/decorator" ||
+    pathname === "/profile"
   ) {
     return null;
   }

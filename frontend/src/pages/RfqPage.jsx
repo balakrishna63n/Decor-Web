@@ -31,7 +31,12 @@ const STEPS = [
 const INPUT_CLASS =
   "h-11 w-full rounded-xl border border-[#DDD5C8] bg-[#F4EFE5]/45 px-3.5 text-sm text-[#20211F] placeholder:text-[#20211F]/40 outline-none transition-all focus:border-[#9E3024] focus:bg-white focus:ring-2 focus:ring-[#9E3024]/15";
 
-export default function RfqPage() {
+export default function RfqPage({
+  embedded = false,
+  onSubmitted,
+  onViewQuotes,
+  onBackToRfqs,
+} = {}) {
   const navigate = useNavigate();
   const location = useLocation();
   const currentUrl = `${location.pathname}${location.search}${location.hash}`;
@@ -214,6 +219,7 @@ export default function RfqPage() {
       const res = await api.post("/rfqs", payload);
       submitRfq(res.rfq);
       setResult(res);
+      onSubmitted?.(res.rfq);
     } catch (err) {
       setError(err.message || "Failed to submit custom request.");
     } finally {
@@ -247,48 +253,73 @@ export default function RfqPage() {
   }
 
   if (result) {
-    return (
-      <div className="min-h-[calc(100vh-4rem)] bg-[#F4EFE5] px-4 py-16">
-        <div className="mx-auto max-w-xl rounded-3xl border border-[#DDD5C8] bg-white p-8 sm:p-10 text-center shadow-[0_12px_36px_-18px_rgba(32,33,31,0.16)] space-y-5">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 border border-emerald-200">
-            <CheckCircle2 className="h-8 w-8 text-emerald-600" />
-          </div>
-          <div className="space-y-1.5">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#C99A36]">
-              Request Confirmed
-            </p>
-            <h1 className="font-serif text-3xl font-semibold text-[#20211F]">
-              Custom Request Submitted
-            </h1>
-          </div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#DDD5C8] bg-[#F4EFE5]/70 px-4 py-1.5 text-xs text-[#20211F]/75">
-            Request ID:
-            <span className="font-mono font-bold text-[#20211F]">{result.rfq?.id}</span>
-          </div>
-          <p className="text-sm leading-relaxed text-[#20211F]/75">
-            Automatically matched with{" "}
-            <strong className="font-sans font-bold tabular-nums text-[#9E3024]">
-              {result.matchedCount || 0}
-            </strong>{" "}
-            verified {result.matchedCount === 1 ? "studio" : "studios"} near {result.rfq?.city}.
+    const card = (
+      <div className="mx-auto max-w-xl rounded-3xl border border-[#DDD5C8] bg-white p-6 sm:p-10 text-center shadow-[0_12px_36px_-18px_rgba(32,33,31,0.16)] space-y-5">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 border border-emerald-200">
+          <CheckCircle2 className="h-8 w-8 text-emerald-600" />
+        </div>
+        <div className="space-y-1.5">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#C99A36]">
+            Request Confirmed
           </p>
-          <div className="flex flex-wrap justify-center gap-3 pt-2">
-            <Link
-              to="/bids"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#9E3024] px-6 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#80251C]"
-            >
-              View Quotations
-            </Link>
-            <Link
-              to="/profile"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD5C8] bg-white px-6 py-2.5 text-xs font-semibold text-[#20211F] transition-colors hover:border-[#9E3024] hover:text-[#9E3024]"
-            >
-              Go to Profile
-            </Link>
-          </div>
+          <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#20211F]">
+            Custom Request Submitted
+          </h1>
+        </div>
+        <div className="inline-flex items-center gap-2 rounded-full border border-[#DDD5C8] bg-[#F4EFE5]/70 px-4 py-1.5 text-xs text-[#20211F]/75">
+          Request ID:
+          <span className="font-mono font-bold text-[#20211F]">{result.rfq?.id}</span>
+        </div>
+        <p className="text-sm leading-relaxed text-[#20211F]/75">
+          Automatically matched with{" "}
+          <strong className="font-sans font-bold tabular-nums text-[#9E3024]">
+            {result.matchedCount || 0}
+          </strong>{" "}
+          verified {result.matchedCount === 1 ? "studio" : "studios"} near {result.rfq?.city}.
+        </p>
+        <div className="flex flex-col sm:flex-row justify-center gap-2.5 sm:gap-3 pt-2">
+          {embedded ? (
+            <>
+              <button
+                type="button"
+                onClick={() => (onViewQuotes ? onViewQuotes() : onBackToRfqs?.())}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#9E3024] px-6 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#80251C] cursor-pointer"
+              >
+                View Quotations
+              </button>
+              <button
+                type="button"
+                onClick={() => onBackToRfqs?.()}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#DDD5C8] bg-white px-6 py-2.5 text-xs font-semibold text-[#20211F] transition-colors hover:border-[#9E3024] hover:text-[#9E3024] cursor-pointer"
+              >
+                My Custom Requests
+              </button>
+            </>
+          ) : (
+            <>
+              <Link
+                to="/bids"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#9E3024] px-6 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#80251C]"
+              >
+                View Quotations
+              </Link>
+              <Link
+                to="/profile"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#DDD5C8] bg-white px-6 py-2.5 text-xs font-semibold text-[#20211F] transition-colors hover:border-[#9E3024] hover:text-[#9E3024]"
+              >
+                Go to Profile
+              </Link>
+            </>
+          )}
         </div>
       </div>
     );
+
+    if (embedded) {
+      return <div className="py-4">{card}</div>;
+    }
+
+    return <div className="min-h-[calc(100vh-4rem)] bg-[#F4EFE5] px-4 py-16">{card}</div>;
   }
 
   const activeStepMeta = STEPS.find((s) => s.step === currentStep) || STEPS[0];
@@ -299,20 +330,22 @@ export default function RfqPage() {
       : 0;
 
   return (
-    <div className="min-h-screen bg-[#F4EFE5] pb-20 pt-6 sm:pt-10">
-      <div className="mx-auto max-w-3xl px-4 sm:px-6 space-y-6">
-        <div className="text-left space-y-1.5">
-          <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#C99A36]">
-            <span className="h-px w-6 bg-[#C99A36]" aria-hidden="true" />
-            Bespoke Styling
-          </span>
-          <h1 className="font-serif text-[28px] sm:text-4xl font-semibold text-[#20211F]">
-            Custom Event Request
-          </h1>
-          <p className="text-sm text-[#20211F]/65">
-            Share your event vision and venue details to receive tailored quotations from verified studios.
-          </p>
-        </div>
+    <div className={embedded ? "space-y-6" : "min-h-screen bg-[#F4EFE5] pb-20 pt-6 sm:pt-10"}>
+      <div className={embedded ? "max-w-3xl space-y-5 sm:space-y-6" : "mx-auto max-w-3xl px-4 sm:px-6 space-y-6"}>
+        {!embedded && (
+          <div className="text-left space-y-1.5">
+            <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#C99A36]">
+              <span className="h-px w-6 bg-[#C99A36]" aria-hidden="true" />
+              Bespoke Styling
+            </span>
+            <h1 className="font-serif text-[28px] sm:text-4xl font-semibold text-[#20211F]">
+              Custom Event Request
+            </h1>
+            <p className="text-sm text-[#20211F]/65">
+              Share your event vision and venue details to receive tailored quotations from verified studios.
+            </p>
+          </div>
+        )}
 
         {/* Modern Progress Stepper */}
         <div className="overflow-hidden rounded-2xl border border-[#DDD5C8] bg-white shadow-xs">
