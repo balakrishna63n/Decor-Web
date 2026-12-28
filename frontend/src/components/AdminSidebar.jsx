@@ -137,8 +137,8 @@ export default function AdminSidebar({
         <button
           type="button"
           onClick={async () => {
+            navigate("/", { replace: true });
             await logoutUser();
-            navigate("/");
           }}
           className="w-full inline-flex items-center justify-center gap-1.5 rounded-[10px] bg-[#9E3024] py-2.5 text-xs font-semibold text-white hover:bg-[#80251C] transition-colors cursor-pointer"
         >

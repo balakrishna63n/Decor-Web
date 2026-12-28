@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import {
   ArrowRight,
   CalendarDays,
@@ -25,6 +25,8 @@ const WORKFLOW_STAGES = [
 ];
 
 export default function BookingsPage() {
+  const location = useLocation();
+  const currentUrl = `${location.pathname}${location.search}${location.hash}`;
   const { session, publicSettings } = useEventContext();
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -130,6 +132,7 @@ export default function BookingsPage() {
           </p>
           <Link
             to="/login"
+            state={{ from: currentUrl }}
             className="inline-block w-full rounded-full bg-[#9E3024] py-2.5 text-sm font-semibold text-white hover:brightness-105"
           >
             Go to Login
@@ -175,7 +178,7 @@ export default function BookingsPage() {
             <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
               Total Bookings
             </p>
-            <p className="mt-1 font-serif text-2xl font-semibold text-[#20211F]">
+            <p className="mt-1 font-sans text-2xl font-bold tabular-nums tracking-tight text-[#20211F]">
               {stats.totalCount}
             </p>
           </div>
@@ -183,7 +186,7 @@ export default function BookingsPage() {
             <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
               Active Events
             </p>
-            <p className="mt-1 font-serif text-2xl font-semibold text-[#9E3024]">
+            <p className="mt-1 font-sans text-2xl font-bold tabular-nums tracking-tight text-[#9E3024]">
               {stats.activeCount}
             </p>
           </div>
@@ -191,7 +194,7 @@ export default function BookingsPage() {
             <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
               Advance Paid ({advPct}%)
             </p>
-            <p className="mt-1 font-serif text-2xl font-semibold text-emerald-700">
+            <p className="mt-1 font-sans text-2xl font-bold tabular-nums tracking-tight text-emerald-700">
               {formatINR(stats.totalAdvance)}
             </p>
           </div>
@@ -199,7 +202,7 @@ export default function BookingsPage() {
             <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
               Balance on Sign-Off
             </p>
-            <p className="mt-1 font-serif text-2xl font-semibold text-[#20211F]">
+            <p className="mt-1 font-sans text-2xl font-bold tabular-nums tracking-tight text-[#20211F]">
               {formatINR(stats.pendingBalance)}
             </p>
           </div>

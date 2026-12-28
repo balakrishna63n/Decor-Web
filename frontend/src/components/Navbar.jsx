@@ -6,10 +6,11 @@ import { BRAND } from "../config/brand.js";
 import BrandLogo from "./BrandLogo.jsx";
 
 export default function Navbar() {
-  const { pathname, hash } = useLocation();
+  const { pathname, search, hash } = useLocation();
   const navigate = useNavigate();
   const { session, logoutUser } = useEventContext();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const currentUrl = `${pathname}${search}${hash}`;
 
   const handleHomeClick = (e) => {
     setMobileOpen(false);
@@ -131,7 +132,8 @@ export default function Navbar() {
               Our Decorators
             </Link>
             <Link
-              to="/rfq"
+              to={session ? "/rfq" : "/login"}
+              state={session ? undefined : { from: "/rfq" }}
               onClick={() => setMobileOpen(false)}
               className={`transition-colors hover:text-[#9E3024] ${
                 pathname === "/rfq" && hash !== "#contact"
@@ -198,6 +200,7 @@ export default function Navbar() {
             ) : (
               <Link
                 to="/login"
+                state={{ from: currentUrl }}
                 className="inline-flex items-center gap-1.5 rounded-full bg-[#9E3024] px-3 py-1.5 sm:px-5 sm:py-2 text-[12px] sm:text-[13px] font-semibold tracking-wide text-white shadow-sm ring-1 ring-[#80251C]/25 transition-all hover:bg-[#80251C] hover:shadow-md active:scale-[0.98]"
               >
                 <LogIn className="h-3.5 w-3.5 opacity-90" />
@@ -251,7 +254,8 @@ export default function Navbar() {
                   Our Decorators
                 </Link>
                 <Link
-                  to="/rfq"
+                  to={session ? "/rfq" : "/login"}
+                  state={session ? undefined : { from: "/rfq" }}
                   onClick={() => setMobileOpen(false)}
                   className={`block py-3 transition-colors ${
                     pathname === "/rfq" && hash !== "#contact"

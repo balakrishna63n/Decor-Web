@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowUpDown,
   BadgeCheck,
@@ -16,6 +16,8 @@ import { useEventContext } from "../context/EventContext.jsx";
 
 export default function BidsPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const currentUrl = `${location.pathname}${location.search}${location.hash}`;
   const { session, publicSettings } = useEventContext();
   const [rfqs, setRfqs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -122,6 +124,7 @@ export default function BidsPage() {
           </p>
           <Link
             to="/login"
+            state={{ from: currentUrl }}
             className="inline-block w-full rounded-full bg-[#9E3024] py-2.5 text-sm font-semibold text-white hover:brightness-105"
           >
             Go to Login

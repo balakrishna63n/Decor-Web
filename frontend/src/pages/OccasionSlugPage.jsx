@@ -5,7 +5,7 @@ import { useEventContext } from "../context/EventContext.jsx";
 
 export default function OccasionSlugPage() {
   const { slug = "all" } = useParams();
-  const { packages, categoriesList, loading, error } = useEventContext();
+  const { session, packages, categoriesList, loading, error } = useEventContext();
 
   const categoryMeta = categoriesList.find((c) => c.slug === slug || c.id === slug);
   const title =
@@ -36,7 +36,8 @@ export default function OccasionSlugPage() {
         </div>
 
         <Link
-          to="/rfq"
+          to={session ? "/rfq" : "/login"}
+          state={session ? undefined : { from: "/rfq" }}
           className="inline-flex items-center gap-2 rounded-full bg-[#9E3024] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#80251C]"
         >
           <Sparkles className="h-4 w-4 text-[#9E3024]" />
@@ -63,7 +64,8 @@ export default function OccasionSlugPage() {
             Submit a custom request to receive bespoke quotes from verified decorators.
           </p>
           <Link
-            to="/rfq"
+            to={session ? "/rfq" : "/login"}
+            state={session ? undefined : { from: "/rfq" }}
             className="inline-flex rounded-full bg-[#9E3024] px-6 py-2.5 text-xs font-semibold text-white"
           >
             Request Custom Quote
@@ -99,13 +101,14 @@ export default function OccasionSlugPage() {
                   <p className="text-[11px] text-muted-foreground">
                     {item.decoratorName} • {item.location}
                   </p>
-                  <p className="font-serif text-xl font-bold text-[#9E3024]">
+                  <p className="font-sans text-xl font-bold tabular-nums tracking-tight text-[#9E3024]">
                     {formatINR(item.price)}
                   </p>
                 </div>
 
                 <Link
-                  to={`/book/${item.id}`}
+                  to={session ? `/book/${item.id}` : "/login"}
+                  state={session ? undefined : { from: `/book/${item.id}` }}
                   className="block w-full rounded-none bg-[#9E3024] py-2.5 text-center text-xs font-semibold text-white shadow-[0_0_16px_rgba(217,154,40,0.4)] transition-all hover:brightness-105"
                 >
                   Book Now

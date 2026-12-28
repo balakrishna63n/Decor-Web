@@ -12,7 +12,8 @@ const EXPLORE_LINKS = [
 ];
 
 export default function Footer() {
-  const { pathname } = useLocation();
+  const { pathname, search, hash } = useLocation();
+  const currentUrl = `${pathname}${search}${hash}`;
   if (
     pathname === "/login" ||
     pathname === "/login/decorator" ||
@@ -61,6 +62,7 @@ export default function Footer() {
                 <Link
                   key={link.to}
                   to={link.to}
+                  state={link.to === "/login" ? { from: currentUrl } : undefined}
                   className="text-sm text-[#F4EFE5]/80 transition-colors hover:text-[#FFFFFF]"
                 >
                   {link.label}

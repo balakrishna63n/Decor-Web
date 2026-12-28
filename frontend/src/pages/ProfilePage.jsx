@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   AlertCircle,
   CalendarDays,
@@ -19,6 +19,8 @@ import { useEventContext } from "../context/EventContext.jsx";
 
 export default function ProfilePage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const currentUrl = `${location.pathname}${location.search}${location.hash}`;
   const { session, logoutUser, updateCredentials, deleteAccount } = useEventContext();
 
   const [tab, setTab] = useState("bookings");
@@ -147,6 +149,7 @@ export default function ProfilePage() {
           </h1>
           <Link
             to="/login"
+            state={{ from: currentUrl }}
             className="inline-block w-full rounded-full bg-[#9E3024] py-2.5 text-sm font-semibold text-white"
           >
             Go to Login
@@ -157,9 +160,9 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-20 pt-8 sm:px-6 lg:px-8 space-y-6">
+    <div className="mx-auto max-w-6xl px-3.5 sm:px-6 lg:px-8 pb-20 pt-5 sm:pt-8 space-y-5 sm:space-y-6">
       {/* Header Card */}
-      <div className="rounded-3xl border border-border bg-surface p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="rounded-2xl border border-[#DDD5C8] bg-white p-4 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5 min-w-0">
           <div className="flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-2xl bg-[#9E3024] text-white font-serif text-xl sm:text-2xl font-bold">
             {(profile?.name || session.name || "U").charAt(0).toUpperCase()}
@@ -177,25 +180,25 @@ export default function ProfilePage() {
         <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
           <Link
             to="/rfq"
-            className="inline-flex items-center justify-center whitespace-nowrap rounded-full bg-[#9E3024] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#80251C]"
+            className="inline-flex items-center justify-center whitespace-nowrap rounded-full bg-[#9E3024] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#80251C]"
           >
             Custom Request
           </Link>
           <button
             type="button"
             onClick={async () => {
+              navigate("/", { replace: true });
               await logoutUser();
-              navigate("/");
             }}
-            className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-border px-3.5 py-2 text-xs font-semibold text-[#20211F] cursor-pointer hover:bg-[#F4EFE5]"
+            className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[#DDD5C8] px-3.5 py-2 text-xs font-semibold text-[#20211F] cursor-pointer hover:bg-[#F4EFE5]"
           >
             <LogOut className="h-3.5 w-3.5" /> Logout
           </button>
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+      {/* Tabs (wrap cleanly without truncating labels on mobile) */}
+      <div className="flex flex-wrap gap-2">
         {[
           { key: "bookings", label: `My Bookings (${bookings.length})`, icon: PackageCheck },
           { key: "rfqs", label: `Custom Requests (${rfqs.length})`, icon: FileText },
@@ -210,14 +213,14 @@ export default function ProfilePage() {
               setError("");
               setNotice("");
             }}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-full px-3 sm:px-4 py-2 text-[11px] sm:text-xs font-semibold transition-all cursor-pointer ${
+            className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 sm:px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${
               tab === key
-                ? "bg-[#9E3024] text-white"
-                : "border border-border bg-surface text-muted-foreground hover:text-[#20211F]"
+                ? "bg-[#9E3024] text-white shadow-xs"
+                : "border border-[#DDD5C8] bg-white text-muted-foreground hover:text-[#20211F]"
             }`}
           >
             <Icon className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate">{label}</span>
+            <span>{label}</span>
           </button>
         ))}
       </div>
@@ -242,7 +245,7 @@ export default function ProfilePage() {
       ) : tab === "profile" ? (
         <form
           onSubmit={handleSaveProfile}
-          className="rounded-3xl border border-border bg-surface p-6 space-y-4 max-w-2xl"
+          className="rounded-2xl border border-[#DDD5C8] bg-white p-4 sm:p-6 space-y-4 max-w-2xl"
         >
           <h2 className="font-serif text-xl font-semibold text-[#20211F]">Personal Information</h2>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -274,7 +277,7 @@ export default function ProfilePage() {
           <button
             type="submit"
             disabled={saving}
-            className="rounded-full bg-[#9E3024] px-6 py-2.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
+            className="w-full sm:w-auto rounded-full bg-[#9E3024] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#80251C] cursor-pointer disabled:opacity-60"
           >
             {saving ? "Saving..." : "Save Changes"}
           </button>
@@ -340,13 +343,13 @@ export default function ProfilePage() {
               {rfqs.map((r) => (
                 <div
                   key={r.id}
-                  className="rounded-2xl border border-border bg-surface p-5 space-y-2"
+                  className="rounded-2xl border border-[#DDD5C8] bg-white p-4 sm:p-5 space-y-2"
                 >
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-semibold text-sm text-[#20211F]">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <h3 className="font-semibold text-sm text-[#20211F] break-all">
                       {r.eventCategory} • {r.id}
                     </h3>
-                    <span className="rounded-full bg-[#FDF5E8] px-2.5 py-0.5 text-[11px] font-semibold text-[#B87E1A]">
+                    <span className="rounded-full bg-[#FDF5E8] px-2.5 py-0.5 text-[11px] font-semibold text-[#B87E1A] shrink-0">
                       {r.status}
                     </span>
                   </div>
@@ -381,7 +384,7 @@ export default function ProfilePage() {
                               <span className="font-semibold text-[#20211F]">
                                 {q.decoratorName || q.decoratorId}
                               </span>
-                              <span className="font-serif text-sm font-bold text-[#9E3024]">
+                              <span className="font-sans text-sm font-bold tabular-nums text-[#9E3024]">
                                 {formatINR(q.total)}
                               </span>
                             </div>
@@ -415,7 +418,7 @@ export default function ProfilePage() {
         <div className="space-y-6 max-w-2xl">
           <form
             onSubmit={handleChangePassword}
-            className="rounded-3xl border border-border bg-surface p-6 space-y-4"
+            className="rounded-2xl border border-[#DDD5C8] bg-white p-4 sm:p-6 space-y-4"
           >
             <h2 className="font-serif text-xl font-semibold text-[#20211F]">Change Password</h2>
             <input
@@ -437,13 +440,13 @@ export default function ProfilePage() {
             <button
               type="submit"
               disabled={saving}
-              className="rounded-full bg-[#9E3024] px-6 py-2.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
+              className="w-full sm:w-auto rounded-full bg-[#9E3024] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#80251C] cursor-pointer disabled:opacity-60"
             >
               Update Password
             </button>
           </form>
 
-          <div className="rounded-3xl border border-red-200 bg-red-50/50 p-6 space-y-3">
+          <div className="rounded-2xl border border-red-200 bg-red-50/50 p-4 sm:p-6 space-y-3">
             <h2 className="font-serif text-lg font-semibold text-red-800">Danger Zone</h2>
             <p className="text-xs text-red-700">
               Deleting your account permanently removes your profile data.
@@ -451,7 +454,7 @@ export default function ProfilePage() {
             <button
               type="button"
               onClick={handleDeleteAccount}
-              className="inline-flex items-center gap-1.5 rounded-full bg-red-600 px-5 py-2 text-xs font-semibold text-white cursor-pointer hover:bg-red-700"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-full bg-red-600 px-5 py-2 text-xs font-semibold text-white cursor-pointer hover:bg-red-700"
             >
               <Trash2 className="h-3.5 w-3.5" /> Delete My Account
             </button>

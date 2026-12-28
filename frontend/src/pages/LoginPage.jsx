@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   AlertCircle,
   ArrowLeft,
@@ -15,9 +15,58 @@ import { useEventContext } from "../context/EventContext.jsx";
 import SilkWaveBackground from "../components/SilkWaveBackground.jsx";
 import BrandLogo from "../components/BrandLogo.jsx";
 
+const RETURN_STORAGE_KEY = "ftk_return_to";
+const AUTH_PATHS = [
+  "/login",
+  "/login/decorator",
+  "/login/admin",
+  "/decorator/register",
+  "/register/decorator",
+];
+
+function getSafeReturnPath(candidate) {
+  if (typeof candidate !== "string") return "/";
+  const trimmed = candidate.trim();
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//")) return "/";
+  const basePath = trimmed.split("?")[0].split("#")[0];
+  if (AUTH_PATHS.includes(basePath)) return "/";
+  return trimmed;
+}
+
 export default function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { registerCustomer, loginCustomer } = useEventContext();
+
+  const rawFrom =
+    location.state?.from ||
+    (() => {
+      try {
+        return sessionStorage.getItem(RETURN_STORAGE_KEY) || "";
+      } catch {
+        return "";
+      }
+    })();
+  const returnTo = getSafeReturnPath(rawFrom);
+
+  useEffect(() => {
+    if (location.state?.from) {
+      try {
+        sessionStorage.setItem(RETURN_STORAGE_KEY, getSafeReturnPath(location.state.from));
+      } catch {
+        // ignore storage errors
+      }
+    }
+  }, [location.state]);
+
+  const redirectAfterAuth = () => {
+    try {
+      sessionStorage.removeItem(RETURN_STORAGE_KEY);
+    } catch {
+      // ignore storage errors
+    }
+    navigate(returnTo, { replace: true });
+  };
 
   const [mode, setMode] = useState("login");
   const [error, setError] = useState("");
@@ -51,7 +100,7 @@ export default function LoginPage() {
       setError(res.error || "Invalid email or password.");
       return;
     }
-    navigate("/");
+    redirectAfterAuth();
   };
 
   const handleCustomerRegister = async (e) => {
@@ -70,7 +119,7 @@ export default function LoginPage() {
         phone: custPhone.trim(),
         city: custCity.trim(),
       });
-      navigate("/");
+      redirectAfterAuth();
     } catch (err) {
       setError(err.message || "Registration failed.");
     } finally {
@@ -89,11 +138,11 @@ export default function LoginPage() {
       <main className="relative z-10 w-full max-w-md space-y-3 animate-fade-up">
         <div className="flex items-center">
           <Link
-            to="/"
+            to={returnTo}
             className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-[#20211F]/75 hover:bg-white/80 hover:text-[#20211F] transition-all"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Back to Home
+            {returnTo !== "/" ? "Back" : "Back to Home"}
           </Link>
         </div>
 

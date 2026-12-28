@@ -31,7 +31,7 @@ export default function DecoratorLoginPage() {
     "h-11 w-full rounded-xl border border-border bg-[#F4EFE5]/60 text-sm text-[#20211F] placeholder:text-[#20211F]/40 outline-none transition-all focus:border-[#9E3024] focus:bg-white focus:ring-3 focus:ring-[#9E3024]/15";
 
   return (
-    <div className="relative min-h-screen flex flex-col items-center justify-center px-4 py-8 sm:px-6 overflow-hidden">
+    <div className="relative min-h-[100dvh] flex flex-col items-center justify-center px-3.5 py-6 sm:px-6 sm:py-8 overflow-x-hidden">
       <SilkWaveBackground />
 
       <main className="relative z-10 w-full max-w-md space-y-3 animate-fade-up">
@@ -45,18 +45,18 @@ export default function DecoratorLoginPage() {
           </Link>
         </div>
 
-        <div className="w-full rounded-2xl border border-[#DDD5C8] bg-white p-7 sm:p-9 shadow-[0_12px_40px_-12px_rgba(36,56,74,0.10)]">
-          <div className="text-center space-y-2 mb-6">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#20211F] text-[#9E3024]">
-              <Building2 className="h-6 w-6" />
+        <div className="w-full rounded-2xl border border-[#DDD5C8] bg-white p-5 sm:p-9 shadow-[0_12px_40px_-12px_rgba(36,56,74,0.10)]">
+          <div className="text-center space-y-1.5 sm:space-y-2 mb-5 sm:mb-6">
+            <div className="mx-auto flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-2xl bg-[#20211F] text-[#C99A36]">
+              <Building2 className="h-5 w-5 sm:h-6 sm:w-6" />
             </div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9E3024]">
+            <p className="text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9E3024]">
               Studio Portal
             </p>
-            <h1 className="font-serif text-3xl font-semibold tracking-tight text-[#20211F]">
+            <h1 className="font-serif text-[23px] leading-tight sm:text-3xl font-semibold tracking-tight text-[#20211F]">
               Decorator Sign In
             </h1>
-            <p className="text-xs leading-relaxed text-muted-foreground">
+            <p className="mx-auto max-w-[260px] sm:max-w-none text-xs leading-relaxed text-muted-foreground">
               Sign in to manage your studio, quotes, and event bookings.
             </p>
           </div>
@@ -126,17 +126,17 @@ export default function DecoratorLoginPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="mt-2 h-11 w-full rounded-[10px] bg-[#9E3024] text-[14px] font-semibold text-white shadow-sm transition-colors hover:bg-[#80251C] active:scale-[0.99] disabled:opacity-60 cursor-pointer"
+              className="mt-2 h-11 w-full rounded-[10px] bg-[#9E3024] px-4 text-[13.5px] sm:text-[14px] font-semibold text-white shadow-sm transition-colors hover:bg-[#80251C] active:scale-[0.99] disabled:opacity-60 cursor-pointer"
             >
               {submitting ? "Signing in..." : "Sign In to Decorator Portal"}
             </button>
           </form>
 
-          <div className="mt-6 pt-5 border-t border-[#DDD5C8] text-center text-xs text-muted-foreground">
-            New decorator studio?{" "}
+          <div className="mt-5 sm:mt-6 pt-4 sm:pt-5 border-t border-[#DDD5C8] flex flex-wrap items-center justify-center gap-x-1 gap-y-0.5 text-center text-xs text-muted-foreground">
+            <span>New decorator studio?</span>
             <Link
               to="/decorator/register"
-              className="font-semibold text-[#9E3024] hover:text-[#b87e1b] hover:underline underline-offset-4"
+              className="whitespace-nowrap font-semibold text-[#9E3024] hover:text-[#80251C] hover:underline underline-offset-4"
             >
               Register as Decorator
             </Link>

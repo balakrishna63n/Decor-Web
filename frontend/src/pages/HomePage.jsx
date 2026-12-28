@@ -18,6 +18,7 @@ import { useEventContext } from "../context/EventContext.jsx";
 export default function HomePage() {
   const navigate = useNavigate();
   const {
+    session,
     setSelectedCategory,
     decoratorsList,
     packages,
@@ -38,16 +39,16 @@ export default function HomePage() {
 
   const matchedPackages = searchText.trim()
     ? packages.filter((p) => {
-        const q = searchText.trim().toLowerCase();
-        const catMatch = searchCat === "all" || p.category === searchCat;
-        return (
-          catMatch &&
-          ((p.title ?? "").toLowerCase().includes(q) ||
-            (p.category ?? "").toLowerCase().includes(q) ||
-            (p.location ?? "").toLowerCase().includes(q) ||
-            (p.decoratorName ?? "").toLowerCase().includes(q))
-        );
-      })
+      const q = searchText.trim().toLowerCase();
+      const catMatch = searchCat === "all" || p.category === searchCat;
+      return (
+        catMatch &&
+        ((p.title ?? "").toLowerCase().includes(q) ||
+          (p.category ?? "").toLowerCase().includes(q) ||
+          (p.location ?? "").toLowerCase().includes(q) ||
+          (p.decoratorName ?? "").toLowerCase().includes(q))
+      );
+    })
     : [];
 
   const approvedDecorators = decoratorsList.filter((d) => d.status === "Approved");
@@ -238,7 +239,7 @@ export default function HomePage() {
         </a>
       </section>
 
-      <div id="collections" className="mx-auto mt-10 max-w-7xl px-4 sm:px-6 lg:px-8 space-y-14 scroll-mt-24">
+      <div id="collections" className="mx-auto mt-10 max-w-[1440px] px-4 sm:px-6 lg:px-10 space-y-14 scroll-mt-24">
         {error && (
           <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
             {error}
@@ -262,10 +263,10 @@ export default function HomePage() {
               Loading occasions...
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3 lg:gap-14 xl:gap-16">
               {categoriesList
                 .filter((c) => c.active !== false)
-                .map((cat) => {
+                .map((cat, idx) => {
                   const fallbackBySlug = {
                     wedding: "/images/wedding-1.jpg",
                     birthday: "/images/hero-balloons.jpg",
@@ -282,22 +283,28 @@ export default function HomePage() {
                     <button
                       key={cat.id}
                       onClick={() => openCategory(cat.slug)}
-                      className="group relative aspect-[4/3] w-full overflow-hidden rounded-none border border-[#DDD5C8] bg-white text-center shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md cursor-pointer"
+                      style={{ animationDelay: `${idx * 70}ms` }}
+                      className="animate-fade-up group relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DDD5C8] bg-white text-center shadow-sm transition-all duration-500 ease-out hover:-translate-y-1.5 hover:border-[#C99A36]/75 hover:shadow-[0_18px_38px_-14px_rgba(32,33,31,0.3)] cursor-pointer"
                     >
                       <img
                         src={catImg}
                         alt={cat.label}
                         referrerPolicy="no-referrer"
                         onError={() => markImageFailed(`cat-${cat.id}`)}
-                        className="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
+                        className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-110"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#20211F]/80 via-[#20211F]/20 to-transparent" />
-                      <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-2.5 p-5">
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#20211F]/85 via-[#20211F]/20 to-transparent transition-opacity duration-500 group-hover:from-[#20211F]/90" />
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-2.5 rounded-xl border border-white/20 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+                      />
+                      <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-2.5 p-5 transition-transform duration-500 ease-out group-hover:-translate-y-1">
                         <p className="font-serif text-xl sm:text-2xl font-semibold text-white drop-shadow-xs">
                           {cat.label}
                         </p>
-                        <span className="inline-block rounded-full bg-white/95 px-5 py-1.5 text-[12px] font-semibold uppercase tracking-wider text-[#9E3024] shadow-xs transition-colors duration-200 group-hover:bg-[#9E3024] group-hover:text-white">
-                          Explore Now
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-5 py-1.5 text-[12px] font-semibold uppercase tracking-wider text-[#9E3024] shadow-sm transition-all duration-300 group-hover:bg-[#9E3024] group-hover:text-white">
+                          <span>Explore Now</span>
+                          <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" />
                         </span>
                       </div>
                     </button>
@@ -326,7 +333,7 @@ export default function HomePage() {
               {loading ? "Loading verified studios..." : "No approved decorator studios listed yet."}
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {approvedDecorators.map((dec) => {
                 const rawBanner =
                   dec.bannerImage || dec.featuredPortfolioImage || dec.previousPhotos?.[0] || "";
@@ -345,38 +352,35 @@ export default function HomePage() {
                 return (
                   <div
                     key={dec.id}
-                    className="group relative flex flex-col overflow-hidden rounded-none border border-[#DDD5C8] bg-white shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
+                    className="group flex flex-col overflow-hidden rounded-2xl border border-[#DDD5C8] bg-white shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-[#C99A36]/75 hover:shadow-[0_14px_30px_-12px_rgba(32,33,31,0.2)]"
                   >
-                    <div className="relative h-32 w-full overflow-hidden bg-[#20211F] shrink-0">
+                    <div className="relative h-36 w-full overflow-hidden bg-[#20211F] shrink-0">
                       {bannerImg ? (
                         <img
                           src={bannerImg}
                           alt={`${dec.studioName} showcase`}
                           onError={() => markImageFailed(`banner-${dec.id}`)}
-                          className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                          className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
                         />
                       ) : (
                         <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#2B2C29] to-[#20211F] font-serif text-2xl font-semibold text-[#F4EFE5]/30">
                           {dec.studioName?.charAt(0)?.toUpperCase() || "D"}
                         </div>
                       )}
-                      <div
-                        aria-hidden="true"
-                        className="absolute inset-0 bg-gradient-to-t from-[#20211F]/55 via-[#20211F]/10 to-transparent"
-                      />
-                      <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-semibold text-[#20211F] shadow-xs backdrop-blur-xs">
+                      <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-semibold text-[#20211F] shadow-xs backdrop-blur-xs">
                         <BadgeCheck className="h-3 w-3 text-emerald-600" />
-                        Verified Studio
+                        Verified
                       </span>
-                      <span className="absolute right-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-full bg-black/30 text-white backdrop-blur-xs">
-                        <Heart className="h-3 w-3" />
+                      <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-semibold text-[#20211F] shadow-xs backdrop-blur-xs">
+                        <Star className="h-2.5 w-2.5 fill-[#C99A36] text-[#C99A36]" />
+                        4.9
                       </span>
                     </div>
 
-                    <div className="relative px-4 pb-4 flex flex-1 flex-col justify-between">
-                      <div>
-                        <div className="-mt-6 mb-2 flex items-end justify-between gap-2">
-                          <div className="h-12 w-12 overflow-hidden rounded-xl border-[3px] border-white bg-[#F4EFE5] shadow-sm shrink-0 flex items-center justify-center">
+                    <div className="flex flex-1 flex-col justify-between p-4 gap-3.5">
+                      <div className="space-y-2.5">
+                        <div className="flex items-center gap-2.5">
+                          <div className="h-10 w-10 overflow-hidden rounded-full border border-[#DDD5C8] bg-[#F4EFE5] shrink-0 flex items-center justify-center">
                             {avatarImg ? (
                               <img
                                 src={avatarImg}
@@ -385,51 +389,46 @@ export default function HomePage() {
                                 className="h-full w-full object-cover"
                               />
                             ) : (
-                              <span className="font-serif text-lg font-bold text-[#9E3024]">
+                              <span className="font-serif text-sm font-bold text-[#9E3024]">
                                 {dec.studioName?.charAt(0)?.toUpperCase() || "D"}
                               </span>
                             )}
                           </div>
-
-                          <div className="inline-flex items-center gap-1 rounded-full bg-[#F4EFE5] border border-[#DDD5C8] px-2 py-0.5 text-[10px] font-semibold text-[#20211F]">
-                            <Star className="h-2.5 w-2.5 fill-[#C99A36] text-[#C99A36]" />
-                            <span>4.9</span>
-                            <span className="font-normal text-muted-foreground">(120)</span>
+                          <div className="min-w-0">
+                            <h3 className="truncate text-[15px] font-semibold text-[#20211F] leading-snug">
+                              {dec.studioName}
+                            </h3>
+                            <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                              <MapPin className="h-3 w-3 text-[#9E3024] shrink-0" />
+                              <span className="truncate">
+                                {[dec.ownerName, cityLabel].filter(Boolean).join(" • ") || "Verified Studio"}
+                              </span>
+                            </p>
                           </div>
                         </div>
 
-                        <div className="space-y-0.5">
-                          <h3 className="truncate text-[15px] font-semibold text-[#20211F] leading-snug">
-                            {dec.studioName}
-                          </h3>
-                          <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                            <MapPin className="h-3 w-3 text-[#9E3024] shrink-0" />
-                            <span className="truncate">
-                              {[dec.ownerName, cityLabel].filter(Boolean).join(" • ") || "Verified Studio"}
-                            </span>
-                          </p>
-                        </div>
-
-                        <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                        <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
                           {dec.businessDetails ||
                             `Curated wedding, reception, and bespoke event styling${cityLabel ? ` in ${cityLabel}` : ""}.`}
                         </p>
                       </div>
 
-                      <div className="mt-3 space-y-2.5">
-                        <div className="flex items-center justify-between rounded-lg border border-[#DDD5C8] bg-[#F4EFE5]/60 px-3 py-1.5">
-                          <span className="text-[11px] text-muted-foreground">Packages from</span>
-                          <span className="text-xs font-bold text-[#20211F]">
-                            {minPrice !== null ? formatINR(minPrice) : "Custom quote"}
-                          </span>
+                      <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#DDD5C8]/70">
+                        <div className="min-w-0">
+                          <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                            Starting at
+                          </p>
+                          <p className="text-sm font-bold text-[#20211F] truncate">
+                            {minPrice !== null ? formatINR(minPrice) : "Custom"}
+                          </p>
                         </div>
 
                         <Link
                           to={`/decorators/${dec.id}`}
-                          className="group/btn flex w-full items-center justify-center gap-1.5 rounded-none bg-[#9E3024] py-2 text-[13px] font-semibold text-white shadow-xs transition-colors hover:bg-[#80251C]"
+                          className="group/btn inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#9E3024]/35 bg-white px-3.5 py-2 text-xs font-semibold text-[#9E3024] shadow-2xs transition-all duration-300 hover:border-[#9E3024] hover:bg-[#9E3024] hover:text-white"
                         >
-                          View Profile
-                          <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover/btn:translate-x-1" />
+                          View
+                          <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover/btn:translate-x-0.5" />
                         </Link>
                       </div>
                     </div>
@@ -463,11 +462,11 @@ export default function HomePage() {
           </div>
 
           {packages.length === 0 ? (
-            <div className="rounded-none border border-dashed border-[#DDD5C8] bg-white p-10 text-center text-sm text-muted-foreground">
+            <div className="rounded-2xl border border-dashed border-[#DDD5C8] bg-white p-10 text-center text-sm text-muted-foreground">
               {loading ? "Loading packages..." : "No decoration packages available yet."}
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {packages.map((pkg) => {
                 const rawPkgImg = pkg.image || pkg.photos?.[0] || "/images/wedding-1.jpg";
                 const pkgImg = failedImages[`pkg-${pkg.id}`]
@@ -477,27 +476,27 @@ export default function HomePage() {
                 return (
                   <div
                     key={pkg.id}
-                    className="group flex flex-col overflow-hidden rounded-none border border-[#DDD5C8] bg-white shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
+                    className="group flex flex-col overflow-hidden rounded-2xl border border-[#DDD5C8] bg-white shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-[#C99A36]/75 hover:shadow-[0_14px_30px_-12px_rgba(32,33,31,0.2)]"
                   >
-                    <div className="relative h-36 w-full overflow-hidden bg-[#F4EFE5] shrink-0">
+                    <div className="relative h-40 w-full overflow-hidden bg-[#F4EFE5] shrink-0">
                       <img
                         src={pkgImg}
                         alt={pkg.title}
                         onError={() => markImageFailed(`pkg-${pkg.id}`)}
-                        className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                        className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
                       />
                       {pkg.category && (
-                        <span className="absolute left-2.5 top-2.5 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-semibold capitalize text-[#20211F] shadow-xs backdrop-blur-xs">
+                        <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-semibold capitalize text-[#20211F] shadow-xs backdrop-blur-xs">
                           {pkg.category}
                         </span>
                       )}
-                      <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-semibold text-[#20211F] shadow-xs backdrop-blur-xs">
+                      <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-semibold text-[#20211F] shadow-xs backdrop-blur-xs">
                         <Star className="h-2.5 w-2.5 fill-[#C99A36] text-[#C99A36]" />
                         {pkg.rating || "4.9"}
                       </span>
                     </div>
 
-                    <div className="flex flex-1 flex-col justify-between p-4 gap-3">
+                    <div className="flex flex-1 flex-col justify-between p-4 gap-3.5">
                       <div className="space-y-1">
                         <h3 className="text-[15px] font-semibold text-[#20211F] leading-snug line-clamp-1">
                           {pkg.title}
@@ -510,21 +509,27 @@ export default function HomePage() {
                             </span>
                           </p>
                         )}
-                        <p className="pt-0.5 text-sm font-bold text-[#9E3024]">
-                          {formatINR(pkg.price)}
-                          <span className="ml-1 text-[11px] font-normal text-muted-foreground">
-                            onwards
-                          </span>
-                        </p>
                       </div>
 
-                      <Link
-                        to={`/book/${pkg.id}`}
-                        className="group/btn flex w-full items-center justify-center gap-1.5 rounded-none bg-[#9E3024] py-2 text-[13px] font-semibold text-white shadow-xs transition-colors hover:bg-[#80251C]"
-                      >
-                        Book Now
-                        <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover/btn:translate-x-1" />
-                      </Link>
+                      <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#DDD5C8]/70">
+                        <div className="min-w-0">
+                          <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                            Onwards
+                          </p>
+                          <p className="text-sm font-bold text-[#9E3024] truncate">
+                            {formatINR(pkg.price)}
+                          </p>
+                        </div>
+
+                        <Link
+                          to={session ? `/book/${pkg.id}` : "/login"}
+                          state={session ? undefined : { from: `/book/${pkg.id}` }}
+                          className="group/btn inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#9E3024]/35 bg-white px-3.5 py-2 text-xs font-semibold text-[#9E3024] shadow-2xs transition-all duration-300 hover:border-[#9E3024] hover:bg-[#9E3024] hover:text-white"
+                        >
+                          Book Now
+                          <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover/btn:translate-x-0.5" />
+                        </Link>
+                      </div>
                     </div>
                   </div>
                 );

@@ -138,25 +138,32 @@ export function EventProvider({ children }) {
     let active = true;
     async function init() {
       setLoading(true);
-      await loadPublicBootstrap();
-      try {
-        const sessionRes = await api.get("/auth/session");
-        if (active && sessionRes?.session) {
+      const [, sessionResult] = await Promise.allSettled([
+        loadPublicBootstrap(),
+        api.get("/auth/session"),
+      ]);
+      if (!active) return;
+
+      if (sessionResult.status === "fulfilled") {
+        const sessionRes = sessionResult.value;
+        if (sessionRes?.session) {
           setSession(sessionRes.session);
           await loadAuthenticatedData(sessionRes.session);
         } else {
           setStoredToken("");
         }
-      } catch (err) {
-        if (err.status !== 401 && active) {
-          setError(err.message || "Failed to verify session.");
+      } else {
+        const err = sessionResult.reason;
+        if (err?.status === 401 || err?.status === 403) {
+          setStoredToken("");
+        } else if (err?.status !== 401) {
+          setError(err?.message || "Failed to verify session.");
         }
-        setStoredToken("");
-      } finally {
-        if (active) {
-          setAuthReady(true);
-          setLoading(false);
-        }
+      }
+
+      if (active) {
+        setAuthReady(true);
+        setLoading(false);
       }
     }
     init();
@@ -259,10 +266,10 @@ export function EventProvider({ children }) {
         setSession((prev) =>
           prev
             ? {
-                ...prev,
-                email: res.user.email || prev.email,
-                name: res.user.name || res.user.studioName || prev.name,
-              }
+              ...prev,
+              email: res.user.email || prev.email,
+              name: res.user.name || res.user.studioName || prev.name,
+            }
             : prev
         );
       }

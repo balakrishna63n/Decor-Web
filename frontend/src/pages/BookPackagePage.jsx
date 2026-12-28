@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   AlertCircle,
   ArrowLeft,
@@ -38,6 +38,8 @@ function formatCountdown(ms) {
 export default function BookPackagePage() {
   const { packageId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const currentUrl = `${location.pathname}${location.search}${location.hash}`;
   const { packages, decoratorsList, session, publicSettings, placeDecoratorOrder } =
     useEventContext();
 
@@ -185,7 +187,7 @@ export default function BookPackagePage() {
 
   const handleCheckAndLockSlot = async () => {
     if (!session) {
-      navigate("/login");
+      navigate("/login", { state: { from: currentUrl } });
       return;
     }
     if (!eventDate) {
@@ -337,7 +339,7 @@ export default function BookPackagePage() {
   const handleConfirmBooking = async (e) => {
     e.preventDefault();
     if (!session) {
-      navigate("/login");
+      navigate("/login", { state: { from: currentUrl } });
       return;
     }
     if (
@@ -557,6 +559,7 @@ export default function BookPackagePage() {
             </p>
             <Link
               to="/login"
+              state={{ from: currentUrl }}
               className="inline-block rounded-xl bg-[#9E3024] px-6 py-2.5 text-xs font-semibold text-white"
             >
               Sign In / Register

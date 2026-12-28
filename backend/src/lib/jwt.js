@@ -27,7 +27,7 @@ export function verifyRefreshToken(token) {
 export function getCookieOptions(maxAgeMs) {
   return {
     httpOnly: true,
-    sameSite: "lax",
+    sameSite: config.isProduction ? "none" : "lax",
     secure: config.isProduction,
     path: "/",
     ...(typeof maxAgeMs === "number" ? { maxAge: maxAgeMs } : {}),
@@ -42,8 +42,13 @@ export function setAuthCookies(res, accessToken, refreshToken) {
 }
 
 export function clearAuthCookies(res) {
-  res.clearCookie(ACCESS_COOKIE_NAME, { path: "/" });
-  res.clearCookie(REFRESH_COOKIE_NAME, { path: "/" });
+  const opts = {
+    path: "/",
+    sameSite: config.isProduction ? "none" : "lax",
+    secure: config.isProduction,
+  };
+  res.clearCookie(ACCESS_COOKIE_NAME, opts);
+  res.clearCookie(REFRESH_COOKIE_NAME, opts);
 }
 
 export function extractAccessToken(req) {

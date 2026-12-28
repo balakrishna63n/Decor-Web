@@ -36,7 +36,7 @@ const BOOKING_STAGES = [
 
 export default function DecoratorPage() {
   const navigate = useNavigate();
-  const { session, logoutUser, categoriesList } = useEventContext();
+  const { session, authReady, logoutUser, categoriesList } = useEventContext();
   const activeCategories = categoriesList.filter((c) => c.active !== false);
 
   const [tab, setTab] = useState("overview");
@@ -69,6 +69,16 @@ export default function DecoratorPage() {
   const [quoteMessage, setQuoteMessage] = useState("");
 
   const loadWorkspace = useCallback(async (silent = false) => {
+    if (!authReady) {
+      return (
+        <div className="min-h-screen bg-[#F4EFE5] flex items-center justify-center px-4">
+          <div className="max-w-md w-full rounded-2xl border border-[#DDD5C8] bg-white p-8 shadow-sm text-center text-sm text-[#20211F]/70">
+            Restoring studio session...
+          </div>
+        </div>
+      );
+    }
+
     if (!session || session.role !== "decorator") {
       setLoading(false);
       return;
@@ -206,13 +216,13 @@ export default function DecoratorPage() {
       setWorkspace((prev) =>
         prev
           ? {
-              ...prev,
-              bookings: (prev.bookings || []).map((b) =>
-                b.id === booking.id
-                  ? { ...b, workflowStage: nextStage, status: nextStatus }
-                  : b
-              ),
-            }
+            ...prev,
+            bookings: (prev.bookings || []).map((b) =>
+              b.id === booking.id
+                ? { ...b, workflowStage: nextStage, status: nextStatus }
+                : b
+            ),
+          }
           : prev
       );
       setNotice(`Booking ${booking.id} updated: ${nextStage} completed.`);
@@ -242,13 +252,13 @@ export default function DecoratorPage() {
       setWorkspace((prev) =>
         prev
           ? {
-              ...prev,
-              bookings: (prev.bookings || []).map((b) =>
-                b.id === booking.id
-                  ? { ...b, workflowStage: "Upload Photos", status: "Photos Uploaded" }
-                  : b
-              ),
-            }
+            ...prev,
+            bookings: (prev.bookings || []).map((b) =>
+              b.id === booking.id
+                ? { ...b, workflowStage: "Upload Photos", status: "Photos Uploaded" }
+                : b
+            ),
+          }
           : prev
       );
       setNotice(`Setup photo uploaded & Upload Photos completed for ${booking.id}.`);
@@ -259,6 +269,16 @@ export default function DecoratorPage() {
       setUpdatingBookingId("");
     }
   };
+
+  if (!authReady) {
+    return (
+      <div className="min-h-screen bg-[#F4EFE5] flex items-center justify-center px-4">
+        <div className="max-w-md w-full rounded-2xl border border-[#DDD5C8] bg-white p-8 shadow-sm text-center text-sm text-[#20211F]/70">
+          Restoring studio session...
+        </div>
+      </div>
+    );
+  }
 
   if (!session || session.role !== "decorator") {
     return (
@@ -330,11 +350,10 @@ export default function DecoratorPage() {
                   setTab(key);
                   setMobileNavOpen(false);
                 }}
-                className={`flex w-full items-center justify-between rounded-[10px] px-3.5 py-2.5 text-xs font-semibold transition-colors cursor-pointer ${
-                  active
-                    ? "bg-[#9E3024] text-white shadow-xs"
-                    : "text-[#20211F]/75 hover:bg-[#F4EFE5] hover:text-[#20211F]"
-                }`}
+                className={`flex w-full items-center justify-between rounded-[10px] px-3.5 py-2.5 text-xs font-semibold transition-colors cursor-pointer ${active
+                  ? "bg-[#9E3024] text-white shadow-xs"
+                  : "text-[#20211F]/75 hover:bg-[#F4EFE5] hover:text-[#20211F]"
+                  }`}
               >
                 <span className="flex items-center gap-2.5">
                   <Icon className={`h-4 w-4 ${active ? "text-white" : "text-[#20211F]/55"}`} />
@@ -342,9 +361,8 @@ export default function DecoratorPage() {
                 </span>
                 {typeof count === "number" && (
                   <span
-                    className={`text-[11px] ${
-                      active ? "text-white/85" : "text-[#20211F]/50"
-                    }`}
+                    className={`text-[11px] ${active ? "text-white/85" : "text-[#20211F]/50"
+                      }`}
                   >
                     {count}
                   </span>
@@ -373,8 +391,8 @@ export default function DecoratorPage() {
           <button
             type="button"
             onClick={async () => {
+              navigate("/", { replace: true });
               await logoutUser();
-              navigate("/");
             }}
             className="inline-flex items-center justify-center gap-1 rounded-[10px] bg-[#9E3024] py-2 text-[11px] font-semibold text-white hover:bg-[#80251C] transition-colors cursor-pointer"
           >
@@ -429,13 +447,12 @@ export default function DecoratorPage() {
           </div>
 
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold border ${
-              dec?.status === "Approved"
-                ? "bg-emerald-50 border-emerald-200 text-emerald-700"
-                : dec?.status === "Rejected"
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold border ${dec?.status === "Approved"
+              ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+              : dec?.status === "Rejected"
                 ? "bg-red-50 border-red-200 text-red-700"
                 : "bg-amber-50 border-amber-200 text-amber-800"
-            }`}
+              }`}
           >
             <ShieldCheck className="h-3.5 w-3.5" />
             KYC: {dec?.status || "Pending"}
@@ -501,8 +518,8 @@ export default function DecoratorPage() {
                     r.minBudget || r.maxBudget
                       ? `${formatINR(r.minBudget || 0)} – ${formatINR(r.maxBudget || r.minBudget || 0)}`
                       : r.budget
-                      ? formatINR(r.budget)
-                      : "Not specified";
+                        ? formatINR(r.budget)
+                        : "Not specified";
                   const leadPhotos = [
                     ...(Array.isArray(r.moodboardImages) ? r.moodboardImages : []),
                     ...(Array.isArray(r.venueImages) ? r.venueImages : []),
@@ -620,11 +637,10 @@ export default function DecoratorPage() {
                             • RFQ: {q.rfqId}
                           </span>
                           <span
-                            className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${
-                              q.status === "Accepted"
-                                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                                : "border-[#E8BC60]/40 bg-[#FDF5E8] text-[#B87E1A]"
-                            }`}
+                            className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${q.status === "Accepted"
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                              : "border-[#E8BC60]/40 bg-[#FDF5E8] text-[#B87E1A]"
+                              }`}
                           >
                             {q.status || "Submitted"}
                           </span>
@@ -870,18 +886,17 @@ export default function DecoratorPage() {
                       {/* Clean Wrapping Step Progress Pills */}
                       <div className="flex flex-wrap items-center gap-2 border-t border-[#DDD5C8] pt-3">
                         {BOOKING_STAGES.map((stage, idx) => {
-                          const done = idx < currentIdx || isClosed;
-                          const active = idx === currentIdx && !isClosed;
+                          const done = idx <= currentIdx || isClosed;
+                          const active = idx === currentIdx + 1 && !isClosed;
                           return (
                             <span
                               key={stage}
-                              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold ${
-                                done
-                                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                                  : active
+                              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold ${done
+                                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                                : active
                                   ? "border-[#9E3024] bg-[#FDF5E8] text-[#B87E1A]"
                                   : "border-[#DDD5C8] bg-[#F8FAFC] text-[#20211F]/45"
-                              }`}
+                                }`}
                             >
                               {done ? "✓" : `${idx + 1}.`} {stage}
                             </span>

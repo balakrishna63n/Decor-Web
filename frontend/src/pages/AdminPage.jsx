@@ -37,6 +37,7 @@ export default function AdminPage() {
   const navigate = useNavigate();
   const {
     session,
+    authReady,
     logoutUser,
     categoriesList,
     packages,
@@ -97,6 +98,16 @@ export default function AdminPage() {
   const isSuperAdmin = session?.role === "admin" && session?.adminRole === "super_admin";
 
   const loadDashboard = useCallback(async () => {
+    if (!authReady) {
+      return (
+        <div className="min-h-screen bg-[#F4EFE5] flex items-center justify-center px-4">
+          <div className="max-w-md w-full rounded-2xl border border-[#DDD5C8] bg-white p-8 shadow-sm text-center text-sm text-[#20211F]/70">
+            Restoring admin session...
+          </div>
+        </div>
+      );
+    }
+
     if (!session || session.role !== "admin") {
       setLoading(false);
       return;
@@ -442,6 +453,16 @@ export default function AdminPage() {
       setError(err.message || "Failed to create policy exception.");
     }
   };
+
+  if (!authReady) {
+    return (
+      <div className="min-h-screen bg-[#F4EFE5] flex items-center justify-center px-4">
+        <div className="max-w-md w-full rounded-2xl border border-[#DDD5C8] bg-white p-8 shadow-sm text-center text-sm text-[#20211F]/70">
+          Restoring admin session...
+        </div>
+      </div>
+    );
+  }
 
   if (!session || session.role !== "admin") {
     return (
@@ -870,7 +891,7 @@ export default function AdminPage() {
                       {editingBannerId ? "Edit Carousel Banner" : "Add Carousel Banner"}
                     </h3>
                     <p className="text-[11px] text-[#20211F]/55">
-                      Master data served publicly at GET /api/v1/banners for the mobile app.
+                      Manage promotional carousel banners for the mobile app.
                     </p>
                   </div>
                   {editingBannerId && (
@@ -974,8 +995,8 @@ export default function AdminPage() {
                       {bannerUploading
                         ? "Uploading..."
                         : bannerImage
-                        ? "Change Banner Image"
-                        : "Upload Banner Image"}
+                          ? "Change Banner Image"
+                          : "Upload Banner Image"}
                       <input
                         type="file"
                         accept="image/*"
@@ -1016,8 +1037,8 @@ export default function AdminPage() {
                       {bannerSaving
                         ? "Saving..."
                         : editingBannerId
-                        ? "Update Banner"
-                        : "Add Banner"}
+                          ? "Update Banner"
+                          : "Add Banner"}
                     </button>
                   </div>
                 </div>
@@ -1054,11 +1075,10 @@ export default function AdminPage() {
                           Order #{b.displayOrder ?? 1}
                         </span>
                         <span
-                          className={`absolute right-3 top-3 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
-                            b.active !== false
-                              ? "bg-emerald-100 text-emerald-800"
-                              : "bg-slate-200 text-slate-700"
-                          }`}
+                          className={`absolute right-3 top-3 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${b.active !== false
+                            ? "bg-emerald-100 text-emerald-800"
+                            : "bg-slate-200 text-slate-700"
+                            }`}
                         >
                           {b.active !== false ? "Active" : "Inactive"}
                         </span>
@@ -1080,11 +1100,10 @@ export default function AdminPage() {
                           <button
                             type="button"
                             onClick={() => handleToggleBannerStatus(b)}
-                            className={`flex-1 inline-flex items-center justify-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer transition-colors ${
-                              b.active !== false
-                                ? "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100"
-                                : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                            }`}
+                            className={`flex-1 inline-flex items-center justify-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer transition-colors ${b.active !== false
+                              ? "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                              : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                              }`}
                           >
                             <Power className="h-3 w-3" />
                             {b.active !== false ? "Deactivate" : "Activate"}

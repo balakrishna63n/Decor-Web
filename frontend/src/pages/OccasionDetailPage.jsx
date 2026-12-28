@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
@@ -19,6 +19,8 @@ import ConfettiCanvas from "../components/ConfettiCanvas.jsx";
 export default function OccasionDetailPage() {
   const { slug = "all", id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const currentUrl = `${location.pathname}${location.search}${location.hash}`;
   const { packages, decoratorsList, session, publicSettings, placeDecoratorOrder } =
     useEventContext();
 
@@ -99,7 +101,7 @@ export default function OccasionDetailPage() {
 
   const handleLockSlot = async () => {
     if (!session) {
-      navigate("/login");
+      navigate("/login", { state: { from: currentUrl } });
       return;
     }
     if (!eventDate) {
@@ -124,7 +126,7 @@ export default function OccasionDetailPage() {
   const handleConfirm = async (e) => {
     e.preventDefault();
     if (!session) {
-      navigate("/login");
+      navigate("/login", { state: { from: currentUrl } });
       return;
     }
     if (!eventDate || !venue.trim() || !phone.trim()) {
@@ -230,7 +232,7 @@ export default function OccasionDetailPage() {
 
                 <div className="flex flex-wrap items-baseline justify-between gap-3 pt-1">
                   <div className="flex items-baseline gap-2">
-                    <span className="font-serif text-3xl font-bold text-[#20211F]">
+                    <span className="font-sans text-3xl font-bold tabular-nums tracking-tight text-[#20211F]">
                       {formatINR(totalAmount)}
                     </span>
                     <span className="text-xs text-muted-foreground capitalize">
@@ -279,7 +281,8 @@ export default function OccasionDetailPage() {
 
               <div className="border-t border-[#DDD5C8] pt-4 space-y-3">
                 <Link
-                  to={`/book/${pkg.id}`}
+                  to={session ? `/book/${pkg.id}` : "/login"}
+                  state={session ? undefined : { from: `/book/${pkg.id}` }}
                   className="block w-full bg-[#9E3024] py-3 text-center text-sm font-semibold text-white shadow-sm hover:bg-[#9E3024] transition-colors"
                 >
                   Book Now

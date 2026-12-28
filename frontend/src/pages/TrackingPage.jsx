@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import {
   Calendar,
   Camera,
@@ -26,6 +26,8 @@ const STAGE_ORDER = [
 ];
 
 export default function TrackingPage() {
+  const location = useLocation();
+  const currentUrl = `${location.pathname}${location.search}${location.hash}`;
   const { session, bookingsList } = useEventContext();
   const [activeBooking, setActiveBooking] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -69,6 +71,7 @@ export default function TrackingPage() {
           </p>
           <Link
             to="/login"
+            state={{ from: currentUrl }}
             className="inline-block w-full rounded-full bg-[#9E3024] py-2.5 text-sm font-semibold text-white"
           >
             Go to Login
@@ -162,7 +165,7 @@ export default function TrackingPage() {
           <div className="flex flex-col items-start sm:items-end gap-2">
             <div className="text-left sm:text-right">
               <p className="text-xs text-muted-foreground">Package Total</p>
-              <p className="font-serif text-2xl font-bold text-plum">
+              <p className="font-sans text-2xl font-bold tabular-nums tracking-tight text-plum">
                 {formatINR(activeBooking.totalAmount)}
               </p>
             </div>
