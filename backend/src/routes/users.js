@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { getDb } from "../lib/mongodb.js";
-import { escapeRegex, sendError } from "../lib/errors.js";
+import { sendError } from "../lib/errors.js";
+import { isEmailTaken, isValidEmail, normalizeEmail } from "../lib/accounts.js";
 import { getPermissionsForRole, normalizeAdminRole } from "../lib/rbac.js";
 import { clearAuthCookies } from "../lib/jwt.js";
 import { persistDataUrlToUpload } from "../lib/uploads.js";
@@ -73,13 +74,13 @@ router.put("/:userId", authenticate, async (req, res, next) => {
     const updates = {};
 
     if (typeof body.email === "string" && body.email.trim()) {
-      const nextEmail = body.email.trim().toLowerCase();
-      if (nextEmail !== String(doc.email || "").toLowerCase()) {
-        const emailRx = new RegExp(`^${escapeRegex(nextEmail)}$`, "i");
-        const duplicate = await db
-          .collection(col)
-          .findOne({ email: emailRx, id: { $ne: userId } });
-        if (duplicate) {
+      const nextEmail = normalizeEmail(body.email);
+      if (!isValidEmail(nextEmail)) {
+        return sendError(res, 400, "VALIDATION_ERROR", "Please enter a valid email address.");
+      }
+      if (nextEmail !== normalizeEmail(doc.email || "")) {
+        const taken = await isEmailTaken(db, nextEmail, userId);
+        if (taken) {
           return sendError(
             res,
             409,

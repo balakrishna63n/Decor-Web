@@ -3,6 +3,12 @@ import crypto from "crypto";
 import { config } from "../config/env.js";
 import { getDb } from "../lib/mongodb.js";
 import { sendError } from "../lib/errors.js";
+import {
+  pruneExpiredLocksForSlot,
+  releaseSlotReservation,
+  reserveSlotAtomically,
+} from "../lib/slots.js";
+import { calculateVenueToDecoratorDistanceKm } from "../lib/geo.js";
 import { authenticate } from "../middleware/auth.js";
 
 const router = Router();
@@ -13,70 +19,6 @@ async function releaseExpiredLocks(db) {
   await db.collection("slot_locks").deleteMany({
     expiresAt: { $lte: new Date() },
   });
-}
-
-function haversineKm(lat1, lon1, lat2, lon2) {
-  const toRad = (deg) => (deg * Math.PI) / 180;
-  const R = 6371;
-  const dLat = toRad(lat2 - lat1);
-  const dLon = toRad(lon2 - lon1);
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return Math.round(R * c * 10) / 10;
-}
-
-function calculateDistanceKm(venue, decorator) {
-  const decLat =
-    typeof decorator.lat === "number"
-      ? decorator.lat
-      : typeof decorator.latitude === "number"
-      ? decorator.latitude
-      : null;
-  const decLng =
-    typeof decorator.lng === "number"
-      ? decorator.lng
-      : typeof decorator.longitude === "number"
-      ? decorator.longitude
-      : null;
-
-  if (
-    venue.lat !== null &&
-    venue.lng !== null &&
-    decLat !== null &&
-    decLng !== null &&
-    !Number.isNaN(venue.lat) &&
-    !Number.isNaN(venue.lng) &&
-    !Number.isNaN(decLat) &&
-    !Number.isNaN(decLng)
-  ) {
-    return haversineKm(venue.lat, venue.lng, decLat, decLng);
-  }
-
-  const decPin = typeof decorator.pincode === "string" ? decorator.pincode.trim() : "";
-  const decPins = Array.isArray(decorator.pincodes)
-    ? decorator.pincodes.map((p) => String(p).trim())
-    : [];
-  if (venue.pincode && (decPin === venue.pincode || decPins.includes(venue.pincode))) {
-    return 2;
-  }
-  if (
-    venue.pincode &&
-    venue.pincode.length >= 3 &&
-    decPin.length >= 3 &&
-    decPin.slice(0, 3) === venue.pincode.slice(0, 3)
-  ) {
-    return 8;
-  }
-
-  const decCity = typeof decorator.city === "string" ? decorator.city.trim().toLowerCase() : "";
-  const vCity = typeof venue.city === "string" ? venue.city.trim().toLowerCase() : "";
-  if (vCity && decCity && (decCity === vCity || decCity.includes(vCity) || vCity.includes(decCity))) {
-    return 12;
-  }
-
-  return null;
 }
 
 // POST /api/v1/slot-locks
@@ -109,14 +51,15 @@ router.post("/", async (req, res, next) => {
         Number(decorator.serviceRadiusKm) > 0
           ? Number(decorator.serviceRadiusKm)
           : config.defaultServiceRadiusKm;
-      const distanceKm = calculateDistanceKm(
+      const distanceKm = calculateVenueToDecoratorDistanceKm(
         {
           city: typeof city === "string" ? city : "",
           pincode: typeof pincode === "string" ? pincode.trim() : "",
           lat: parsedLat,
           lng: parsedLng,
         },
-        decorator
+        decorator,
+        { fallback: null, matchCityTokens: false }
       );
       if (distanceKm !== null && distanceKm > radiusKm) {
         return sendError(
@@ -141,32 +84,32 @@ router.post("/", async (req, res, next) => {
       );
     }
 
-    const [capacityDoc, bookingsCount, activeLocks] = await Promise.all([
+    await pruneExpiredLocksForSlot(db, decoratorId, eventDate);
+
+    const [capacityDoc, existingOwnLock] = await Promise.all([
       db.collection("decorator_capacity").findOne({ decoratorId }),
-      db.collection("bookings").countDocuments({
-        decoratorId,
-        $or: [{ eventDate }, { date: eventDate }],
-      }),
       db
         .collection("slot_locks")
-        .find({ decoratorId, eventDate, expiresAt: { $gt: new Date() } })
-        .toArray(),
+        .findOne({ decoratorId, eventDate, customerId: req.user.id, expiresAt: { $gt: new Date() } }),
     ]);
 
     const maxEventsPerDay = capacityDoc?.maxEventsPerDay ?? config.defaultMaxEventsPerDay;
 
-    const ownLock = activeLocks.find((l) => l.customerId === req.user.id);
-    if (ownLock) {
+    if (existingOwnLock) {
+      const counter = await db.collection("slot_counters").findOne({ decoratorId, eventDate });
+      const activeCount = counter?.activeCount ?? 1;
       return res.json({
         ok: true,
-        lockId: ownLock.lockId,
-        expiresAt: ownLock.expiresAt,
+        lockId: existingOwnLock.lockId,
+        expiresAt: existingOwnLock.expiresAt,
         maxEventsPerDay,
-        remainingSlots: Math.max(0, maxEventsPerDay - (bookingsCount + activeLocks.length)),
+        remainingSlots: Math.max(0, maxEventsPerDay - activeCount),
       });
     }
 
-    if (bookingsCount + activeLocks.length >= maxEventsPerDay) {
+    // BUG-11: Atomically reserve slot via single-document slot_counters update
+    const reservation = await reserveSlotAtomically(db, decoratorId, eventDate, maxEventsPerDay);
+    if (!reservation.reserved) {
       return sendError(
         res,
         409,
@@ -178,22 +121,27 @@ router.post("/", async (req, res, next) => {
     const lockId = `LOCK-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
     const expiresAt = new Date(Date.now() + config.lockDurationMs);
 
-    await db.collection("slot_locks").insertOne({
-      lockId,
-      decoratorId,
-      eventDate,
-      customerId: req.user.id,
-      customerEmail: req.user.email,
-      createdAt: new Date(),
-      expiresAt,
-    });
+    try {
+      await db.collection("slot_locks").insertOne({
+        lockId,
+        decoratorId,
+        eventDate,
+        customerId: req.user.id,
+        customerEmail: req.user.email,
+        createdAt: new Date(),
+        expiresAt,
+      });
+    } catch (insertErr) {
+      await releaseSlotReservation(db, decoratorId, eventDate);
+      throw insertErr;
+    }
 
     return res.status(201).json({
       ok: true,
       lockId,
       expiresAt,
       maxEventsPerDay,
-      remainingSlots: Math.max(0, maxEventsPerDay - (bookingsCount + activeLocks.length + 1)),
+      remainingSlots: reservation.remainingSlots,
     });
   } catch (err) {
     return next(err);
@@ -212,7 +160,10 @@ router.delete("/:lockId", async (req, res, next) => {
     if (req.user.role !== "admin" && lock.customerId && lock.customerId !== req.user.id) {
       return sendError(res, 403, "FORBIDDEN", "Not authorized to release this slot lock.");
     }
-    await db.collection("slot_locks").deleteOne({ lockId });
+    const deleted = await db.collection("slot_locks").deleteOne({ lockId });
+    if (deleted.deletedCount === 1 && lock.decoratorId && lock.eventDate) {
+      await releaseSlotReservation(db, lock.decoratorId, lock.eventDate);
+    }
     return res.json({ ok: true });
   } catch (err) {
     return next(err);

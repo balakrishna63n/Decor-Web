@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   AlertCircle,
@@ -21,7 +21,7 @@ import {
   Upload,
   UserCheck,
 } from "lucide-react";
-import { api, uploadFile } from "../lib/api.js";
+import { api, requestRegistrationUploadToken, uploadFile } from "../lib/api.js";
 import { useEventContext } from "../context/EventContext.jsx";
 
 const STEPS = [
@@ -89,6 +89,28 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
     )
   );
   const isAdminMode = embedded || pathname.startsWith("/admin");
+  const regUploadTokenRef = useRef("");
+
+  const uploadRegistrationFile = async (file, folder = "") => {
+    if (isAdminMode) {
+      return uploadFile(file, folder ? { folder } : {});
+    }
+    let token = regUploadTokenRef.current;
+    if (!token) {
+      token = await requestRegistrationUploadToken();
+      regUploadTokenRef.current = token;
+    }
+    try {
+      return await uploadFile(file, { uploadToken: token, ...(folder ? { folder } : {}) });
+    } catch (err) {
+      if (err?.status === 401) {
+        const refreshed = await requestRegistrationUploadToken();
+        regUploadTokenRef.current = refreshed;
+        return uploadFile(file, { uploadToken: refreshed, ...(folder ? { folder } : {}) });
+      }
+      throw err;
+    }
+  };
   const draftStorageKey = isAdminMode
     ? "decor_admin_create_draft_v1"
     : "decor_registration_draft_v1";
@@ -104,6 +126,22 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
   const [submitError, setSubmitError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submittedRecord, setSubmittedRecord] = useState(null);
+  const confirmationRef = useRef(null);
+
+  useEffect(() => {
+    if (!submittedRecord) return;
+    window.scrollTo({ top: 0, behavior: "auto" });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+    let el = confirmationRef.current?.parentElement || null;
+    while (el) {
+      const style = window.getComputedStyle(el);
+      if (style.overflowY === "auto" || style.overflowY === "scroll") {
+        el.scrollTop = 0;
+      }
+      el = el.parentElement;
+    }
+  }, [submittedRecord]);
 
   // Step 1: Basic Details
   const [fullName, setFullName] = useState(initialDraft?.fullName || "");
@@ -255,11 +293,16 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
         errors.email = "Please enter a valid email address.";
       }
       const digits = mobileNumber.replace(/\D/g, "");
-      if (digits.length < 10 || digits.length > 13) {
+      if (!/^\d{10}$/.test(digits)) {
         errors.mobileNumber = "Please enter a valid 10-digit mobile number.";
       }
-      if (!password || password.length < 6) {
-        errors.password = "Password must be at least 6 characters long.";
+      if (
+        !password ||
+        password.length < 8 ||
+        !/[A-Za-z]/.test(password) ||
+        !/\d/.test(password)
+      ) {
+        errors.password = "Password must be at least 8 characters and include a letter and a number.";
       }
     }
 
@@ -272,38 +315,37 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
         errors.gstNumber = "Enter a valid 15-character GSTIN (e.g., 33ABCDE1234F1Z5).";
       }
       const cleanPan = panNumber.trim().toUpperCase();
-      if (!/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(cleanPan)) {
+      if (cleanPan && !/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(cleanPan)) {
         errors.panNumber = "Enter a valid 10-character PAN number (e.g., ABCDE1234F).";
       }
       const cleanAadhaar = aadhaarNumber.replace(/\D/g, "");
-      if (!/^\d{12}$/.test(cleanAadhaar)) {
+      if (cleanAadhaar && !/^\d{12}$/.test(cleanAadhaar)) {
         errors.aadhaarNumber = "Enter a valid 12-digit Aadhaar number.";
-      }
-      if (!panDoc?.url) {
-        errors.panDoc = "PAN Card upload is required.";
-      }
-      if (!aadhaarDoc?.url) {
-        errors.aadhaarDoc = "Aadhaar Card upload is required.";
       }
     }
 
     if (step === 3) {
-      if (!bankAccountName.trim()) {
-        errors.bankAccountName = "Account holder name is required.";
-      }
-      if (!bankName.trim()) {
-        errors.bankName = "Bank name is required.";
-      }
-      const cleanAcc = bankAccountNumber.replace(/\s+/g, "");
-      if (!/^\d{9,18}$/.test(cleanAcc)) {
-        errors.bankAccountNumber = "Enter a valid bank account number (9 to 18 digits).";
-      }
-      const cleanIfsc = ifscCode.trim().toUpperCase();
-      if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(cleanIfsc)) {
-        errors.ifscCode = "Enter a valid 11-character IFSC code (e.g., SBIN0001234).";
-      }
-      if (Object.keys(errors).length === 0 && bankVerificationStatus === "Not Linked") {
-        errors.bankLink = "Click 'Link Bank Account' to verify and link your account.";
+      const hasAnyBankField = Boolean(
+        bankAccountName.trim() ||
+          bankName.trim() ||
+          bankAccountNumber.replace(/\s+/g, "") ||
+          ifscCode.trim()
+      );
+      if (hasAnyBankField) {
+        if (!bankAccountName.trim()) {
+          errors.bankAccountName = "Account holder name is required.";
+        }
+        if (!bankName.trim()) {
+          errors.bankName = "Bank name is required.";
+        }
+        const cleanAcc = bankAccountNumber.replace(/\s+/g, "");
+        if (!/^\d{9,18}$/.test(cleanAcc)) {
+          errors.bankAccountNumber = "Enter a valid bank account number (9 to 18 digits).";
+        }
+        const cleanIfsc = ifscCode.trim().toUpperCase();
+        if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(cleanIfsc)) {
+          errors.ifscCode = "Enter a valid 11-character IFSC code (e.g., SBIN0001234).";
+        }
       }
     }
 
@@ -393,7 +435,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
 
     setUploadingDocKey(docKey);
     try {
-      const url = await uploadFile(file);
+      const url = await uploadRegistrationFile(file, "documents");
       setter({ name: file.name, size: file.size, url });
     } catch (err) {
       setFieldErrors((prev) => ({
@@ -464,7 +506,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
 
     setUploadingProfileImage(true);
     try {
-      const url = await uploadFile(file);
+      const url = await uploadRegistrationFile(file, "profiles");
       setProfileImage({ name: file.name, size: file.size, url });
     } catch (err) {
       setFieldErrors((prev) => ({
@@ -504,7 +546,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
     try {
       const uploaded = await Promise.all(
         files.map(async (file) => {
-          const url = await uploadFile(file);
+          const url = await uploadRegistrationFile(file, "gallery");
           return { name: file.name, size: file.size, url };
         })
       );
@@ -554,7 +596,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
 
     setUploadingBannerImage(true);
     try {
-      const url = await uploadFile(file);
+      const url = await uploadRegistrationFile(file, "profiles");
       setBannerImage({ name: file.name, size: file.size, url });
     } catch (err) {
       setFieldErrors((prev) => ({
@@ -595,7 +637,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
     try {
       const uploaded = await Promise.all(
         files.map(async (file) => {
-          const url = await uploadFile(file);
+          const url = await uploadRegistrationFile(file, "gallery");
           return { name: file.name, size: file.size, url };
         })
       );
@@ -684,18 +726,18 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
         studioName: fullName.trim(),
         email: email.trim().toLowerCase(),
         password,
-        phone: mobileNumber.trim(),
-        mobileNumber: mobileNumber.trim(),
+        phone: mobileNumber.replace(/\D/g, "").slice(0, 10),
+        mobileNumber: mobileNumber.replace(/\D/g, "").slice(0, 10),
         businessDetails: businessDetails.trim(),
         gst: gstNumber.trim().toUpperCase(),
         pan: panNumber.trim().toUpperCase(),
         aadhaar: aadhaarNumber.replace(/\D/g, ""),
         gstCertFile: gstDoc?.name || "",
         gstCertData: gstDoc?.url || "",
-        panCardFile: panDoc.name,
-        panCardData: panDoc.url,
-        aadhaarCardFile: aadhaarDoc.name,
-        aadhaarCardData: aadhaarDoc.url,
+        panCardFile: panDoc?.name || "",
+        panCardData: panDoc?.url || "",
+        aadhaarCardFile: aadhaarDoc?.name || "",
+        aadhaarCardData: aadhaarDoc?.url || "",
         bankAccountName: bankAccountName.trim(),
         bankName: bankName.trim(),
         bankAccountNumber: bankAccountNumber.replace(/\s+/g, ""),
@@ -776,7 +818,10 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
 
   if (submittedRecord) {
     const confirmationCard = (
-      <div className="mx-auto w-full max-w-md rounded-2xl border border-[#DDD5C8] bg-white p-8 sm:p-10 shadow-[0_12px_40px_-12px_rgba(36,56,74,0.10)] space-y-6 text-center">
+      <div
+        ref={confirmationRef}
+        className="mx-auto w-full max-w-md rounded-2xl border border-[#DDD5C8] bg-white p-8 sm:p-10 shadow-[0_12px_40px_-12px_rgba(36,56,74,0.10)] space-y-6 text-center"
+      >
         {/* Solid Green Circle with White Checkmark */}
         <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#00A859] shadow-md animate-celebrate">
           <Check className="h-11 w-11 text-white stroke-[3.5]" />
@@ -953,12 +998,15 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                     <input
                       id="mobile-number"
                       type="tel"
+                      inputMode="numeric"
+                      maxLength={10}
+                      pattern="\d{10}"
                       value={mobileNumber}
                       onChange={(e) => {
-                        setMobileNumber(e.target.value);
+                        setMobileNumber(e.target.value.replace(/\D/g, "").slice(0, 10));
                         clearFieldError("mobileNumber");
                       }}
-                      placeholder="+91 98765 43210"
+                      placeholder="10-digit mobile number"
                       className={inputClass(Boolean(fieldErrors.mobileNumber))}
                     />
                     {fieldErrors.mobileNumber && (
@@ -1001,7 +1049,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                           setPassword(e.target.value);
                           clearFieldError("password");
                         }}
-                        placeholder="Minimum 6 characters"
+                        placeholder="Min 8 chars (letter & number)"
                         className={`${inputClass(Boolean(fieldErrors.password))} pr-10`}
                       />
                       <button
@@ -1161,7 +1209,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                 <div className="grid gap-4 sm:grid-cols-3">
                   <div className="space-y-1.5">
                     <label htmlFor="pan-number" className="block text-xs font-semibold text-[#20211F]">
-                      PAN Number <span className="text-red-500">*</span>
+                      PAN Number <span className="text-[11px] font-normal text-[#20211F]/55">(Optional)</span>
                     </label>
                     <input
                       id="pan-number"
@@ -1182,7 +1230,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
 
                   <div className="space-y-1.5">
                     <label htmlFor="aadhaar-number" className="block text-xs font-semibold text-[#20211F]">
-                      Aadhaar Number <span className="text-red-500">*</span>
+                      Aadhaar Number <span className="text-[11px] font-normal text-[#20211F]/55">(Optional)</span>
                     </label>
                     <input
                       id="aadhaar-number"
@@ -1230,14 +1278,14 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                     {
                       key: "panDoc",
                       label: "PAN Card",
-                      required: true,
+                      required: false,
                       doc: panDoc,
                       setter: setPanDoc,
                     },
                     {
                       key: "aadhaarDoc",
                       label: "Aadhaar Card",
-                      required: true,
+                      required: false,
                       doc: aadhaarDoc,
                       setter: setAadhaarDoc,
                     },
@@ -1328,10 +1376,11 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                     <ShieldCheck className="h-5 w-5 text-[#9E3024]" />
                     <div>
                       <p className="text-xs font-semibold text-[#20211F]">
-                        Secure Bank Account Linking
+                        Secure Bank Account Linking{" "}
+                        <span className="text-[11px] font-normal text-[#20211F]/55">(Optional)</span>
                       </p>
                       <p className="text-[11px] text-[#20211F]/65">
-                        Used exclusively for verified booking settlements.
+                        Optional during registration. Used for verified booking settlements.
                       </p>
                     </div>
                   </div>
@@ -1354,7 +1403,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <label htmlFor="bank-holder" className="block text-xs font-semibold text-[#20211F]">
-                      Account Holder Name <span className="text-red-500">*</span>
+                      Account Holder Name <span className="text-[11px] font-normal text-[#20211F]/55">(Optional)</span>
                     </label>
                     <input
                       id="bank-holder"
@@ -1373,7 +1422,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
 
                   <div className="space-y-1.5">
                     <label htmlFor="bank-name" className="block text-xs font-semibold text-[#20211F]">
-                      Bank Name <span className="text-red-500">*</span>
+                      Bank Name <span className="text-[11px] font-normal text-[#20211F]/55">(Optional)</span>
                     </label>
                     <input
                       id="bank-name"
@@ -1392,7 +1441,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
 
                   <div className="space-y-1.5">
                     <label htmlFor="bank-account" className="block text-xs font-semibold text-[#20211F]">
-                      Account Number <span className="text-red-500">*</span>
+                      Account Number <span className="text-[11px] font-normal text-[#20211F]/55">(Optional)</span>
                     </label>
                     <input
                       id="bank-account"
@@ -1416,7 +1465,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
 
                   <div className="space-y-1.5">
                     <label htmlFor="bank-ifsc" className="block text-xs font-semibold text-[#20211F]">
-                      IFSC Code <span className="text-red-500">*</span>
+                      IFSC Code <span className="text-[11px] font-normal text-[#20211F]/55">(Optional)</span>
                     </label>
                     <input
                       id="bank-ifsc"
@@ -1447,7 +1496,7 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                   >
                     <Landmark className="h-3.5 w-3.5" />
                     {bankVerificationStatus === "Not Linked"
-                      ? "Link Bank Account"
+                      ? "Link Bank Account (Optional)"
                       : "Re-verify Bank Account"}
                   </button>
                   {fieldErrors.bankLink && (
@@ -1783,19 +1832,25 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                     <div className="grid grid-cols-[140px_1fr] sm:grid-cols-[180px_1fr] items-baseline gap-3">
                       <span className="font-medium text-[#20211F]/70">PAN Number :</span>
                       <span className="border-b border-[#20211F]/25 pb-1 font-mono font-semibold text-[#20211F]">
-                        {panNumber}{" "}
-                        <span className="font-sans font-normal text-emerald-700">
-                          ({panDoc?.name})
-                        </span>
+                        {panNumber || "Not Provided"}
+                        {panDoc?.name && (
+                          <span className="font-sans font-normal text-emerald-700">
+                            {" "}
+                            ({panDoc.name})
+                          </span>
+                        )}
                       </span>
                     </div>
                     <div className="grid grid-cols-[140px_1fr] sm:grid-cols-[180px_1fr] items-baseline gap-3">
                       <span className="font-medium text-[#20211F]/70">Aadhaar Number :</span>
                       <span className="border-b border-[#20211F]/25 pb-1 font-mono font-semibold text-[#20211F]">
-                        {maskAadhaar(aadhaarNumber)}{" "}
-                        <span className="font-sans font-normal text-emerald-700">
-                          ({aadhaarDoc?.name})
-                        </span>
+                        {aadhaarNumber ? maskAadhaar(aadhaarNumber) : "Not Provided"}
+                        {aadhaarDoc?.name && (
+                          <span className="font-sans font-normal text-emerald-700">
+                            {" "}
+                            ({aadhaarDoc.name})
+                          </span>
+                        )}
                       </span>
                     </div>
                     <div className="grid grid-cols-[140px_1fr] sm:grid-cols-[180px_1fr] items-baseline gap-3">
@@ -1822,24 +1877,32 @@ export default function DecoratorRegistrationPage({ embedded = false, onSuccess 
                     <div className="grid grid-cols-[140px_1fr] sm:grid-cols-[180px_1fr] items-baseline gap-3">
                       <span className="font-medium text-[#20211F]/70">Account Holder :</span>
                       <span className="border-b border-[#20211F]/25 pb-1 font-semibold text-[#20211F]">
-                        {bankAccountName}
+                        {bankAccountName || "Not Provided"}
                       </span>
                     </div>
                     <div className="grid grid-cols-[140px_1fr] sm:grid-cols-[180px_1fr] items-baseline gap-3">
                       <span className="font-medium text-[#20211F]/70">Bank Name :</span>
                       <span className="border-b border-[#20211F]/25 pb-1 font-semibold text-[#20211F]">
-                        {bankName}
+                        {bankName || "Not Provided"}
                       </span>
                     </div>
                     <div className="grid grid-cols-[140px_1fr] sm:grid-cols-[180px_1fr] items-baseline gap-3">
                       <span className="font-medium text-[#20211F]/70">Account &amp; IFSC :</span>
                       <span className="border-b border-[#20211F]/25 pb-1 font-mono font-semibold text-[#20211F]">
-                        {maskAccountNumber(bankAccountNumber)} · {ifscCode}
+                        {bankAccountNumber || ifscCode
+                          ? `${bankAccountNumber ? maskAccountNumber(bankAccountNumber) : "Not Provided"} · ${ifscCode || "Not Provided"}`
+                          : "Not Provided"}
                       </span>
                     </div>
                     <div className="grid grid-cols-[140px_1fr] sm:grid-cols-[180px_1fr] items-baseline gap-3">
                       <span className="font-medium text-[#20211F]/70">Verification Status :</span>
-                      <span className="border-b border-[#20211F]/25 pb-1 font-semibold text-emerald-700">
+                      <span
+                        className={`border-b border-[#20211F]/25 pb-1 font-semibold ${
+                          bankVerificationStatus === "Not Linked"
+                            ? "text-[#20211F]/60"
+                            : "text-emerald-700"
+                        }`}
+                      >
                         {bankVerificationStatus}
                       </span>
                     </div>

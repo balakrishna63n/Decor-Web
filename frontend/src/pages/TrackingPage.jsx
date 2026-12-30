@@ -118,14 +118,26 @@ export default function TrackingPage() {
     );
   }
 
-  const currentStage = activeBooking.workflowStage || "Booking Confirmed";
-  const currentIdx = Math.max(0, STAGE_ORDER.indexOf(currentStage));
-  const steps = STAGE_ORDER.map((label, idx) => ({
-    key: label,
-    label,
-    time: idx < currentIdx ? "Completed" : idx === currentIdx ? "Active Now" : "Upcoming",
-    status: idx < currentIdx ? "done" : idx === currentIdx ? "active" : "upcoming",
-  }));
+  const isAdvancePaid = activeBooking.advancePaid === true;
+  const currentStage =
+    activeBooking.workflowStage || (isAdvancePaid ? "Booking Confirmed" : "Pending Payment");
+  const rawIdx = STAGE_ORDER.indexOf(currentStage);
+  const isPendingPayment =
+    currentStage === "Pending Payment" ||
+    activeBooking.status === "Pending Payment" ||
+    activeBooking.paymentStatus === "Pending" ||
+    !isAdvancePaid;
+  const currentIdx = isPendingPayment || rawIdx === -1 ? -1 : rawIdx;
+  const steps = STAGE_ORDER.map((label, idx) => {
+    const isDone = currentIdx >= 0 && idx <= currentIdx;
+    const isActive = !isPendingPayment && currentIdx >= 0 && idx === currentIdx + 1;
+    return {
+      key: label,
+      label,
+      time: isDone ? "Completed" : isActive ? "In Progress" : isPendingPayment ? "Awaiting Payment" : "Upcoming",
+      status: isDone ? "done" : isActive ? "active" : "upcoming",
+    };
+  });
 
   const photos = Array.isArray(activeBooking.verificationPhotos)
     ? activeBooking.verificationPhotos

@@ -3,6 +3,7 @@ import crypto from "crypto";
 import { getDb } from "../lib/mongodb.js";
 import { sendError } from "../lib/errors.js";
 import { persistDataUrlToUpload } from "../lib/uploads.js";
+import { categoryCreateSchema, categoryUpdateSchema, parseBody } from "../lib/validators.js";
 import { authenticate, requireAdminPermission } from "../middleware/auth.js";
 
 const router = Router();
@@ -28,14 +29,15 @@ router.post(
   requireAdminPermission("category_management"),
   async (req, res, next) => {
     try {
-      const body = req.body || {};
-      if (!body.label?.trim()) {
-        return sendError(res, 400, "VALIDATION_ERROR", "Category label is required.");
-      }
+      const body = parseBody(categoryCreateSchema, req.body);
 
       const slug =
-        typeof body.slug === "string" && body.slug.trim()
-          ? body.slug.trim().toLowerCase()
+        body.slug && body.slug.trim()
+          ? body.slug
+              .trim()
+              .toLowerCase()
+              .replace(/[^a-z0-9]+/g, "-")
+              .replace(/^-+|-+$/g, "")
           : body.label
               .trim()
               .toLowerCase()
@@ -45,17 +47,16 @@ router.post(
       const persistedImage =
         typeof body.image === "string"
           ? await persistDataUrlToUpload(body.image, "", req.user.email)
-          : body.image;
+          : "";
 
       const category = {
-        ...body,
-        ...(persistedImage !== undefined ? { image: persistedImage } : {}),
         id:
           typeof body.id === "string" && body.id.trim()
             ? body.id.trim()
             : `${slug}-${crypto.randomBytes(2).toString("hex")}`,
         slug,
         label: body.label.trim(),
+        image: persistedImage,
         active: body.active !== false,
         createdBy: req.user.email,
         createdAt: new Date().toISOString(),
@@ -78,9 +79,25 @@ router.put(
   async (req, res, next) => {
     try {
       const { categoryId } = req.params;
-      const updates = { ...(req.body?.updates || req.body || {}) };
-      delete updates._id;
-      delete updates.id;
+      const updates = parseBody(categoryUpdateSchema, req.body?.updates || req.body || {});
+      if (typeof updates.label === "string") {
+        const cleanLabel = updates.label.trim();
+        if (!cleanLabel) {
+          return sendError(res, 400, "VALIDATION_ERROR", "Category label is required.");
+        }
+        updates.label = cleanLabel;
+      }
+      if (typeof updates.slug === "string") {
+        const cleanSlug = updates.slug
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "");
+        if (!cleanSlug) {
+          return sendError(res, 400, "VALIDATION_ERROR", "Valid category slug is required.");
+        }
+        updates.slug = cleanSlug;
+      }
       if (typeof updates.image === "string") {
         updates.image = await persistDataUrlToUpload(updates.image, "", req.user.email);
       }
@@ -94,7 +111,10 @@ router.put(
       if (result.matchedCount === 0) {
         return sendError(res, 404, "NOT_FOUND", "Category not found.");
       }
-      return res.json({ ok: true, updates });
+      const updatedCategory = await db
+        .collection("categories")
+        .findOne({ id: categoryId }, { projection: { _id: 0 } });
+      return res.json({ ok: true, updates, category: updatedCategory });
     } catch (err) {
       return next(err);
     }

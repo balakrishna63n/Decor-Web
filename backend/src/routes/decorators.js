@@ -2,12 +2,14 @@ import { Router } from "express";
 import crypto from "crypto";
 import { config } from "../config/env.js";
 import { getDb } from "../lib/mongodb.js";
-import { parsePagination, sendError } from "../lib/errors.js";
+import { escapeRegex, parsePagination, sendError } from "../lib/errors.js";
+import { isEmailTaken, isValidEmail, normalizeEmail } from "../lib/accounts.js";
 import {
   persistCategoryPhotosMap,
   persistDataUrlToUpload,
   persistImageList,
 } from "../lib/uploads.js";
+import { decoratorOnboardingSchema, packageCreateSchema, parseBody } from "../lib/validators.js";
 import { authenticate, optionalAuth } from "../middleware/auth.js";
 
 const router = Router();
@@ -75,12 +77,14 @@ router.get("/", async (req, res, next) => {
     const db = await getDb();
     const decoratorQuery = { status: "Approved" };
     if (city) {
-      decoratorQuery.city = { $regex: city, $options: "i" };
+      const safeCity = escapeRegex(city.slice(0, 100));
+      decoratorQuery.city = { $regex: safeCity, $options: "i" };
     }
     if (pincode) {
+      const safePin = escapeRegex(pincode.slice(0, 20));
       decoratorQuery.$or = [
-        { pincode: { $regex: `^${pincode}`, $options: "i" } },
-        { pincodes: { $elemMatch: { $regex: `^${pincode}`, $options: "i" } } },
+        { pincode: { $regex: `^${safePin}`, $options: "i" } },
+        { pincodes: { $elemMatch: { $regex: `^${safePin}`, $options: "i" } } },
       ];
     }
 
@@ -187,7 +191,7 @@ router.put("/:decoratorId", authenticate, async (req, res, next) => {
     const db = await getDb();
     const existing = await db
       .collection("decorators")
-      .findOne({ id: decoratorId }, { projection: { _id: 0, status: 1 } });
+      .findOne({ id: decoratorId }, { projection: { _id: 0, status: 1, email: 1 } });
 
     if (!existing) {
       return sendError(res, 404, "NOT_FOUND", "Decorator not found.");
@@ -244,6 +248,23 @@ router.put("/:decoratorId", authenticate, async (req, res, next) => {
           typeof updates[key] === "object"
         ) {
           safeUpdates[key] = await persistCategoryPhotosMap(updates[key], decoratorId);
+        } else if (key === "email" && typeof updates[key] === "string") {
+          const nextEmail = normalizeEmail(updates[key]);
+          if (!isValidEmail(nextEmail)) {
+            return sendError(res, 400, "VALIDATION_ERROR", "Please enter a valid email address.");
+          }
+          if (nextEmail !== normalizeEmail(existing.email || "")) {
+            const taken = await isEmailTaken(db, nextEmail, decoratorId);
+            if (taken) {
+              return sendError(
+                res,
+                409,
+                "EMAIL_EXISTS",
+                "Another account is already using this email address."
+              );
+            }
+          }
+          safeUpdates.email = nextEmail;
         } else {
           safeUpdates[key] =
             typeof updates[key] === "string" ? updates[key].trim() : updates[key];
@@ -405,13 +426,7 @@ router.put("/:decoratorId/onboarding", authenticate, async (req, res, next) => {
     const { decoratorId } = req.params;
     if (!ensureDecoratorOwnerOrAdmin(req, res, decoratorId)) return;
 
-    const payload = { ...(req.body || {}) };
-    delete payload._id;
-    delete payload.password;
-    delete payload.id;
-    if (req.user.role !== "admin") {
-      delete payload.status;
-    }
+    const payload = parseBody(decoratorOnboardingSchema, req.body || {});
 
     if (typeof payload.profileImage === "string") {
       payload.profileImage = await persistDataUrlToUpload(payload.profileImage, "", decoratorId);
@@ -559,7 +574,7 @@ router.post("/:decoratorId/packages", authenticate, async (req, res, next) => {
       );
     }
 
-    const pkg = req.body || {};
+    const pkg = parseBody(packageCreateSchema, req.body || {});
     const rawPhotos = Array.isArray(pkg.photos) ? pkg.photos : pkg.image ? [pkg.image] : [];
     const photos = await persistImageList(rawPhotos, decoratorId);
     const image =
@@ -569,10 +584,7 @@ router.post("/:decoratorId/packages", authenticate, async (req, res, next) => {
 
     const doc = {
       ...pkg,
-      id:
-        typeof pkg.id === "string" && pkg.id.trim()
-          ? pkg.id.trim()
-          : `pkg-${Date.now().toString(36)}-${crypto.randomBytes(2).toString("hex")}`,
+      id: `pkg-${Date.now().toString(36)}-${crypto.randomBytes(2).toString("hex")}`,
       decoratorId,
       decoratorName: pkg.decoratorName || decorator.studioName || "",
       image,

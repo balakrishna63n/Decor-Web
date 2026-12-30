@@ -92,10 +92,22 @@ export const api = {
   delete: (path, body, options) => apiFetch(path, { ...options, method: "DELETE", body }),
 };
 
-export async function uploadFile(file) {
+export async function requestRegistrationUploadToken() {
+  const res = await api.post("/files/registration-token");
+  return res?.uploadToken || "";
+}
+
+export async function uploadFile(file, options = {}) {
   const formData = new FormData();
   formData.append("file", file);
-  const res = await api.post("/files", formData);
+  if (typeof options.folder === "string" && options.folder.trim()) {
+    formData.append("folder", options.folder.trim());
+  }
+  const customHeaders = { ...(options.headers || {}) };
+  if (options.uploadToken) {
+    customHeaders["x-upload-token"] = options.uploadToken;
+  }
+  const res = await api.post("/files", formData, { headers: customHeaders });
   return res.url;
 }
 
@@ -104,8 +116,8 @@ export function resolveMediaUrl(value) {
     typeof value === "string"
       ? value.trim()
       : value && typeof value === "object" && typeof value.url === "string"
-      ? value.url.trim()
-      : "";
+        ? value.url.trim()
+        : "";
   if (!raw) return "";
   if (raw.startsWith("data:") || raw.startsWith("blob:")) return raw;
 

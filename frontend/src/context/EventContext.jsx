@@ -255,10 +255,16 @@ export function EventProvider({ children }) {
   const updateCredentials = useCallback(async (params) => {
     const { id, password, currentPassword, ...rest } = params;
     if (password) {
-      await api.post("/auth/change-password", {
+      const pwRes = await api.post("/auth/change-password", {
         currentPassword: currentPassword || "",
         newPassword: password,
       });
+      if (pwRes?.accessToken) {
+        setStoredToken(pwRes.accessToken);
+      }
+      if (pwRes?.session) {
+        setSession(pwRes.session);
+      }
     }
     if (Object.keys(rest).length > 0 && id) {
       const res = await api.put(`/users/${id}`, rest);
@@ -375,8 +381,12 @@ export function EventProvider({ children }) {
   }, []);
 
   const updateCategory = useCallback(async (id, updates) => {
-    await api.put(`/categories/${id}`, updates);
-    setCategoriesList((prev) => prev.map((c) => (c.id === id ? { ...c, ...updates } : c)));
+    const res = await api.put(`/categories/${id}`, updates);
+    const merged = res?.category || res?.updates || updates;
+    setCategoriesList((prev) =>
+      prev.map((c) => (c.id === id ? normalizeCategoryMedia({ ...c, ...merged }) : c))
+    );
+    return merged;
   }, []);
 
   const deleteCategory = useCallback(async (id) => {
@@ -423,46 +433,20 @@ export function EventProvider({ children }) {
       specialInstructions: params.specialInstructions || "",
       decoratorId: params.decoratorId,
       decoratorName: params.decoratorName,
-      customerId: params.customerId || session?.id || "",
       customerName: params.customerName || session?.name || "",
-      customerEmail: params.customerEmail || session?.email || "",
       customerPhone: params.customerPhone || "",
       packageId: params.packageId || "",
-      packageImage: params.packageImage || "",
-      basePrice: Number(params.basePrice) || total,
-      addonsTotal: Number(params.addonsTotal) || 0,
-      transportFee: Number(params.transportFee) || 0,
-      taxAmount: Number(params.taxAmount) || 0,
-      totalAmount: total,
-      advanceAmount: adv,
-      remainingAmount: rem,
-      advancePaid: true,
-      paymentStatus: params.paymentStatus || "Paid",
       contractAccepted: true,
       contractId: params.contractId || "",
-      workflowStage: "Booking Confirmed",
-      status: "Confirmed",
       lockId: params.lockId || "",
       addons: params.addons || [],
       paymentMethod: params.paymentMethod || "",
-      paymentRef: params.paymentRef || "",
     });
 
     if (res?.booking) {
       setBookingsList((prev) => [res.booking, ...prev]);
       setBooking(res.booking);
     }
-
-    await api.post("/notifications", {
-      decoratorId: params.decoratorId,
-      decoratorName: params.decoratorName,
-      userId: params.decoratorId,
-      customerName: params.customerName,
-      customerPhone: params.customerPhone,
-      eventDate: params.eventDate,
-      venue: params.venue,
-      read: false,
-    });
 
     return res?.booking;
   }, [publicSettings.advancePct, session]);

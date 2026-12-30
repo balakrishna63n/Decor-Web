@@ -74,9 +74,19 @@ export default function BookingsPage() {
       const total = Number(b.totalAmount) || 0;
       const adv = b.advanceAmount ?? Math.round((total * advPct) / 100);
       const rem = b.remainingAmount ?? total - adv;
-      totalAdvance += adv;
+      if (b.advancePaid === true) {
+        totalAdvance += adv;
+      }
       if (!b.settled60) pendingBalance += rem;
-      if (b.workflowStage === "Teardown" || b.settled60 || b.status === "Completed") {
+      const isPending =
+        b.workflowStage === "Pending Payment" ||
+        b.status === "Pending Payment" ||
+        b.paymentStatus === "Pending" ||
+        b.advancePaid !== true;
+      if (
+        !isPending &&
+        (b.workflowStage === "Teardown" || b.settled60 || b.status === "Completed")
+      ) {
         completedCount += 1;
       }
     }
@@ -106,7 +116,7 @@ export default function BookingsPage() {
       setBookings((prev) =>
         prev.map((b) =>
           b.id === bookingId
-            ? { ...b, workflowStage: "Customer Sign-Off", status: "Settled", settled60: true }
+            ? { ...b, workflowStage: "Customer Sign-Off", status: "Signed Off" }
             : b
         )
       );
@@ -261,9 +271,18 @@ export default function BookingsPage() {
             const total = Number(b.totalAmount) || 0;
             const adv = b.advanceAmount ?? Math.round((total * advPct) / 100);
             const rem = b.remainingAmount ?? total - adv;
-            const currentStage = b.workflowStage || "Booking Confirmed";
-            const stageIdx = Math.max(0, WORKFLOW_STAGES.indexOf(currentStage));
-            const progressPct = Math.round(((stageIdx + 1) / WORKFLOW_STAGES.length) * 100);
+            const isAdvancePaid = b.advancePaid === true;
+            const currentStage =
+              b.workflowStage || (isAdvancePaid ? "Booking Confirmed" : "Pending Payment");
+            const rawStageIdx = WORKFLOW_STAGES.indexOf(currentStage);
+            const isPendingPayment =
+              currentStage === "Pending Payment" ||
+              b.status === "Pending Payment" ||
+              b.paymentStatus === "Pending" ||
+              !isAdvancePaid;
+            const stageIdx = isPendingPayment || rawStageIdx === -1 ? -1 : rawStageIdx;
+            const progressPct =
+              stageIdx >= 0 ? Math.round(((stageIdx + 1) / WORKFLOW_STAGES.length) * 100) : 0;
 
             return (
               <div
@@ -284,7 +303,7 @@ export default function BookingsPage() {
                       </p>
                     </div>
                     <span className="shrink-0 rounded-full bg-[#FDF5E8] border border-[#E8BC60]/50 px-3 py-1 text-[11px] font-semibold text-[#20211F]">
-                      {currentStage}
+                      {isPendingPayment ? "Pending Payment" : currentStage}
                     </span>
                   </div>
 
@@ -306,8 +325,16 @@ export default function BookingsPage() {
                         Payment Summary
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-muted-foreground">{advPct}% Advance Paid</span>
-                        <span className="font-semibold text-emerald-700">{formatINR(adv)}</span>
+                        <span className="text-muted-foreground">
+                          {advPct}% {isAdvancePaid ? "Advance Paid" : "Advance Due"}
+                        </span>
+                        <span
+                          className={`font-semibold ${
+                            isAdvancePaid ? "text-emerald-700" : "text-[#9E3024]"
+                          }`}
+                        >
+                          {formatINR(adv)}
+                        </span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">
@@ -325,7 +352,11 @@ export default function BookingsPage() {
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between text-[11px]">
                       <span className="font-medium text-[#20211F]">
-                        Step {stageIdx + 1} of {WORKFLOW_STAGES.length}: {currentStage}
+                        {stageIdx >= 0
+                          ? `Step ${stageIdx + 1} of ${WORKFLOW_STAGES.length}: ${currentStage}`
+                          : isPendingPayment
+                          ? "Awaiting advance payment confirmation"
+                          : currentStage}
                       </span>
                       <span className="font-semibold text-[#9E3024]">{progressPct}%</span>
                     </div>

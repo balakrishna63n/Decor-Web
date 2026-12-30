@@ -22,7 +22,8 @@ export async function resolveUserFromRequest(req) {
     const admin = await db
       .collection("admins")
       .findOne({ id: decoded.id }, { projection: { _id: 0, password: 0 } });
-    if (!admin) return null;
+    if (!admin || admin.active === false) return null;
+    if ((decoded.tokenVersion ?? 0) !== (admin.tokenVersion ?? 0)) return null;
     const adminRole = normalizeAdminRole(admin.adminRole);
     return {
       id: String(admin.id),
@@ -38,7 +39,8 @@ export async function resolveUserFromRequest(req) {
     const dec = await db
       .collection("decorators")
       .findOne({ id: decoded.id }, { projection: { _id: 0, password: 0 } });
-    if (!dec) return null;
+    if (!dec || dec.active === false || dec.status === "Rejected") return null;
+    if ((decoded.tokenVersion ?? 0) !== (dec.tokenVersion ?? 0)) return null;
     return {
       id: String(dec.id),
       role: "decorator",
@@ -52,7 +54,8 @@ export async function resolveUserFromRequest(req) {
     const cust = await db
       .collection("customers")
       .findOne({ id: decoded.id }, { projection: { _id: 0, password: 0 } });
-    if (!cust) return null;
+    if (!cust || cust.active === false) return null;
+    if ((decoded.tokenVersion ?? 0) !== (cust.tokenVersion ?? 0)) return null;
     return {
       id: String(cust.id),
       role: "customer",

@@ -7,6 +7,71 @@ import { authenticate, requireAdminPermission } from "../middleware/auth.js";
 
 const router = Router();
 
+// BUG-17: SLA helper using Asia/Kolkata business date
+export function getBusinessDateIST(now = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+}
+
+export function isBookingCompletedForSla(b) {
+  return (
+    b?.workflowStage === "Teardown" ||
+    b?.status === "Completed" ||
+    b?.status === "Closed" ||
+    b?.teardownDone === true
+  );
+}
+
+export function computeSlaMetrics(bookings, decorators = [], businessDateIst = getBusinessDateIST()) {
+  const totalBookings = bookings.length;
+  const completedBookings = bookings.filter(isBookingCompletedForSla).length;
+  const activeSetups = bookings.filter(
+    (b) =>
+      b.workflowStage === "Prepare Event" ||
+      b.workflowStage === "GPS Check-in" ||
+      b.workflowStage === "Upload Photos"
+  ).length;
+  const pendingKyc = decorators.filter((d) => d.status === "Pending").length;
+  const approvedDecorators = decorators.filter((d) => d.status === "Approved").length;
+
+  let eligibleCount = 0;
+  let overdueCount = 0;
+  for (const b of bookings) {
+    if (b.status === "Pending Payment" || b.workflowStage === "Pending Payment") {
+      continue;
+    }
+    eligibleCount++;
+    if (isBookingCompletedForSla(b)) {
+      continue;
+    }
+    const rawDate = String(b.eventDate || b.date || "").trim();
+    const match = rawDate.match(/^(\d{4}-\d{2}-\d{2})/);
+    if (match && match[1] < businessDateIst) {
+      overdueCount++;
+    }
+  }
+
+  const slaCompliancePct =
+    eligibleCount > 0
+      ? Math.round(((eligibleCount - overdueCount) / eligibleCount) * 100)
+      : 100;
+
+  return {
+    totalBookings,
+    eligibleBookings: eligibleCount,
+    overdueBookings: overdueCount,
+    completedBookings,
+    activeSetups,
+    pendingKyc,
+    approvedDecorators,
+    slaCompliancePct,
+  };
+}
+
 // All /api/v1/admin/* endpoints require a verified JWT
 router.use(authenticate);
 
@@ -22,7 +87,31 @@ router.get("/users", (req, res, next) => {
     const [admins, customers, decorators] = await Promise.all([
       db.collection("admins").find({}, { projection: { _id: 0, password: 0 } }).toArray(),
       db.collection("customers").find({}, { projection: { _id: 0, password: 0 } }).toArray(),
-      db.collection("decorators").find({}, { projection: { _id: 0 } }).toArray(),
+      db
+        .collection("decorators")
+        .find(
+          {},
+          {
+            projection: {
+              _id: 0,
+              password: 0,
+              pan: 0,
+              aadhaar: 0,
+              gst: 0,
+              panCardData: 0,
+              panCardFile: 0,
+              aadhaarCardData: 0,
+              aadhaarCardFile: 0,
+              gstCertData: 0,
+              gstCertFile: 0,
+              bankAccountName: 0,
+              bankName: 0,
+              bankAccountNumber: 0,
+              ifsc: 0,
+            },
+          }
+        )
+        .toArray(),
     ]);
 
     return res.json({
@@ -45,39 +134,12 @@ router.get("/dashboard", requireAdminPermission("dashboard"), async (req, res, n
     const db = await getDb();
     const [bookings, decorators, commissionConfig, customers] = await Promise.all([
       db.collection("bookings").find({}, { projection: { _id: 0 } }).sort({ createdAt: -1 }).toArray(),
-      db.collection("decorators").find({}, { projection: { _id: 0 } }).toArray(),
+      db.collection("decorators").find({}, { projection: { _id: 0, password: 0 } }).toArray(),
       getPlatformSettings(),
       db.collection("customers").find({}, { projection: { _id: 0, password: 0 } }).toArray(),
     ]);
 
-    const totalBookings = bookings.length;
-    const completedBookings = bookings.filter(
-      (b) =>
-        b.workflowStage === "Teardown" ||
-        Boolean(b.settled60) ||
-        b.status === "Completed" ||
-        b.status === "Closed"
-    ).length;
-    const activeSetups = bookings.filter(
-      (b) =>
-        b.workflowStage === "Prepare Event" ||
-        b.workflowStage === "GPS Check-in" ||
-        b.workflowStage === "Upload Photos"
-    ).length;
-    const pendingKyc = decorators.filter((d) => d.status === "Pending").length;
-    const approvedDecorators = decorators.filter((d) => d.status === "Approved").length;
-
-    const slaMetrics = {
-      totalBookings,
-      completedBookings,
-      activeSetups,
-      pendingKyc,
-      approvedDecorators,
-      slaCompliancePct:
-        totalBookings > 0
-          ? Math.round(((totalBookings - activeSetups * 0) / totalBookings) * 100)
-          : 100,
-    };
+    const slaMetrics = computeSlaMetrics(bookings, decorators);
 
     const isSuperAdmin = req.user.adminRole === "super_admin";
 
@@ -422,9 +484,13 @@ router.put(
         updateFields.reviewNote = reviewNote.trim();
       }
 
+      const updateOps = { $set: updateFields };
+      if (status === "Rejected") {
+        updateOps.$inc = { tokenVersion: 1 };
+      }
       const result = await db
         .collection("decorators")
-        .updateOne({ id: decoratorId }, { $set: updateFields });
+        .updateOne({ id: decoratorId }, updateOps);
       if (result.matchedCount === 0) {
         return sendError(res, 404, "NOT_FOUND", "Decorator not found.");
       }
@@ -529,15 +595,19 @@ router.put(
       }
 
       const db = await getDb();
+      const custUpdateOps = {
+        $set: {
+          active: req.body.active,
+          updatedBy: req.user.email,
+          updatedAt: new Date().toISOString(),
+        },
+      };
+      if (req.body.active === false) {
+        custUpdateOps.$inc = { tokenVersion: 1 };
+      }
       const result = await db.collection("customers").updateOne(
         { id: customerId },
-        {
-          $set: {
-            active: req.body.active,
-            updatedBy: req.user.email,
-            updatedAt: new Date().toISOString(),
-          },
-        }
+        custUpdateOps
       );
       if (result.matchedCount === 0) {
         return sendError(res, 404, "NOT_FOUND", "Customer not found.");
@@ -561,15 +631,19 @@ router.put(
       }
 
       const db = await getDb();
+      const decUpdateOps = {
+        $set: {
+          active: req.body.active,
+          updatedBy: req.user.email,
+          updatedAt: new Date().toISOString(),
+        },
+      };
+      if (req.body.active === false) {
+        decUpdateOps.$inc = { tokenVersion: 1 };
+      }
       const result = await db.collection("decorators").updateOne(
         { id: decoratorId },
-        {
-          $set: {
-            active: req.body.active,
-            updatedBy: req.user.email,
-            updatedAt: new Date().toISOString(),
-          },
-        }
+        decUpdateOps
       );
       if (result.matchedCount === 0) {
         return sendError(res, 404, "NOT_FOUND", "Decorator not found.");
@@ -593,6 +667,11 @@ router.delete(
       if (result.deletedCount === 0) {
         return sendError(res, 404, "NOT_FOUND", "Decorator not found.");
       }
+      await Promise.all([
+        db.collection("packages").deleteMany({ decoratorId }),
+        db.collection("decorator_availability").deleteMany({ decoratorId }),
+        db.collection("decorator_capacity").deleteMany({ decoratorId }),
+      ]);
       return res.json({ ok: true });
     } catch (err) {
       return next(err);

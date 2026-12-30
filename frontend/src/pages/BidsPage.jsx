@@ -77,28 +77,12 @@ export default function BidsPage() {
       const rem = total - adv;
 
       await api.post("/bookings", {
-        eventTitle: `${rfqItem.eventCategory || rfqItem.eventType || "Custom"} Decor (RFQ)`,
-        category: rfqItem.eventCategory || rfqItem.eventType || "Custom RFQ",
-        date: rfqItem.eventDate,
-        eventDate: rfqItem.eventDate,
-        venue: [rfqItem.venueName, rfqItem.venueAddress, rfqItem.city].filter(Boolean).join(", "),
-        decoratorId: quote.decoratorId,
-        decoratorName: quote.decoratorName || quote.decoratorId,
-        customerId: session.id,
-        customerName: session.name,
-        customerEmail: session.email,
-        totalAmount: total,
-        advanceAmount: adv,
-        remainingAmount: rem,
-        advancePaid: true,
+        rfqId: rfqItem.id,
+        quoteId: quote.id,
         contractAccepted: true,
-        workflowStage: "Booking Confirmed",
-        settled60: false,
-        teardownDone: false,
-        status: "Confirmed",
       });
 
-      setFeedback("Quotation accepted & saved to your profile! Redirecting...");
+      setFeedback("Quotation accepted & booking created (Pending Payment). Redirecting...");
       setTimeout(() => {
         navigate("/profile");
       }, 650);

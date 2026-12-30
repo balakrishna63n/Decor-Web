@@ -34,6 +34,19 @@ export function errorHandler(err, _req, res, _next) {
     return sendError(res, 400, "INVALID_JSON", "Malformed JSON request body.");
   }
 
+  if (err?.code === 11000) {
+    const keyField = Object.keys(err.keyPattern || {})[0] || "";
+    if (keyField === "email") {
+      return sendError(
+        res,
+        409,
+        "EMAIL_EXISTS",
+        "An account with this email is already registered."
+      );
+    }
+    return sendError(res, 409, "CONFLICT", "A record with this unique value already exists.");
+  }
+
   console.error("[ERROR]", err);
   const message =
     process.env.NODE_ENV === "production"

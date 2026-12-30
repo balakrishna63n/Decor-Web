@@ -398,7 +398,6 @@ export default function BookPackagePage() {
         totalAmount,
         advanceAmount,
         remainingAmount,
-        paymentStatus: "Paid",
         paymentMethod,
         paymentRef,
         contractId,
@@ -439,7 +438,7 @@ export default function BookPackagePage() {
           <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
           <div className="space-y-1">
             <h1 className="font-serif text-2xl sm:text-3xl leading-tight font-semibold text-[#20211F]">
-              Booking Confirmed
+              {confirmedBooking.advancePaid ? "Booking Confirmed" : "Booking Saved — Pending Payment"}
             </h1>
             <p className="text-xs text-muted-foreground">
               Booking ID:{" "}
@@ -469,14 +468,16 @@ export default function BookPackagePage() {
               </span>
             </div>
             <div className="flex items-center justify-between gap-3 pt-1 border-t border-[#DDD5C8]/70">
-              <span className="text-muted-foreground">40% Advance Paid</span>
-              <span className="shrink-0 font-semibold tabular-nums text-emerald-700">
+              <span className="text-muted-foreground">
+                {confirmedBooking.advancePaid ? `${advPct}% Advance Paid` : `${advPct}% Advance Due`}
+              </span>
+              <span className={`shrink-0 font-semibold tabular-nums ${confirmedBooking.advancePaid ? "text-emerald-700" : "text-[#9E3024]"}`}>
                 {formatINR(confirmedBooking.advanceAmount)}
               </span>
             </div>
             <div className="flex items-start sm:items-center justify-between gap-3">
               <span className="text-muted-foreground leading-snug">
-                60% Remaining (on sign-off)
+                {100 - advPct}% Remaining (on sign-off)
               </span>
               <span className="shrink-0 font-semibold tabular-nums text-[#20211F]">
                 {formatINR(confirmedBooking.remainingAmount)}

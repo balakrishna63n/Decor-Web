@@ -42,7 +42,9 @@ export default function AdminPage() {
     categoriesList,
     packages,
     addCategory,
+    updateCategory,
     deleteCategory,
+    refreshStore,
   } = useEventContext();
 
   const [tab, setTab] = useState(location.state?.tab || "dashboard");
@@ -60,10 +62,17 @@ export default function AdminPage() {
   const [notice, setNotice] = useState("");
 
   // Category form
+  const [editingCategoryId, setEditingCategoryId] = useState("");
   const [catLabel, setCatLabel] = useState("");
   const [catSlug, setCatSlug] = useState("");
   const [catSlugEdited, setCatSlugEdited] = useState(false);
   const [catImage, setCatImage] = useState("");
+  const [catUploading, setCatUploading] = useState(false);
+  const [catSaving, setCatSaving] = useState(false);
+  const [categoryToDelete, setCategoryToDelete] = useState(null);
+  const [deletingCategory, setDeletingCategory] = useState(false);
+  const [decoratorToDelete, setDecoratorToDelete] = useState(null);
+  const [deletingDecorator, setDeletingDecorator] = useState(false);
 
   // Carousel Banner Master Data
   const [banners, setBanners] = useState([]);
@@ -136,7 +145,26 @@ export default function AdminPage() {
     return () => clearTimeout(t);
   }, [notice]);
 
-  const handleAddCategory = async (e) => {
+  const resetCategoryForm = () => {
+    setEditingCategoryId("");
+    setCatLabel("");
+    setCatSlug("");
+    setCatSlugEdited(false);
+    setCatImage("");
+  };
+
+  const handleStartEditCategory = (cat) => {
+    setError("");
+    setNotice("");
+    setEditingCategoryId(cat.id);
+    setCatLabel(cat.label || "");
+    setCatSlug(cat.slug || "");
+    setCatSlugEdited(true);
+    setCatImage(resolveMediaUrl(cat.image || ""));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleSaveCategory = async (e) => {
     e.preventDefault();
     setError("");
     setNotice("");
@@ -153,20 +181,70 @@ export default function AdminPage() {
       setError("Please enter a valid category name.");
       return;
     }
+    setCatSaving(true);
     try {
-      await addCategory({
-        label: cleanLabel,
-        slug: derivedSlug,
-        image: catImage,
-        active: true,
-      });
-      setCatLabel("");
-      setCatSlug("");
-      setCatSlugEdited(false);
-      setCatImage("");
-      setNotice("Category added.");
+      if (editingCategoryId) {
+        await updateCategory(editingCategoryId, {
+          label: cleanLabel,
+          slug: derivedSlug,
+          image: catImage,
+        });
+        resetCategoryForm();
+        setNotice("Category updated.");
+      } else {
+        await addCategory({
+          label: cleanLabel,
+          slug: derivedSlug,
+          image: catImage,
+          active: true,
+        });
+        resetCategoryForm();
+        setNotice("Category added.");
+      }
     } catch (err) {
-      setError(err.message || "Failed to add category.");
+      setError(
+        err.message || (editingCategoryId ? "Failed to update category." : "Failed to add category.")
+      );
+    } finally {
+      setCatSaving(false);
+    }
+  };
+
+  const handleConfirmDeleteCategory = async () => {
+    if (!categoryToDelete) return;
+    setDeletingCategory(true);
+    setError("");
+    setNotice("");
+    try {
+      await deleteCategory(categoryToDelete.id);
+      if (editingCategoryId === categoryToDelete.id) {
+        resetCategoryForm();
+      }
+      setCategoryToDelete(null);
+      setNotice("Category deleted.");
+    } catch (err) {
+      setError(err.message || "Failed to delete category.");
+    } finally {
+      setDeletingCategory(false);
+    }
+  };
+
+  const handleConfirmDeleteDecorator = async () => {
+    if (!decoratorToDelete) return;
+    setDeletingDecorator(true);
+    setError("");
+    setNotice("");
+    try {
+      await api.delete(`/admin/decorators/${encodeURIComponent(decoratorToDelete.id)}`);
+      const removedName =
+        decoratorToDelete.studioName || decoratorToDelete.ownerName || "Decorator";
+      setDecoratorToDelete(null);
+      setNotice(`${removedName} deleted successfully.`);
+      await Promise.all([loadDashboard(), refreshStore?.()]);
+    } catch (err) {
+      setError(err.message || "Failed to delete decorator.");
+    } finally {
+      setDeletingDecorator(false);
     }
   };
 
@@ -595,14 +673,25 @@ export default function AdminPage() {
           <span className="text-[11px] font-mono text-[#20211F]/50 truncate">
             {dec.createdAt || dec.id}
           </span>
-          <button
-            type="button"
-            onClick={() => navigate(`/admin/kyc/${encodeURIComponent(dec.id)}`)}
-            className="shrink-0 inline-flex items-center gap-1 rounded-xl border border-[#9E3024]/35 bg-[#9E3024]/12 backdrop-blur-md px-3.5 py-1.5 text-xs font-semibold text-[#9A6710] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_2px_8px_-2px_rgba(217,154,40,0.18)] hover:bg-[#9E3024]/22 hover:border-[#9E3024]/60 active:scale-[0.98] transition-all cursor-pointer"
-          >
-            Review KYC
-            <ChevronRight className="h-3.5 w-3.5" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setDecoratorToDelete(dec)}
+              aria-label={`Delete ${displayName}`}
+              title="Delete decorator"
+              className="inline-flex items-center justify-center rounded-xl border border-red-200 bg-white p-1.5 text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate(`/admin/kyc/${encodeURIComponent(dec.id)}`)}
+              className="shrink-0 inline-flex items-center gap-1 rounded-xl border border-[#9E3024]/35 bg-[#9E3024]/12 backdrop-blur-md px-3.5 py-1.5 text-xs font-semibold text-[#9A6710] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_2px_8px_-2px_rgba(217,154,40,0.18)] hover:bg-[#9E3024]/22 hover:border-[#9E3024]/60 active:scale-[0.98] transition-all cursor-pointer"
+            >
+              Review KYC
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -672,16 +761,26 @@ export default function AdminPage() {
             </div>
           ) : tab === "dashboard" ? (
             <div className="space-y-6">
-              <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
                 {[
                   { label: "Total Bookings", value: sla.totalBookings ?? 0 },
                   { label: "Completed", value: sla.completedBookings ?? 0 },
                   { label: "Active Setups", value: sla.activeSetups ?? 0 },
                   { label: "Pending KYC", value: sla.pendingKyc ?? 0, highlight: true },
+                  {
+                    label: "SLA Compliance",
+                    value: `${sla.slaCompliancePct ?? 100}%`,
+                    subtext:
+                      sla.overdueBookings > 0
+                        ? `${sla.overdueBookings} overdue`
+                        : "On track",
+                    alert: Number(sla.slaCompliancePct ?? 100) < 100,
+                    spanFullMobile: true,
+                  },
                 ].map((card) => (
                   <div
                     key={card.label}
-                    className={`rounded-2xl border bg-white p-4 sm:p-5 shadow-2xs ${card.highlight && Number(card.value) > 0
+                    className={`rounded-2xl border bg-white p-4 sm:p-5 shadow-2xs ${card.spanFullMobile ? "col-span-2 lg:col-span-1" : ""} ${(card.highlight && Number(card.value) > 0) || card.alert
                       ? "border-[#9E3024]/50 bg-[#FDF5E8]/40"
                       : "border-[#DDD5C8]"
                       }`}
@@ -692,6 +791,14 @@ export default function AdminPage() {
                     <p className="font-sans text-2xl sm:text-3xl font-bold tabular-nums tracking-tight text-[#20211F] mt-1.5">
                       {card.value}
                     </p>
+                    {card.subtext && (
+                      <p
+                        className={`mt-1 text-[11px] font-medium ${card.alert ? "text-[#9E3024]" : "text-emerald-700"
+                          }`}
+                      >
+                        {card.subtext}
+                      </p>
+                    )}
                   </div>
                 ))}
               </div>
@@ -789,87 +896,169 @@ export default function AdminPage() {
           ) : tab === "create-decorator" ? (
             <DecoratorRegistrationPage embedded onSuccess={loadDashboard} />
           ) : tab === "categories" ? (
-            <div className="space-y-6">
+            <div className="space-y-5 sm:space-y-6">
               <form
-                onSubmit={handleAddCategory}
-                className="rounded-2xl border border-[#DDD5C8] bg-white p-5 flex flex-wrap gap-3 items-center shadow-2xs"
+                onSubmit={handleSaveCategory}
+                className="rounded-2xl border border-[#DDD5C8] bg-white p-4 sm:p-5 space-y-4 shadow-2xs"
               >
-                <input
-                  value={catLabel}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setCatLabel(val);
-                    if (!catSlugEdited) {
-                      setCatSlug(
-                        val
-                          .toLowerCase()
-                          .replace(/[^a-z0-9]+/g, "-")
-                          .replace(/^-+|-+$/g, "")
-                      );
-                    }
-                  }}
-                  placeholder="Category Name (e.g., Wedding, Birthday) *"
-                  className="h-10 w-full sm:flex-1 sm:min-w-48 rounded-xl border border-[#DDD5C8] bg-[#F8FAFC] px-3 text-xs outline-none focus:border-[#9E3024]"
-                  required
-                />
-                <input
-                  value={catSlug}
-                  onChange={(e) => {
-                    setCatSlugEdited(true);
-                    setCatSlug(e.target.value);
-                  }}
-                  placeholder="Category Slug (e.g., wedding) *"
-                  className="h-10 w-full sm:w-44 rounded-xl border border-[#DDD5C8] bg-[#F8FAFC] px-3 text-xs font-mono outline-none focus:border-[#9E3024]"
-                  required
-                />
-                <label className="rounded-xl border border-dashed border-[#20211F]/25 bg-[#F8FAFC] px-3 py-2 text-xs font-medium cursor-pointer hover:border-[#9E3024]">
-                  {catImage ? "Image Ready" : "Upload Cover"}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={async (e) => {
-                      const f = e.target.files?.[0];
-                      if (!f) return;
-                      try {
-                        setCatImage(await uploadFile(f));
-                      } catch (err) {
-                        setError(err.message || "Upload failed.");
-                      }
-                    }}
-                    className="hidden"
-                  />
-                </label>
-                <button
-                  type="submit"
-                  className="rounded-xl bg-[#9E3024] px-5 py-2.5 text-xs font-semibold text-white cursor-pointer hover:brightness-105"
-                >
-                  Add Category
-                </button>
-              </form>
-
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {categoriesList.map((c) => (
-                  <div
-                    key={c.id}
-                    className="overflow-hidden rounded-2xl border border-[#DDD5C8] bg-white flex items-center justify-between p-3.5 gap-3 shadow-2xs"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <img src={c.image} alt={c.label} className="h-12 w-12 rounded-xl object-cover shrink-0" />
-                      <div className="min-w-0">
-                        <p className="font-semibold text-xs text-[#20211F] truncate">{c.label}</p>
-                        <p className="text-[11px] text-[#20211F]/55">{c.slug}</p>
-                      </div>
-                    </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-semibold text-[#20211F]">
+                      {editingCategoryId ? "Edit Category" : "Add Category"}
+                    </h3>
+                    <p className="text-[11px] text-[#20211F]/55">
+                      {editingCategoryId
+                        ? "Update the name, slug, or cover image for this category."
+                        : "Add a new occasion category shown across the storefront."}
+                    </p>
+                  </div>
+                  {editingCategoryId && (
                     <button
                       type="button"
-                      onClick={() => deleteCategory(c.id)}
-                      className="rounded-lg border border-red-200 p-2 text-red-600 hover:bg-red-50 cursor-pointer"
+                      onClick={resetCategoryForm}
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#DDD5C8] bg-white px-3 py-1.5 text-[11px] font-semibold text-[#20211F]/75 hover:bg-[#F4EFE5] cursor-pointer"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <X className="h-3.5 w-3.5" /> Cancel Edit
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-center">
+                  <input
+                    value={catLabel}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setCatLabel(val);
+                      if (!catSlugEdited) {
+                        setCatSlug(
+                          val
+                            .toLowerCase()
+                            .replace(/[^a-z0-9]+/g, "-")
+                            .replace(/^-+|-+$/g, "")
+                        );
+                      }
+                    }}
+                    placeholder="Category Name (e.g., Wedding, Birthday) *"
+                    className="h-10 w-full sm:col-span-5 rounded-xl border border-[#DDD5C8] bg-[#F8FAFC] px-3 text-xs outline-none focus:border-[#9E3024] focus:bg-white"
+                    required
+                  />
+                  <input
+                    value={catSlug}
+                    onChange={(e) => {
+                      setCatSlugEdited(true);
+                      setCatSlug(e.target.value);
+                    }}
+                    placeholder="Category Slug (e.g., wedding) *"
+                    className="h-10 w-full sm:col-span-3 rounded-xl border border-[#DDD5C8] bg-[#F8FAFC] px-3 text-xs font-mono outline-none focus:border-[#9E3024] focus:bg-white"
+                    required
+                  />
+                  <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 sm:col-span-4">
+                    <label className="inline-flex flex-1 sm:flex-none items-center justify-center gap-2 rounded-xl border border-dashed border-[#20211F]/25 bg-[#F8FAFC] px-3.5 py-2.5 text-xs font-medium text-[#20211F] cursor-pointer hover:border-[#9E3024] whitespace-nowrap">
+                      {catImage ? (
+                        <>
+                          <img
+                            src={catImage}
+                            alt="Preview"
+                            className="h-5 w-5 rounded object-cover shrink-0 border border-[#DDD5C8]"
+                          />
+                          <span>{catUploading ? "Uploading..." : "Change Cover"}</span>
+                        </>
+                      ) : (
+                        <span>{catUploading ? "Uploading..." : "Upload Cover"}</span>
+                      )}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        disabled={catUploading}
+                        onChange={async (e) => {
+                          const f = e.target.files?.[0];
+                          e.target.value = "";
+                          if (!f) return;
+                          setCatUploading(true);
+                          setError("");
+                          try {
+                            setCatImage(resolveMediaUrl(await uploadFile(f, { folder: "categories" })));
+                          } catch (err) {
+                            setError(err.message || "Upload failed.");
+                          } finally {
+                            setCatUploading(false);
+                          }
+                        }}
+                        className="hidden"
+                      />
+                    </label>
+                    <button
+                      type="submit"
+                      disabled={catSaving || catUploading}
+                      className="flex-1 sm:flex-none rounded-xl bg-[#9E3024] px-5 py-2.5 text-xs font-semibold text-white cursor-pointer hover:bg-[#80251C] disabled:opacity-60 whitespace-nowrap transition-colors"
+                    >
+                      {catSaving
+                        ? "Saving..."
+                        : editingCategoryId
+                        ? "Save Changes"
+                        : "Add Category"}
                     </button>
                   </div>
-                ))}
-              </div>
+                </div>
+              </form>
+
+              {categoriesList.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-[#DDD5C8] bg-white p-10 text-center text-xs text-[#20211F]/55">
+                  No categories added yet.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+                  {categoriesList.map((c) => {
+                    const isEditing = editingCategoryId === c.id;
+                    return (
+                      <div
+                        key={c.id}
+                        className={`overflow-hidden rounded-2xl border bg-white flex items-center justify-between p-3.5 gap-3 shadow-2xs transition-colors ${
+                          isEditing
+                            ? "border-[#9E3024] ring-1 ring-[#9E3024]/25"
+                            : "border-[#DDD5C8]"
+                        }`}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <img
+                            src={resolveMediaUrl(c.image)}
+                            alt={c.label}
+                            className="h-12 w-12 rounded-xl object-cover shrink-0 border border-[#DDD5C8]/70 bg-[#F4EFE5]"
+                          />
+                          <div className="min-w-0">
+                            <p className="font-semibold text-xs sm:text-[13px] text-[#20211F] truncate">
+                              {c.label}
+                            </p>
+                            <p className="text-[11px] font-mono text-[#20211F]/55 truncate">
+                              {c.slug}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleStartEditCategory(c)}
+                            aria-label={`Edit ${c.label}`}
+                            title="Edit category"
+                            className="rounded-lg border border-[#DDD5C8] p-2 text-[#20211F]/75 hover:border-[#9E3024] hover:bg-[#F4EFE5] hover:text-[#9E3024] transition-colors cursor-pointer"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setCategoryToDelete(c)}
+                            aria-label={`Delete ${c.label}`}
+                            title="Delete category"
+                            className="rounded-lg border border-red-200 p-2 text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           ) : tab === "banners" ? (
             <div className="space-y-6">
@@ -999,7 +1188,7 @@ export default function AdminPage() {
                           setBannerUploading(true);
                           setError("");
                           try {
-                            setBannerImage(await uploadFile(f));
+                            setBannerImage(await uploadFile(f, { folder: "banners" }));
                           } catch (err) {
                             setError(err.message || "Banner upload failed.");
                           } finally {
@@ -1255,6 +1444,15 @@ export default function AdminPage() {
                         >
                           Inactive
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => setDecoratorToDelete(d)}
+                          aria-label={`Delete ${d.studioName || d.ownerName || "Decorator"}`}
+                          title="Delete decorator"
+                          className="rounded-lg border border-red-200 bg-white p-1.5 text-red-600 hover:bg-red-50 transition-colors cursor-pointer shrink-0"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
                       </div>
                     </div>
                   );
@@ -1318,6 +1516,15 @@ export default function AdminPage() {
                                   }`}
                               >
                                 Inactive
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setDecoratorToDelete(d)}
+                                aria-label={`Delete ${d.studioName || d.ownerName || "Decorator"}`}
+                                title="Delete decorator"
+                                className="rounded-lg border border-red-200 bg-white p-1.5 text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
                               </button>
                             </div>
                           </td>
@@ -1653,6 +1860,180 @@ export default function AdminPage() {
           ) : null}
         </main>
       </div>
+
+      {/* Custom Category Delete Confirmation Modal */}
+      {categoryToDelete && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
+          onClick={() => !deletingCategory && setCategoryToDelete(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-category-title"
+            className="w-full max-w-sm rounded-2xl border border-[#DDD5C8] bg-white p-5 sm:p-6 shadow-xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 border border-red-200 text-red-600">
+                  <Trash2 className="h-5 w-5" />
+                </span>
+                <div>
+                  <h3
+                    id="delete-category-title"
+                    className="font-serif text-lg font-semibold text-[#20211F] leading-tight"
+                  >
+                    Delete Category?
+                  </h3>
+                  <p className="text-[11px] text-[#20211F]/55">
+                    This action cannot be undone.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={deletingCategory}
+                onClick={() => setCategoryToDelete(null)}
+                aria-label="Close modal"
+                className="rounded-lg p-1 text-[#20211F]/55 hover:bg-[#F4EFE5] hover:text-[#20211F] cursor-pointer disabled:opacity-50"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-3 rounded-xl border border-[#DDD5C8] bg-[#F4EFE5]/60 p-3">
+              <img
+                src={resolveMediaUrl(categoryToDelete.image)}
+                alt={categoryToDelete.label}
+                className="h-11 w-11 rounded-lg object-cover shrink-0 border border-[#DDD5C8]"
+              />
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-[#20211F] truncate">
+                  {categoryToDelete.label}
+                </p>
+                <p className="text-[11px] font-mono text-[#20211F]/55 truncate">
+                  {categoryToDelete.slug}
+                </p>
+              </div>
+            </div>
+
+            <p className="text-xs leading-relaxed text-[#20211F]/70">
+              Are you sure you want to permanently remove this category from FindTheKnot?
+            </p>
+
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-1">
+              <button
+                type="button"
+                disabled={deletingCategory}
+                onClick={() => setCategoryToDelete(null)}
+                className="w-full sm:w-auto rounded-xl border border-[#DDD5C8] bg-white px-4 py-2.5 text-xs font-semibold text-[#20211F] hover:bg-[#F4EFE5] disabled:opacity-50 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deletingCategory}
+                onClick={handleConfirmDeleteCategory}
+                className="w-full sm:w-auto rounded-xl bg-red-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60 cursor-pointer transition-colors"
+              >
+                {deletingCategory ? "Deleting..." : "Delete Category"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Custom Decorator Delete Confirmation Modal */}
+      {decoratorToDelete && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
+          onClick={() => !deletingDecorator && setDecoratorToDelete(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-decorator-title"
+            className="w-full max-w-sm rounded-2xl border border-[#DDD5C8] bg-white p-5 sm:p-6 shadow-xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 border border-red-200 text-red-600">
+                  <Trash2 className="h-5 w-5" />
+                </span>
+                <div>
+                  <h3
+                    id="delete-decorator-title"
+                    className="font-serif text-lg font-semibold text-[#20211F] leading-tight"
+                  >
+                    Delete Decorator?
+                  </h3>
+                  <p className="text-[11px] text-[#20211F]/55">
+                    This action cannot be undone.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={deletingDecorator}
+                onClick={() => setDecoratorToDelete(null)}
+                aria-label="Close modal"
+                className="rounded-lg p-1 text-[#20211F]/55 hover:bg-[#F4EFE5] hover:text-[#20211F] cursor-pointer disabled:opacity-50"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-3 rounded-xl border border-[#DDD5C8] bg-[#F4EFE5]/60 p-3">
+              {decoratorToDelete.profileImage ? (
+                <img
+                  src={resolveMediaUrl(decoratorToDelete.profileImage)}
+                  alt={decoratorToDelete.studioName || decoratorToDelete.ownerName || "Decorator"}
+                  className="h-11 w-11 rounded-full object-cover shrink-0 border border-[#DDD5C8]"
+                />
+              ) : (
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#20211F] text-xs font-bold text-[#F4EFE5]">
+                  {(decoratorToDelete.studioName || decoratorToDelete.ownerName || "DC")
+                    .slice(0, 2)
+                    .toUpperCase()}
+                </div>
+              )}
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-[#20211F] truncate">
+                  {decoratorToDelete.studioName || decoratorToDelete.ownerName || "Decorator"}
+                </p>
+                <p className="text-[11px] text-[#20211F]/60 truncate">
+                  {decoratorToDelete.email}
+                </p>
+              </div>
+            </div>
+
+            <p className="text-xs leading-relaxed text-[#20211F]/70">
+              Are you sure you want to permanently remove this decorator studio and its packages from FindTheKnot?
+            </p>
+
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-1">
+              <button
+                type="button"
+                disabled={deletingDecorator}
+                onClick={() => setDecoratorToDelete(null)}
+                className="w-full sm:w-auto rounded-xl border border-[#DDD5C8] bg-white px-4 py-2.5 text-xs font-semibold text-[#20211F] hover:bg-[#F4EFE5] disabled:opacity-50 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deletingDecorator}
+                onClick={handleConfirmDeleteDecorator}
+                className="w-full sm:w-auto rounded-xl bg-red-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60 cursor-pointer transition-colors"
+              >
+                {deletingDecorator ? "Deleting..." : "Delete Decorator"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Floating Toast Notice */}
       {notice && (

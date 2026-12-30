@@ -106,8 +106,8 @@ export default function LoginPage() {
   const handleCustomerRegister = async (e) => {
     e.preventDefault();
     setError("");
-    if (custPassword.length < 6) {
-      setError("Password must be at least 6 characters long.");
+    if (custPassword.length < 8 || !/[A-Za-z]/.test(custPassword) || !/\d/.test(custPassword)) {
+      setError("Password must be at least 8 characters and include a letter and a number.");
       return;
     }
     setSubmitting(true);
@@ -354,7 +354,7 @@ export default function LoginPage() {
                     autoComplete="new-password"
                     value={custPassword}
                     onChange={(e) => setCustPassword(e.target.value)}
-                    placeholder="Minimum 6 characters"
+                    placeholder="Min 8 chars (letter & number)"
                     className={`${inputBaseClass} pl-10 pr-10`}
                     required
                   />

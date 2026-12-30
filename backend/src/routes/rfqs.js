@@ -3,83 +3,14 @@ import crypto from "crypto";
 import { config } from "../config/env.js";
 import { getDb } from "../lib/mongodb.js";
 import { sendError } from "../lib/errors.js";
+import { parseBody, rfqQuoteCreateSchema } from "../lib/validators.js";
 import { persistDataUrlToUpload } from "../lib/uploads.js";
+import { calculateVenueToDecoratorDistanceKm } from "../lib/geo.js";
 import { authenticate } from "../middleware/auth.js";
 
 const router = Router();
 
 router.use(authenticate);
-
-function haversineKm(lat1, lon1, lat2, lon2) {
-  const toRad = (deg) => (deg * Math.PI) / 180;
-  const R = 6371;
-  const dLat = toRad(lat2 - lat1);
-  const dLon = toRad(lon2 - lon1);
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return Math.round(R * c * 10) / 10;
-}
-
-function calculateVenueToDecoratorDistanceKm(venue, decorator) {
-  const decLat =
-    typeof decorator.lat === "number"
-      ? decorator.lat
-      : typeof decorator.latitude === "number"
-      ? decorator.latitude
-      : null;
-  const decLng =
-    typeof decorator.lng === "number"
-      ? decorator.lng
-      : typeof decorator.longitude === "number"
-      ? decorator.longitude
-      : null;
-
-  if (
-    venue.lat !== null &&
-    venue.lng !== null &&
-    decLat !== null &&
-    decLng !== null &&
-    !Number.isNaN(venue.lat) &&
-    !Number.isNaN(venue.lng) &&
-    !Number.isNaN(decLat) &&
-    !Number.isNaN(decLng)
-  ) {
-    return haversineKm(venue.lat, venue.lng, decLat, decLng);
-  }
-
-  const decPin = typeof decorator.pincode === "string" ? decorator.pincode.trim() : "";
-  const decPins = Array.isArray(decorator.pincodes)
-    ? decorator.pincodes.map((p) => String(p).trim())
-    : [];
-
-  if (venue.pincode && (decPin === venue.pincode || decPins.includes(venue.pincode))) {
-    return 2;
-  }
-  if (
-    venue.pincode.length >= 3 &&
-    decPin.length >= 3 &&
-    decPin.slice(0, 3) === venue.pincode.slice(0, 3)
-  ) {
-    return 8;
-  }
-
-  const decCity = typeof decorator.city === "string" ? decorator.city.trim().toLowerCase() : "";
-  const vCity = typeof venue.city === "string" ? venue.city.trim().toLowerCase() : "";
-  if (vCity && decCity) {
-    if (decCity === vCity || decCity.includes(vCity) || vCity.includes(decCity)) {
-      return 12;
-    }
-    const decTokens = decCity.split(/[\s,.-]+/).filter((t) => t.length >= 3);
-    const vTokens = vCity.split(/[\s,.-]+/).filter((t) => t.length >= 3);
-    if (decTokens.some((t) => vTokens.includes(t))) {
-      return 12;
-    }
-  }
-
-  return 999;
-}
 
 // POST /api/v1/rfqs
 router.post("/", async (req, res, next) => {
@@ -217,7 +148,8 @@ router.post("/", async (req, res, next) => {
           : config.defaultServiceRadiusKm;
       const distanceKm = calculateVenueToDecoratorDistanceKm(
         { city, pincode, lat: venueLat, lng: venueLng },
-        dec
+        dec,
+        { fallback: 999, matchCityTokens: true }
       );
 
       if (distanceKm <= radiusKm) {
@@ -313,7 +245,7 @@ router.get("/:rfqId", async (req, res, next) => {
   }
 });
 
-// POST /api/v1/rfqs/:rfqId/quotes
+// POST /api/v1/rfqs/:rfqId/quotes (BUG-08 + BUG-09)
 router.post("/:rfqId/quotes", async (req, res, next) => {
   try {
     if (req.user.role !== "decorator" && req.user.role !== "admin") {
@@ -328,23 +260,66 @@ router.post("/:rfqId/quotes", async (req, res, next) => {
     }
 
     const decoratorId =
-      req.user.role === "admin" && req.body?.decoratorId
-        ? req.body.decoratorId
+      req.user.role === "admin" && typeof req.body?.decoratorId === "string" && req.body.decoratorId.trim()
+        ? req.body.decoratorId.trim()
         : req.user.id;
+
     const dec = await db
       .collection("decorators")
-      .findOne({ id: decoratorId }, { projection: { _id: 0, studioName: 1 } });
+      .findOne(
+        { id: decoratorId },
+        { projection: { _id: 0, id: 1, studioName: 1, ownerName: 1, status: 1, active: 1, city: 1 } }
+      );
+
+    if (!dec) {
+      return sendError(res, 404, "NOT_FOUND", "Decorator studio not found.");
+    }
+    if (dec.active === false) {
+      return sendError(res, 403, "ACCOUNT_SUSPENDED", "Suspended decorators cannot submit quotations.");
+    }
+    if (dec.status !== "Approved") {
+      return sendError(
+        res,
+        403,
+        "APPROVAL_REQUIRED",
+        "Only approved decorators can submit quotations."
+      );
+    }
+
+    // Strict assignment check when RFQ has assignments; allow approved+active decorators on unassigned fallback RFQs
+    if (req.user.role !== "admin") {
+      const [assignmentCount, ownAssignment] = await Promise.all([
+        db.collection("rfq_assignments").countDocuments({ rfqId }),
+        db.collection("rfq_assignments").findOne({ rfqId, decoratorId }),
+      ]);
+      if (assignmentCount > 0 && !ownAssignment) {
+        return sendError(
+          res,
+          403,
+          "NOT_ASSIGNED",
+          "You are not assigned to submit a quotation for this request."
+        );
+      }
+    }
+
+    const input = parseBody(rfqQuoteCreateSchema, req.body);
 
     const quoteDoc = {
-      ...req.body,
-      id:
-        req.body?.id ||
-        `BID-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(2).toString("hex").toUpperCase()}`,
+      id: `BID-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(2).toString("hex").toUpperCase()}`,
       rfqId,
       decoratorId,
       customerId: rfqDoc.customerId || "",
       customerEmail: rfqDoc.customerEmail || "",
-      decoratorName: req.body?.decoratorName || dec?.studioName || decoratorId,
+      decoratorName: dec.studioName || dec.ownerName || decoratorId,
+      decoratorCity: dec.city || "",
+      total: input.total,
+      ...(input.materialCost !== undefined ? { materialCost: input.materialCost } : {}),
+      ...(input.labourCost !== undefined ? { labourCost: input.labourCost } : {}),
+      ...(input.transportCost !== undefined ? { transportCost: input.transportCost } : {}),
+      ...(input.taxes !== undefined ? { taxes: input.taxes } : {}),
+      ...(input.replyMessage ? { replyMessage: input.replyMessage } : {}),
+      ...(input.notes ? { notes: input.notes } : {}),
+      ...(input.validUntil ? { validUntil: input.validUntil } : {}),
       status: "Submitted",
       createdAt: new Date().toISOString(),
     };

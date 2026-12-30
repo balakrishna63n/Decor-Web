@@ -104,7 +104,7 @@ export default function RfqPage({
     try {
       const urls = [];
       for (const file of Array.from(files).slice(0, 6)) {
-        const url = await uploadFile(file);
+        const url = await uploadFile(file, { folder: "rfqs" });
         if (url) urls.push(url);
       }
       if (target === "moodboard") {

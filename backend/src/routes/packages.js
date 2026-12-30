@@ -2,6 +2,7 @@ import { Router } from "express";
 import { getDb } from "../lib/mongodb.js";
 import { sendError } from "../lib/errors.js";
 import { persistDataUrlToUpload, persistImageList } from "../lib/uploads.js";
+import { packageUpdateSchema, parseBody } from "../lib/validators.js";
 import { authenticate } from "../middleware/auth.js";
 
 const router = Router();
@@ -47,9 +48,7 @@ router.put("/:packageId", authenticate, async (req, res, next) => {
       return sendError(res, 403, "FORBIDDEN", "Not authorized to update this package.");
     }
 
-    const updates = { ...(req.body?.updates || req.body || {}) };
-    delete updates._id;
-    delete updates.id;
+    const updates = parseBody(packageUpdateSchema, req.body?.updates || req.body || {});
     if (Array.isArray(updates.photos)) {
       updates.photos = await persistImageList(updates.photos, existing.decoratorId || req.user.id);
     }

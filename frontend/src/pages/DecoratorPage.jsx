@@ -190,11 +190,6 @@ export default function DecoratorPage() {
           note: "Team arrived at venue",
         });
       }
-      if (nextStage === "Customer Sign-Off") {
-        await api.post(`/bookings/${encodeURIComponent(booking.id)}/signoff`, {
-          note: "Customer sign-off completed",
-        });
-      }
       if (nextStage === "Teardown") {
         await api.post(`/bookings/${encodeURIComponent(booking.id)}/teardown`, {
           note: "Teardown complete",
@@ -232,7 +227,7 @@ export default function DecoratorPage() {
     setError("");
     setNotice("");
     try {
-      const url = await uploadFile(file);
+      const url = await uploadFile(file, { folder: "before-after" });
       await api.post(`/bookings/${encodeURIComponent(booking.id)}/event-photos`, {
         url,
         label: "Setup Photo",
@@ -703,7 +698,7 @@ export default function DecoratorPage() {
                       const f = e.target.files?.[0];
                       if (!f) return;
                       try {
-                        const url = await uploadFile(f);
+                        const url = await uploadFile(f, { folder: "packages" });
                         setPkgImage(url);
                       } catch (err) {
                         setError(err.message || "Image upload failed.");
@@ -756,9 +751,18 @@ export default function DecoratorPage() {
                 </div>
               ) : (
                 bookings.map((b) => {
-                  const currentStage = b.workflowStage || "Booking Confirmed";
-                  const currentIdx = Math.max(0, BOOKING_STAGES.indexOf(currentStage));
-                  const isClosed = currentStage === "Teardown" || b.status === "Closed";
+                  const isAdvancePaid = b.advancePaid === true;
+                  const currentStage = b.workflowStage || (isAdvancePaid ? "Booking Confirmed" : "Pending Payment");
+                  const rawStageIdx = BOOKING_STAGES.indexOf(currentStage);
+                  const isPendingPayment =
+                    currentStage === "Pending Payment" ||
+                    b.status === "Pending Payment" ||
+                    b.paymentStatus === "Pending" ||
+                    !isAdvancePaid;
+                  const isUnknownStage = rawStageIdx === -1;
+                  const currentIdx = isPendingPayment || isUnknownStage ? -1 : rawStageIdx;
+                  const isClosed =
+                    !isPendingPayment && (currentStage === "Teardown" || b.status === "Closed");
                   const isBusy = updatingBookingId === b.id;
 
                   return (
@@ -770,8 +774,14 @@ export default function DecoratorPage() {
                         <div className="min-w-0 flex-1 space-y-1.5">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="text-[10px] font-mono text-[#20211F]/55">{b.id}</span>
-                            <span className="rounded-full bg-[#FDF5E8] border border-[#E8BC60]/40 px-2.5 py-0.5 text-[10px] font-semibold text-[#B87E1A]">
-                              {currentStage}
+                            <span
+                              className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${
+                                isPendingPayment
+                                  ? "bg-amber-50 border-amber-200 text-amber-800"
+                                  : "bg-[#FDF5E8] border-[#E8BC60]/40 text-[#B87E1A]"
+                              }`}
+                            >
+                              {isPendingPayment ? "Pending Payment" : currentStage}
                             </span>
                           </div>
                           <h3 className="font-semibold text-sm text-[#20211F]">{b.eventTitle}</h3>
@@ -787,8 +797,10 @@ export default function DecoratorPage() {
                             </span>
                           </p>
                           <p className="text-xs font-semibold tabular-nums text-[#20211F]">
-                            {formatINR(b.totalAmount)} • Advance Paid:{" "}
-                            <span className="text-emerald-700">{formatINR(b.advanceAmount)}</span>
+                            {formatINR(b.totalAmount)} • {isAdvancePaid ? "Advance Paid:" : "Advance Due:"}{" "}
+                            <span className={isAdvancePaid ? "text-emerald-700" : "text-[#9E3024]"}>
+                              {formatINR(b.advanceAmount)}
+                            </span>
                           </p>
                         </div>
 
@@ -797,6 +809,14 @@ export default function DecoratorPage() {
                             <span className="inline-flex w-full sm:w-auto items-center justify-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700">
                               <CheckCircle2 className="h-3.5 w-3.5" /> Completed
                             </span>
+                          ) : isPendingPayment || isUnknownStage ? (
+                            <button
+                              type="button"
+                              disabled
+                              className="w-full sm:w-auto rounded-xl border border-[#DDD5C8] bg-[#F4EFE5] px-4 py-2.5 sm:py-2 text-center text-xs font-semibold text-[#20211F]/60 cursor-not-allowed"
+                            >
+                              Awaiting Payment
+                            </button>
                           ) : currentStage === "Booking Confirmed" ? (
                             <button
                               type="button"
@@ -839,13 +859,10 @@ export default function DecoratorPage() {
                           ) : currentStage === "Upload Photos" ? (
                             <button
                               type="button"
-                              disabled={isBusy}
-                              onClick={() =>
-                                handleAdvanceBookingStage(b, "Customer Sign-Off", "Settled")
-                              }
-                              className="w-full sm:w-auto rounded-xl bg-[#9E3024] px-4 py-2.5 sm:py-2 text-center text-xs font-semibold text-white hover:bg-[#80251C] disabled:opacity-50 cursor-pointer"
+                              disabled
+                              className="w-full sm:w-auto rounded-xl border border-[#DDD5C8] bg-[#F4EFE5] px-4 py-2.5 sm:py-2 text-center text-xs font-semibold text-[#20211F]/70 cursor-not-allowed"
                             >
-                              {isBusy ? "Updating..." : "Complete Customer Sign-Off"}
+                              Awaiting Customer Sign-Off
                             </button>
                           ) : currentStage === "Customer Sign-Off" ? (
                             <button
@@ -855,14 +872,14 @@ export default function DecoratorPage() {
                                 handleAdvanceBookingStage(
                                   b,
                                   "Remaining 60% Payment Settlement",
-                                  "Settled"
+                                  "Pending Settlement"
                                 )
                               }
                               className="w-full sm:w-auto rounded-xl bg-[#9E3024] px-4 py-2.5 sm:py-2 text-center text-xs font-semibold text-white hover:bg-[#80251C] disabled:opacity-50 cursor-pointer"
                             >
                               {isBusy ? "Updating..." : "Complete 60% Settlement"}
                             </button>
-                          ) : (
+                          ) : currentStage === "Remaining 60% Payment Settlement" ? (
                             <button
                               type="button"
                               disabled={isBusy}
@@ -871,15 +888,15 @@ export default function DecoratorPage() {
                             >
                               {isBusy ? "Completing..." : "Complete Teardown"}
                             </button>
-                          )}
+                          ) : null}
                         </div>
                       </div>
 
                       {/* Clean Wrapping Step Progress Pills */}
                       <div className="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2 border-t border-[#DDD5C8] pt-3">
                         {BOOKING_STAGES.map((stage, idx) => {
-                          const done = idx <= currentIdx || isClosed;
-                          const active = idx === currentIdx + 1 && !isClosed;
+                          const done = currentIdx >= 0 && (idx <= currentIdx || isClosed);
+                          const active = !isPendingPayment && !isUnknownStage && idx === currentIdx + 1 && !isClosed;
                           return (
                             <span
                               key={stage}

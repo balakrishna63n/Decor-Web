@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   Clock,
   Eye,
-  EyeOff,
   FileText,
   Loader2,
   Lock,
@@ -16,14 +15,14 @@ import {
   X,
   XCircle,
 } from "lucide-react";
-import { api } from "../lib/api.js";
+import { api, resolveMediaUrl } from "../lib/api.js";
 import { useEventContext } from "../context/EventContext.jsx";
 import AdminSidebar, { getAdminNavItems } from "../components/AdminSidebar.jsx";
 
 export default function AdminKycReviewPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { session, logoutUser } = useEventContext();
+  const { session, authReady, logoutUser } = useEventContext();
 
   const [decorator, setDecorator] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -36,9 +35,9 @@ export default function AdminKycReviewPage() {
 
   // Full-screen Lightbox Viewer for KYC docs & portfolio images
   const [previewItem, setPreviewItem] = useState(null); // { title, url, isPdf }
-  const [showPasswordStatus, setShowPasswordStatus] = useState(false);
 
   const loadDecorator = useCallback(async () => {
+    if (!authReady) return;
     if (!session || session.role !== "admin") {
       setLoading(false);
       return;
@@ -68,11 +67,17 @@ export default function AdminKycReviewPage() {
     } finally {
       setLoading(false);
     }
-  }, [id, session]);
+  }, [authReady, id, session]);
 
   useEffect(() => {
     loadDecorator();
   }, [loadDecorator]);
+
+  useEffect(() => {
+    if (!notice) return undefined;
+    const t = setTimeout(() => setNotice(""), 3000);
+    return () => clearTimeout(t);
+  }, [notice]);
 
   const handleKycStatus = async (status) => {
     if (!decorator) return;
@@ -84,7 +89,7 @@ export default function AdminKycReviewPage() {
         status,
         reviewNote: reviewNote.trim(),
       });
-      setNotice(`Decorator application marked as ${status}.`);
+      setNotice(`Decorator marked as ${status}.`);
       await loadDecorator();
     } catch (err) {
       setError(err?.message || "Failed to update KYC status.");
@@ -121,6 +126,16 @@ export default function AdminKycReviewPage() {
     }
   };
 
+  if (!authReady) {
+    return (
+      <div className="min-h-screen bg-[#F4EFE5] flex items-center justify-center px-4">
+        <div className="max-w-md w-full rounded-2xl border border-[#DDD5C8] bg-white p-8 shadow-sm text-center text-sm text-[#20211F]/70">
+          Restoring admin session...
+        </div>
+      </div>
+    );
+  }
+
   if (!session || session.role !== "admin") {
     return (
       <div className="min-h-screen bg-[#F4EFE5] flex items-center justify-center px-4">
@@ -130,11 +145,11 @@ export default function AdminKycReviewPage() {
             Admin Authentication Required
           </h1>
           <p className="text-xs text-[#20211F]/65">
-            Sign in with a verified Admin account to review decorator KYC applications.
+            Sign in with an Admin account to review decorator KYC applications.
           </p>
           <Link
             to="/login/admin"
-            className="inline-block w-full rounded-xl bg-[#9E3024] py-2.5 text-sm font-semibold text-white"
+            className="inline-block w-full rounded-xl bg-[#9E3024] py-2.5 text-sm font-semibold text-white hover:bg-[#80251C] transition-colors"
           >
             Go to Admin Login
           </Link>
@@ -157,7 +172,6 @@ export default function AdminKycReviewPage() {
       ? Object.keys(decorator.categoryPhotos)
       : [];
 
-  // Build formal numbered application rows using ONLY fields actually stored in MongoDB
   const formRows = [];
   if (decorator) {
     const pushText = (label, value, mono = false) => {
@@ -165,48 +179,43 @@ export default function AdminKycReviewPage() {
       formRows.push({ type: "text", label, value: String(value).trim(), mono });
     };
     const pushDoc = (label, docKey, url, title, fileName = "") => {
-      if (!url) return;
-      formRows.push({ type: "doc", label, docKey, url, title, fileName });
+      const resolved = resolveMediaUrl(url);
+      if (!resolved) return;
+      formRows.push({ type: "doc", label, docKey, url: resolved, title, fileName });
     };
 
-    pushText(
-      "Full Name / Studio Name",
-      decorator.fullName || decorator.ownerName || decorator.studioName
-    );
-    pushText("Email Address", decorator.email);
-    pushText("Mobile Number", decorator.mobileNumber || decorator.phone);
-    if (decorator.hasPassword) {
-      formRows.push({ type: "password", label: "Password" });
-    }
+    pushText("Name / Studio", decorator.fullName || decorator.ownerName || decorator.studioName);
+    pushText("Email", decorator.email);
+    pushText("Mobile", decorator.mobileNumber || decorator.phone, true);
     pushText("Business Details", decorator.businessDetails);
 
     pushText("PAN Number", decorator.pan, true);
-    pushDoc("Copy of PAN Card", "pan", decorator.panCardData, "PAN Card Document", decorator.panCardFile);
+    pushDoc("PAN Card", "pan", decorator.panCardData, "PAN Card", decorator.panCardFile);
 
     pushText("Aadhaar Number", decorator.aadhaar, true);
-    pushDoc("Copy of Aadhaar Card", "aadhaar", decorator.aadhaarCardData, "Aadhaar Card Document", decorator.aadhaarCardFile);
+    pushDoc("Aadhaar Card", "aadhaar", decorator.aadhaarCardData, "Aadhaar Card", decorator.aadhaarCardFile);
 
     pushText("GST Number", decorator.gst, true);
-    pushDoc("Copy of GST Certificate", "gst", decorator.gstCertData, "GST Certificate Document", decorator.gstCertFile);
+    pushDoc("GST Certificate", "gst", decorator.gstCertData, "GST Certificate", decorator.gstCertFile);
 
-    pushText("Bank Account Holder Name", decorator.bankAccountName);
+    pushText("Account Holder", decorator.bankAccountName);
     pushText("Bank Name", decorator.bankName);
-    pushText("Bank Account Number", decorator.bankAccountNumber, true);
+    pushText("Account Number", decorator.bankAccountNumber, true);
     pushText("IFSC Code", decorator.ifsc, true);
-    pushText("Bank Verification Status", decorator.bankVerificationStatus);
+    pushText("Bank Status", decorator.bankVerificationStatus);
 
-    pushText("Base Location", decorator.baseLocation || decorator.city);
+    pushText("Location", decorator.baseLocation || decorator.city);
     if (decorator.serviceRadiusKm) {
       pushText("Service Radius", `${decorator.serviceRadiusKm} KM`);
     }
     if (portfolioTags.length > 0) {
-      pushText("Portfolio Categories", portfolioTags.join(", "));
+      pushText("Categories", portfolioTags.join(", "));
     }
     if (portfolioPhotos.length > 0) {
       formRows.push({
         type: "portfolio",
-        label: "Portfolio Documents / Images",
-        photos: portfolioPhotos,
+        label: "Portfolio Photos",
+        photos: portfolioPhotos.map((u) => ({ raw: u, resolved: resolveMediaUrl(u) })),
       });
     }
   }
@@ -229,12 +238,12 @@ export default function AdminKycReviewPage() {
 
       <div className="flex-1 min-w-0 w-full overflow-x-hidden flex flex-col lg:h-full lg:overflow-y-auto">
         {/* Sticky Top Bar */}
-        <header className="sticky top-0 z-30 border-b border-[#DDD5C8] bg-white/95 backdrop-blur-md px-3.5 sm:px-8 py-3.5 sm:py-4 flex items-center justify-between gap-3 sm:gap-4">
-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <header className="sticky top-0 z-30 border-b border-[#DDD5C8] bg-white/95 backdrop-blur-md px-3.5 sm:px-8 py-3 sm:py-4 flex items-center justify-between gap-2.5 sm:gap-4">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
-              className="lg:hidden shrink-0 rounded-xl border border-[#DDD5C8] p-2 text-[#20211F]"
+              className="lg:hidden shrink-0 rounded-xl border border-[#DDD5C8] bg-white p-2 text-[#20211F] cursor-pointer hover:bg-[#F4EFE5]"
               aria-label="Open menu"
             >
               <Menu className="h-4 w-4" />
@@ -244,24 +253,22 @@ export default function AdminKycReviewPage() {
               type="button"
               onClick={() => navigate("/admin", { state: { tab: "kyc" } })}
               aria-label="Back to Decorator KYC"
-              className="shrink-0 inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#DDD5C8] bg-[#F8FAFC] text-[#20211F] hover:bg-[#20211F] hover:text-white transition-colors cursor-pointer"
+              className="shrink-0 inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl border border-[#DDD5C8] bg-[#F8FAFC] text-[#20211F] hover:bg-[#20211F] hover:text-white transition-colors cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
 
             <div className="min-w-0">
-              <h1 className="font-serif text-xl sm:text-2xl font-semibold text-[#20211F] leading-tight truncate">
+              <h1 className="font-serif text-lg sm:text-2xl font-semibold text-[#20211F] leading-tight truncate">
                 {decorator?.studioName || decorator?.ownerName || "KYC Application"}
               </h1>
-              <p className="text-[11px] text-[#20211F]/55 truncate">
-                Decorator KYC Verification
-              </p>
+              <p className="text-[11px] text-[#20211F]/55 truncate">KYC Review</p>
             </div>
           </div>
 
           {decorator && (
             <span
-              className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] sm:text-xs font-semibold border ${
+              className={`shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 sm:px-3 py-1 text-[10.5px] sm:text-xs font-semibold border whitespace-nowrap ${
                 decorator.status === "Approved"
                   ? "bg-emerald-50 border-emerald-200 text-emerald-700"
                   : decorator.status === "Rejected"
@@ -270,271 +277,250 @@ export default function AdminKycReviewPage() {
               }`}
             >
               {decorator.status === "Approved" ? (
-                <CheckCircle2 className="h-3.5 w-3.5" />
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
               ) : decorator.status === "Rejected" ? (
-                <XCircle className="h-3.5 w-3.5" />
+                <XCircle className="h-3.5 w-3.5 shrink-0" />
               ) : (
-                <Clock className="h-3.5 w-3.5" />
+                <Clock className="h-3.5 w-3.5 shrink-0" />
               )}
               <span>{decorator.status || "Pending"}</span>
             </span>
           )}
         </header>
 
-      <main className="mx-auto max-w-7xl px-3.5 py-5 sm:px-8 sm:py-6 space-y-5 sm:space-y-6">
-        {error && (
-          <div className="flex items-center gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
-        {notice && (
-          <div className="flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800">
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
-            <span>{notice}</span>
-          </div>
-        )}
-
-        {loading ? (
-          <div className="rounded-2xl border border-[#DDD5C8] bg-white p-14 text-center text-sm text-[#20211F]/60 flex flex-col items-center gap-3">
-            <Loader2 className="h-6 w-6 animate-spin text-[#9E3024]" />
-            Loading decorator application...
-          </div>
-        ) : !decorator ? (
-          <div className="rounded-2xl border border-[#DDD5C8] bg-white p-12 text-center space-y-4">
-            <p className="text-sm font-medium text-[#20211F]/70">
-              No decorator record found for ID: <span className="font-mono">{id}</span>
-            </p>
-            <button
-              type="button"
-              onClick={() => navigate("/admin")}
-              className="rounded-xl bg-[#9E3024] px-5 py-2.5 text-xs font-semibold text-white cursor-pointer"
-            >
-              Return to Admin Dashboard
-            </button>
-          </div>
-        ) : (
-          <div className="grid gap-5 sm:gap-6 lg:grid-cols-3 items-start">
-            {/* Left 2 Columns: Official Numbered Application Form Sheet */}
-            <div className="lg:col-span-2 min-w-0 bg-white border border-[#20211F]/25 rounded-xl shadow-sm overflow-hidden">
-              {/* Official Form Header Box */}
-              <div className="border-b-2 border-[#20211F] bg-[#F8FAFC] px-4 py-4 sm:px-6 sm:py-5 text-center space-y-1">
-                <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-[#20211F]/70">
-                  FindTheKnot Partner Onboarding &amp; Governance
-                </p>
-                <h2 className="font-serif text-lg sm:text-2xl font-bold text-[#20211F] tracking-tight leading-snug">
-                  DECORATOR REGISTRATION &amp; KYC APPLICATION FORM
-                </h2>
-                <div className="pt-2 flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-xs text-[#20211F]/80">
-                  <span className="break-all">
-                    Application No:{" "}
-                    <strong className="font-mono text-[#20211F]">{decorator.id}</strong>
-                  </span>
-                  {decorator.createdAt && (
-                    <span>
-                      Application Date:{" "}
-                      <strong className="text-[#20211F]">{decorator.createdAt}</strong>
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* Numbered Application Table Rows */}
-              <div className="divide-y divide-[#20211F]/15">
-                {formRows.map((row, index) => (
-                  <div
-                    key={row.label}
-                    className="grid grid-cols-1 sm:grid-cols-[52px_230px_1fr] items-start text-xs"
-                  >
-                    {/* Serial Number */}
-                    <div className="px-3.5 pt-2.5 pb-0.5 sm:px-4 sm:py-3.5 font-semibold text-[#20211F]/65 sm:border-r border-[#DDD5C8] sm:bg-[#F8FAFC]/60">
-                      {index + 1}.
-                    </div>
-
-                    {/* Field Label */}
-                    <div className="px-3.5 py-0.5 sm:px-4 sm:py-3.5 font-semibold text-[#20211F] sm:border-r border-[#DDD5C8] sm:bg-[#F8FAFC]/30">
-                      {row.label}
-                    </div>
-
-                    {/* Field Value / View Document Action */}
-                    <div className="min-w-0 px-3.5 pt-1 pb-3 sm:px-4 sm:py-3.5 text-[#20211F]">
-                      {row.type === "text" && (
-                        <span
-                          className={`block leading-relaxed break-words ${
-                            row.mono ? "font-mono font-semibold break-all" : "font-medium"
-                          }`}
-                        >
-                          {row.value}
-                        </span>
-                      )}
-
-                      {row.type === "password" && (
-                        <div className="flex items-center justify-between gap-3 max-w-sm">
-                          <span className="font-mono font-semibold text-[#20211F]">
-                            {showPasswordStatus
-                              ? "Encrypted in DB (bcrypt protected)"
-                              : "••••••••"}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setShowPasswordStatus((prev) => !prev)}
-                            aria-label={showPasswordStatus ? "Hide password status" : "Show password status"}
-                            className="rounded-md p-1 text-[#20211F]/60 hover:bg-[#F8FAFC] hover:text-[#20211F] transition-colors cursor-pointer"
-                          >
-                            {showPasswordStatus ? (
-                              <EyeOff className="h-4 w-4" />
-                            ) : (
-                              <Eye className="h-4 w-4" />
-                            )}
-                          </button>
-                        </div>
-                      )}
-
-                      {row.type === "doc" && (
-                        <div className="flex flex-wrap items-center gap-2.5">
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              let isPdf =
-                                row.url.toLowerCase().includes(".pdf") ||
-                                String(row.fileName || "").toLowerCase().includes(".pdf") ||
-                                row.url.startsWith("data:application/pdf");
-                              setPreviewItem({ title: row.title, url: row.url, isPdf });
-                              if (!isPdf && row.url.startsWith("/")) {
-                                try {
-                                  const headRes = await fetch(row.url, { method: "HEAD" });
-                                  const ct = headRes.headers.get("content-type") || "";
-                                  if (ct.toLowerCase().includes("pdf")) {
-                                    setPreviewItem((prev) =>
-                                      prev && prev.url === row.url ? { ...prev, isPdf: true } : prev
-                                    );
-                                  }
-                                } catch {
-                                  // Ignore probe errors
-                                }
-                              }
-                            }}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDD5C8] bg-[#F8FAFC] px-3.5 py-1.5 text-xs font-semibold text-[#20211F] hover:bg-[#20211F] hover:text-white transition-colors cursor-pointer"
-                          >
-                            <Eye className="h-3.5 w-3.5 text-[#9E3024]" />
-                            View Document
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteDoc(row.docKey)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1.5 text-[11px] font-semibold text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
-                          >
-                            <Trash2 className="h-3 w-3" />
-                            Remove
-                          </button>
-                        </div>
-                      )}
-
-                      {row.type === "portfolio" && (
-                        <div className="flex flex-wrap gap-2">
-                          {row.photos.map((url, idx) => (
-                            <div
-                              key={`${url}-${idx}`}
-                              className="inline-flex items-center rounded-lg border border-[#DDD5C8] bg-[#F8FAFC] overflow-hidden"
-                            >
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setPreviewItem({
-                                    title: `Portfolio Document ${idx + 1}`,
-                                    url,
-                                    isPdf: false,
-                                  })
-                                }
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#20211F] hover:bg-[#20211F] hover:text-white transition-colors cursor-pointer"
-                              >
-                                <Eye className="h-3.5 w-3.5 text-[#9E3024]" />
-                                View Document {idx + 1}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleDeletePhoto(url)}
-                                aria-label={`Remove portfolio image ${idx + 1}`}
-                                className="border-l border-[#DDD5C8] px-2 py-1.5 text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
-                              >
-                                <Trash2 className="h-3 w-3" />
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
+        <main className="mx-auto w-full max-w-7xl px-3.5 py-4 sm:px-8 sm:py-6 space-y-5 sm:space-y-6">
+          {error && (
+            <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+              <span>{error}</span>
             </div>
+          )}
+          {notice && (
+            <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800">
+              <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
+              <span>{notice}</span>
+            </div>
+          )}
 
-            {/* Right Column: Sticky Admin Decision Panel */}
-            <aside className="lg:col-span-1 min-w-0">
-              <div className="lg:sticky lg:top-24 rounded-xl border border-[#DDD5C8] bg-white p-4 sm:p-6 shadow-sm space-y-5">
-                <div className="flex items-center gap-2.5 border-b border-[#DDD5C8] pb-3">
-                  <ShieldCheck className="h-5 w-5 text-[#9E3024]" />
-                  <div>
-                    <h2 className="text-sm font-bold text-[#20211F]">Admin KYC Decision</h2>
-                    <p className="text-[11px] text-[#20211F]/60">
-                      Approve to list studio publicly
-                    </p>
+          {loading ? (
+            <div className="rounded-2xl border border-[#DDD5C8] bg-white p-12 text-center text-sm text-[#20211F]/60 flex flex-col items-center gap-3">
+              <Loader2 className="h-6 w-6 animate-spin text-[#9E3024]" />
+              Loading application...
+            </div>
+          ) : !decorator ? (
+            <div className="rounded-2xl border border-[#DDD5C8] bg-white p-10 text-center space-y-4">
+              <p className="text-sm font-medium text-[#20211F]/70">
+                Application not found.
+              </p>
+              <button
+                type="button"
+                onClick={() => navigate("/admin", { state: { tab: "kyc" } })}
+                className="rounded-xl bg-[#9E3024] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#80251C] cursor-pointer"
+              >
+                Back to KYC List
+              </button>
+            </div>
+          ) : (
+            <div className="grid gap-5 sm:gap-6 lg:grid-cols-3 items-start">
+              {/* Left 2 Columns: Clean Application Details Card */}
+              <div className="lg:col-span-2 min-w-0 bg-white border border-[#DDD5C8] rounded-2xl shadow-2xs overflow-hidden">
+                <div className="border-b border-[#DDD5C8] bg-[#F4EFE5]/55 px-4 py-4 sm:px-6 sm:py-5 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#C99A36]">
+                        KYC Details
+                      </p>
+                      <h2 className="font-serif text-xl sm:text-2xl font-semibold text-[#20211F] leading-tight">
+                        {decorator.studioName || decorator.ownerName || "Decorator Studio"}
+                      </h2>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#20211F]/70">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[#DDD5C8] bg-white px-2.5 py-0.5 font-mono break-all">
+                      {decorator.id}
+                    </span>
+                    {decorator.createdAt && (
+                      <span className="inline-flex items-center rounded-full border border-[#DDD5C8] bg-white px-2.5 py-0.5 font-medium tabular-nums">
+                        {decorator.createdAt}
+                      </span>
+                    )}
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <label htmlFor="kyc-review-note" className="block text-xs font-semibold text-[#20211F]">
-                    Verification Note (Optional)
-                  </label>
-                  <textarea
-                    id="kyc-review-note"
-                    rows={4}
-                    value={reviewNote}
-                    onChange={(e) => setReviewNote(e.target.value)}
-                    placeholder="Add internal review remarks or rejection reason..."
-                    className="w-full rounded-xl border border-[#DDD5C8] bg-[#F8FAFC] p-3 text-xs text-[#20211F] outline-none focus:border-[#9E3024] focus:bg-white"
-                  />
-                </div>
-
-                <div className="space-y-2.5 pt-1">
-                  {decorator.status !== "Approved" && (
-                    <button
-                      type="button"
-                      disabled={Boolean(savingAction)}
-                      onClick={() => handleKycStatus("Approved")}
-                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700 disabled:opacity-60 transition-colors cursor-pointer"
+                {/* Clean Responsive Detail Rows */}
+                <div className="divide-y divide-[#DDD5C8]/75">
+                  {formRows.map((row) => (
+                    <div
+                      key={row.label}
+                      className="grid grid-cols-1 sm:grid-cols-[190px_1fr] gap-1 sm:gap-4 px-4 py-3 sm:px-6 sm:py-3.5 items-start text-xs"
                     >
-                      {savingAction === "Approved" ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <CheckCircle2 className="h-4 w-4" />
-                      )}
-                      Approve Studio
-                    </button>
-                  )}
+                      <div className="text-[11px] sm:text-xs font-semibold text-[#20211F]/60">
+                        {row.label}
+                      </div>
 
-                  {decorator.status !== "Rejected" && (
-                    <button
-                      type="button"
-                      disabled={Boolean(savingAction)}
-                      onClick={() => handleKycStatus("Rejected")}
-                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 py-3 text-xs font-semibold text-red-700 hover:bg-red-600 hover:text-white disabled:opacity-60 transition-colors cursor-pointer"
-                    >
-                      {savingAction === "Rejected" ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <XCircle className="h-4 w-4" />
-                      )}
-                      Reject Application
-                    </button>
-                  )}
+                      <div className="min-w-0 text-[#20211F]">
+                        {row.type === "text" && (
+                          <span
+                            className={`block text-[13px] sm:text-xs leading-relaxed break-words ${
+                              row.mono
+                                ? "font-mono font-semibold tabular-nums break-all"
+                                : "font-medium"
+                            }`}
+                          >
+                            {row.value}
+                          </span>
+                        )}
+
+                        {row.type === "doc" && (
+                          <div className="flex flex-wrap items-center gap-2 pt-0.5 sm:pt-0">
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const isPdf =
+                                  row.url.toLowerCase().includes(".pdf") ||
+                                  String(row.fileName || "").toLowerCase().includes(".pdf") ||
+                                  row.url.startsWith("data:application/pdf");
+                                setPreviewItem({ title: row.title, url: row.url, isPdf });
+                                if (!isPdf && row.url.startsWith("/")) {
+                                  try {
+                                    const headRes = await fetch(row.url, { method: "HEAD" });
+                                    const ct = headRes.headers.get("content-type") || "";
+                                    if (ct.toLowerCase().includes("pdf")) {
+                                      setPreviewItem((prev) =>
+                                        prev && prev.url === row.url
+                                          ? { ...prev, isPdf: true }
+                                          : prev
+                                      );
+                                    }
+                                  } catch {
+                                    // Ignore probe errors
+                                  }
+                                }
+                              }}
+                              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDD5C8] bg-[#F4EFE5]/60 px-3.5 py-2 sm:py-1.5 text-xs font-semibold text-[#20211F] hover:bg-[#20211F] hover:text-white transition-colors cursor-pointer"
+                            >
+                              <Eye className="h-3.5 w-3.5 text-[#9E3024]" />
+                              View
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteDoc(row.docKey)}
+                              className="inline-flex items-center gap-1 rounded-xl border border-red-200 px-3 py-2 sm:py-1.5 text-[11px] font-semibold text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                              Remove
+                            </button>
+                          </div>
+                        )}
+
+                        {row.type === "portfolio" && (
+                          <div className="flex flex-wrap gap-2 pt-0.5 sm:pt-0">
+                            {row.photos.map(({ raw, resolved }, idx) => (
+                              <div
+                                key={`${raw}-${idx}`}
+                                className="inline-flex items-center rounded-xl border border-[#DDD5C8] bg-[#F4EFE5]/50 overflow-hidden"
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setPreviewItem({
+                                      title: `Portfolio Photo ${idx + 1}`,
+                                      url: resolved,
+                                      isPdf: false,
+                                    })
+                                  }
+                                  className="inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 text-xs font-semibold text-[#20211F] hover:bg-[#20211F] hover:text-white transition-colors cursor-pointer"
+                                >
+                                  <Eye className="h-3.5 w-3.5 text-[#9E3024]" />
+                                  Photo {idx + 1}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeletePhoto(raw)}
+                                  aria-label={`Remove portfolio photo ${idx + 1}`}
+                                  className="border-l border-[#DDD5C8] px-2.5 py-2 sm:py-1.5 text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
-            </aside>
-          </div>
-        )}
-      </main>
+
+              {/* Right Column: Sticky Admin Decision Panel */}
+              <aside className="lg:col-span-1 min-w-0">
+                <div className="lg:sticky lg:top-24 rounded-2xl border border-[#DDD5C8] bg-white p-4 sm:p-6 shadow-2xs space-y-4">
+                  <div className="flex items-center gap-2.5 border-b border-[#DDD5C8]/80 pb-3">
+                    <ShieldCheck className="h-5 w-5 shrink-0 text-[#9E3024]" />
+                    <div>
+                      <h2 className="text-sm font-bold text-[#20211F]">KYC Decision</h2>
+                      <p className="text-[11px] text-[#20211F]/55">
+                        Approve or reject this studio
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="kyc-review-note"
+                      className="block text-xs font-semibold text-[#20211F]"
+                    >
+                      Note (Optional)
+                    </label>
+                    <textarea
+                      id="kyc-review-note"
+                      rows={3}
+                      value={reviewNote}
+                      onChange={(e) => setReviewNote(e.target.value)}
+                      placeholder="Add remarks or rejection reason..."
+                      className="w-full rounded-xl border border-[#DDD5C8] bg-[#F4EFE5]/45 p-3 text-xs text-[#20211F] outline-none focus:border-[#9E3024] focus:bg-white focus:ring-2 focus:ring-[#9E3024]/15"
+                    />
+                  </div>
+
+                  <div className="flex flex-col gap-2.5 pt-1">
+                    {decorator.status !== "Approved" && (
+                      <button
+                        type="button"
+                        disabled={Boolean(savingAction)}
+                        onClick={() => handleKycStatus("Approved")}
+                        className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 text-xs font-semibold text-white shadow-2xs hover:bg-emerald-700 disabled:opacity-60 transition-colors cursor-pointer"
+                      >
+                        {savingAction === "Approved" ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <CheckCircle2 className="h-4 w-4" />
+                        )}
+                        Approve Studio
+                      </button>
+                    )}
+
+                    {decorator.status !== "Rejected" && (
+                      <button
+                        type="button"
+                        disabled={Boolean(savingAction)}
+                        onClick={() => handleKycStatus("Rejected")}
+                        className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 py-3 text-xs font-semibold text-red-700 hover:bg-red-600 hover:text-white disabled:opacity-60 transition-colors cursor-pointer"
+                      >
+                        {savingAction === "Rejected" ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <XCircle className="h-4 w-4" />
+                        )}
+                        Reject Application
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </aside>
+            </div>
+          )}
+        </main>
       </div>
 
       {/* Full-Screen Document / Image Lightbox Viewer */}
@@ -547,18 +533,19 @@ export default function AdminKycReviewPage() {
             className="flex items-center justify-between gap-2 px-3.5 sm:px-6 py-3 sm:py-4 text-white border-b border-white/10"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <FileText className="h-4 w-4 shrink-0 text-[#9E3024]" />
+            <div className="flex items-center gap-2 min-w-0">
+              <FileText className="h-4 w-4 shrink-0 text-[#C99A36]" />
               <span className="text-xs sm:text-sm font-semibold truncate">{previewItem.title}</span>
             </div>
-            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <div className="flex items-center gap-2 shrink-0">
               <a
                 href={previewItem.url}
                 target="_blank"
                 rel="noreferrer"
-                className="rounded-lg border border-white/25 px-3 py-1.5 text-xs font-semibold hover:bg-white/10"
+                className="rounded-lg border border-white/25 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold hover:bg-white/10 whitespace-nowrap"
               >
-                Open in New Tab
+                <span className="hidden sm:inline">Open in New Tab</span>
+                <span className="sm:hidden">Open</span>
               </a>
               <button
                 type="button"
@@ -572,7 +559,7 @@ export default function AdminKycReviewPage() {
           </div>
 
           <div
-            className="flex-1 flex items-center justify-center p-4 sm:p-8 overflow-auto"
+            className="flex-1 flex items-center justify-center p-3.5 sm:p-8 overflow-auto"
             onClick={(e) => e.stopPropagation()}
           >
             {previewItem.isPdf ? (

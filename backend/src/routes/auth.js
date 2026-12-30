@@ -3,6 +3,7 @@ import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import { getDb } from "../lib/mongodb.js";
 import { escapeRegex, sendError } from "../lib/errors.js";
+import { isEmailTaken, isValidEmail, normalizeEmail, validatePasswordStrength } from "../lib/accounts.js";
 import {
   clearAuthCookies,
   extractRefreshToken,
@@ -37,14 +38,18 @@ function buildSafeUser(doc, role) {
 
 function issueSession(res, userDoc, role) {
   const safeUser = buildSafeUser(userDoc, role);
+  const tokenVersion = Number.isFinite(Number(userDoc.tokenVersion))
+    ? Number(userDoc.tokenVersion)
+    : 0;
   const tokenPayload = {
     id: safeUser.id,
     role,
     email: safeUser.email,
+    tokenVersion,
     ...(role === "admin" ? { adminRole: safeUser.adminRole } : {}),
   };
   const accessToken = signAccessToken(tokenPayload);
-  const refreshToken = signRefreshToken({ id: safeUser.id, role });
+  const refreshToken = signRefreshToken({ id: safeUser.id, role, tokenVersion });
   setAuthCookies(res, accessToken, refreshToken);
   return {
     session: {
@@ -80,7 +85,7 @@ router.get("/session", optionalAuth, async (req, res, next) => {
     const db = await getDb();
     const col = getCollectionForRole(req.user.role);
     const doc = await db.collection(col).findOne({ id: req.user.id });
-    if (!doc || doc.active === false) {
+    if (!doc || doc.active === false || (req.user.role === "decorator" && doc.status === "Rejected")) {
       return res.json({ ok: true, session: null, user: null });
     }
     const safeUser = buildSafeUser(doc, req.user.role);
@@ -287,26 +292,23 @@ router.post("/login/admin", async (req, res, next) => {
 router.post("/register/customer", async (req, res, next) => {
   try {
     const profile = req.body?.profile || req.body || {};
-    const email = typeof profile.email === "string" ? profile.email.trim().toLowerCase() : "";
+    const email = normalizeEmail(profile.email);
     const password = typeof profile.password === "string" ? profile.password : "";
     const name = typeof profile.name === "string" ? profile.name.trim() : "";
 
     if (!name || !email || !password) {
       return sendError(res, 400, "VALIDATION_ERROR", "Name, email, and password are required.");
     }
-    if (password.length < 6) {
-      return sendError(res, 400, "VALIDATION_ERROR", "Password must be at least 6 characters long.");
+    if (!isValidEmail(email)) {
+      return sendError(res, 400, "VALIDATION_ERROR", "Please enter a valid email address.");
+    }
+    const pwError = validatePasswordStrength(password);
+    if (pwError) {
+      return sendError(res, 400, "VALIDATION_ERROR", pwError);
     }
 
     const db = await getDb();
-    const emailRx = new RegExp(`^${escapeRegex(email)}$`, "i");
-    const [existingCust, existingDec, existingAdmin] = await Promise.all([
-      db.collection("customers").findOne({ email: emailRx }),
-      db.collection("decorators").findOne({ email: emailRx }),
-      db.collection("admins").findOne({ email: emailRx }),
-    ]);
-
-    if (existingCust || existingDec || existingAdmin) {
+    if (await isEmailTaken(db, email)) {
       return sendError(
         res,
         409,
@@ -349,7 +351,7 @@ router.post("/register/customer", async (req, res, next) => {
 router.post("/register/decorator", async (req, res, next) => {
   try {
     const profile = req.body?.profile || req.body || {};
-    const email = typeof profile.email === "string" ? profile.email.trim().toLowerCase() : "";
+    const email = normalizeEmail(profile.email);
     const password = typeof profile.password === "string" ? profile.password : "";
     const fullName =
       typeof profile.fullName === "string"
@@ -370,19 +372,16 @@ router.post("/register/decorator", async (req, res, next) => {
         "Full name (or studio name) and email are required."
       );
     }
-    if (password && password.length < 6) {
-      return sendError(res, 400, "VALIDATION_ERROR", "Password must be at least 6 characters long.");
+    if (!isValidEmail(email)) {
+      return sendError(res, 400, "VALIDATION_ERROR", "Please enter a valid email address.");
+    }
+    const decPwError = validatePasswordStrength(password);
+    if (decPwError) {
+      return sendError(res, 400, "VALIDATION_ERROR", decPwError);
     }
 
     const db = await getDb();
-    const emailRx = new RegExp(`^${escapeRegex(email)}$`, "i");
-    const [existingCust, existingDec, existingAdmin] = await Promise.all([
-      db.collection("customers").findOne({ email: emailRx }),
-      db.collection("decorators").findOne({ email: emailRx }),
-      db.collection("admins").findOne({ email: emailRx }),
-    ]);
-
-    if (existingCust || existingDec || existingAdmin) {
+    if (await isEmailTaken(db, email)) {
       return sendError(
         res,
         409,
@@ -417,7 +416,7 @@ router.post("/register/decorator", async (req, res, next) => {
       ...cleanProfile
     } = profile;
 
-    const passwordHash = password ? await bcrypt.hash(password, 12) : null;
+    const passwordHash = await bcrypt.hash(password, 12);
 
     const persistedPrevPhotos = Array.isArray(rawPrevPhotos)
       ? (
@@ -449,12 +448,19 @@ router.post("/register/decorator", async (req, res, next) => {
         month: "short",
         year: "numeric",
       }),
-      gstCertData: await persistDataUrlToUpload(profile.gstCertData, profile.gstCertFile, id),
-      panCardData: await persistDataUrlToUpload(profile.panCardData, profile.panCardFile, id),
+      gstCertData: await persistDataUrlToUpload(profile.gstCertData, profile.gstCertFile, id, {
+        folderKey: "documents",
+        visibility: "private",
+      }),
+      panCardData: await persistDataUrlToUpload(profile.panCardData, profile.panCardFile, id, {
+        folderKey: "documents",
+        visibility: "private",
+      }),
       aadhaarCardData: await persistDataUrlToUpload(
         profile.aadhaarCardData,
         profile.aadhaarCardFile,
-        id
+        id,
+        { folderKey: "documents", visibility: "private" }
       ),
       profileImage: await persistDataUrlToUpload(profile.profileImage || "", "", id),
       bannerImage: await persistDataUrlToUpload(profile.bannerImage || "", "", id),
@@ -512,6 +518,21 @@ router.post("/refresh", async (req, res, next) => {
       return sendError(res, 401, "UNAUTHORIZED", "Account no longer exists.");
     }
 
+    if (userDoc.active === false) {
+      clearAuthCookies(res);
+      return sendError(res, 403, "ACCOUNT_SUSPENDED", "This account has been suspended.");
+    }
+
+    if (decoded.role === "decorator" && userDoc.status === "Rejected") {
+      clearAuthCookies(res);
+      return sendError(res, 403, "ACCOUNT_REJECTED", "This decorator application has been rejected.");
+    }
+
+    if ((decoded.tokenVersion ?? 0) !== (userDoc.tokenVersion ?? 0)) {
+      clearAuthCookies(res);
+      return sendError(res, 401, "TOKEN_REVOKED", "Session has been revoked. Please sign in again.");
+    }
+
     const payload = issueSession(res, userDoc, decoded.role);
     return res.json({ ok: true, ...payload });
   } catch (err) {
@@ -534,13 +555,9 @@ router.post("/change-password", authenticate, async (req, res, next) => {
         "Current password and new password are required."
       );
     }
-    if (newPassword.length < 6) {
-      return sendError(
-        res,
-        400,
-        "VALIDATION_ERROR",
-        "New password must be at least 6 characters long."
-      );
+    const changePwError = validatePasswordStrength(newPassword);
+    if (changePwError) {
+      return sendError(res, 400, "VALIDATION_ERROR", changePwError);
     }
 
     const db = await getDb();
@@ -558,14 +575,29 @@ router.post("/change-password", authenticate, async (req, res, next) => {
     }
 
     const passwordHash = await bcrypt.hash(newPassword, 12);
+    const nextTokenVersion = (existing.tokenVersion ?? 0) + 1;
     await db
       .collection(col)
       .updateOne(
         { id: req.user.id },
-        { $set: { password: passwordHash, updatedAt: new Date().toISOString() } }
+        {
+          $set: { password: passwordHash, updatedAt: new Date().toISOString() },
+          $inc: { tokenVersion: 1 },
+        }
       );
 
-    return res.json({ ok: true, message: "Password updated successfully." });
+    // Re-issue fresh session for current device while revoking all older tokens
+    const sessionPayload = issueSession(
+      res,
+      { ...existing, password: passwordHash, tokenVersion: nextTokenVersion },
+      req.user.role
+    );
+    return res.json({
+      ok: true,
+      message: "Password updated successfully.",
+      accessToken: sessionPayload.accessToken,
+      session: sessionPayload.session,
+    });
   } catch (err) {
     return next(err);
   }

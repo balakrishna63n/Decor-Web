@@ -123,7 +123,9 @@ router.post(
 
       const displayOrderNum = Number(body.displayOrder);
       const displayOrder = Number.isFinite(displayOrderNum) ? displayOrderNum : 1;
-      const persistedImage = await persistDataUrlToUpload(rawImage, "", req.user.email);
+      const persistedImage = await persistDataUrlToUpload(rawImage, "", req.user.email, {
+        folderKey: "banners",
+      });
       const now = new Date().toISOString();
 
       const banner = {
@@ -188,7 +190,9 @@ router.put(
       }
 
       if (typeof body.image === "string" && body.image.trim()) {
-        updates.image = await persistDataUrlToUpload(body.image.trim(), "", req.user.email);
+        updates.image = await persistDataUrlToUpload(body.image.trim(), "", req.user.email, {
+          folderKey: "banners",
+        });
       }
 
       if (body.redirectType !== undefined) {

@@ -177,7 +177,7 @@ export default function ProfilePage() {
       setBookings((prev) =>
         prev.map((b) =>
           b.id === bookingId
-            ? { ...b, workflowStage: "Customer Sign-Off", status: "Settled", settled60: true }
+            ? { ...b, workflowStage: "Customer Sign-Off", status: "Signed Off" }
             : b
         )
       );
@@ -203,31 +203,15 @@ export default function ProfilePage() {
       const rem = total - adv;
 
       await api.post("/bookings", {
-        eventTitle: `${rfqItem.eventCategory || rfqItem.eventType || "Custom"} Decor (RFQ)`,
-        category: rfqItem.eventCategory || rfqItem.eventType || "Custom RFQ",
-        date: rfqItem.eventDate,
-        eventDate: rfqItem.eventDate,
-        venue: [rfqItem.venueName, rfqItem.venueAddress, rfqItem.city].filter(Boolean).join(", "),
-        decoratorId: quote.decoratorId,
-        decoratorName: quote.decoratorName || quote.decoratorId,
-        customerId: session.id,
-        customerName: session.name,
-        customerEmail: session.email,
-        totalAmount: total,
-        advanceAmount: adv,
-        remainingAmount: rem,
-        advancePaid: true,
+        rfqId: rfqItem.id,
+        quoteId: quote.id,
         contractAccepted: true,
-        workflowStage: "Booking Confirmed",
-        settled60: false,
-        teardownDone: false,
-        status: "Confirmed",
       });
 
       await loadAccountData(true);
       setTab("bookings");
       setSelectedBookingId("");
-      setNotice("Quotation accepted and booking created!");
+      setNotice("Quotation accepted! Booking created with Pending Payment status.");
     } catch (err) {
       setError(err.message || "Failed to accept quotation. Please try again.");
     } finally {
@@ -260,8 +244,8 @@ export default function ProfilePage() {
   const handleChangePassword = async (e) => {
     e.preventDefault();
     if (!session) return;
-    if (newPassword.length < 6) {
-      setError("New password must be at least 6 characters long.");
+    if (newPassword.length < 8 || !/[A-Za-z]/.test(newPassword) || !/\d/.test(newPassword)) {
+      setError("New password must be at least 8 characters and include a letter and a number.");
       return;
     }
     setSaving(true);
@@ -452,10 +436,21 @@ export default function ProfilePage() {
     const total = Number(b.totalAmount) || 0;
     const adv = b.advanceAmount ?? Math.round((total * advPct) / 100);
     const rem = b.remainingAmount ?? total - adv;
-    const currentStage = b.workflowStage || "Booking Confirmed";
-    const stageIdx = Math.max(0, WORKFLOW_STAGES.indexOf(currentStage));
-    const isClosed = currentStage === "Teardown" || b.status === "Completed" || b.status === "Closed";
-    const progressPct = Math.round(((stageIdx + 1) / WORKFLOW_STAGES.length) * 100);
+    const isAdvancePaid = b.advancePaid === true;
+    const currentStage =
+      b.workflowStage || (isAdvancePaid ? "Booking Confirmed" : "Pending Payment");
+    const rawStageIdx = WORKFLOW_STAGES.indexOf(currentStage);
+    const isPendingPayment =
+      currentStage === "Pending Payment" ||
+      b.status === "Pending Payment" ||
+      b.paymentStatus === "Pending" ||
+      !isAdvancePaid;
+    const stageIdx = isPendingPayment || rawStageIdx === -1 ? -1 : rawStageIdx;
+    const isClosed =
+      !isPendingPayment &&
+      (currentStage === "Teardown" || b.status === "Completed" || b.status === "Closed");
+    const progressPct =
+      stageIdx >= 0 ? Math.round(((stageIdx + 1) / WORKFLOW_STAGES.length) * 100) : 0;
     const photos = Array.isArray(b.verificationPhotos) ? b.verificationPhotos : [];
 
     return (
@@ -519,8 +514,14 @@ export default function ProfilePage() {
                 Payment Summary
               </div>
               <div className="flex items-center justify-between gap-3">
-                <span className="text-[#20211F]/70">{advPct}% Advance Paid</span>
-                <span className="shrink-0 font-semibold tabular-nums text-emerald-700">
+                <span className="text-[#20211F]/70">
+                  {advPct}% {isAdvancePaid ? "Advance Paid" : "Advance Due"}
+                </span>
+                <span
+                  className={`shrink-0 font-semibold tabular-nums ${
+                    isAdvancePaid ? "text-emerald-700" : "text-[#9E3024]"
+                  }`}
+                >
                   {formatINR(adv)}
                 </span>
               </div>
@@ -569,8 +570,8 @@ export default function ProfilePage() {
 
           <ol className="pt-2">
             {WORKFLOW_STAGES.map((stage, idx) => {
-              const done = idx <= stageIdx || isClosed;
-              const active = idx === stageIdx + 1 && !isClosed;
+              const done = stageIdx >= 0 && (idx <= stageIdx || isClosed);
+              const active = !isPendingPayment && stageIdx >= 0 && idx === stageIdx + 1 && !isClosed;
               const isLast = idx === WORKFLOW_STAGES.length - 1;
               return (
                 <li key={stage} className="relative flex gap-3.5 sm:gap-4">
@@ -1287,7 +1288,7 @@ export default function ProfilePage() {
                     Change Password
                   </h3>
                   <p className="text-xs text-[#20211F]/60">
-                    Use at least 6 characters to keep your account secure.
+                    Use at least 8 characters with a letter and a number.
                   </p>
                 </div>
                 <input
@@ -1302,7 +1303,7 @@ export default function ProfilePage() {
                   type="password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="New Password (min 6 characters)"
+                  placeholder="New Password (min 8 chars, letter & number)"
                   className={inputClass}
                   required
                 />
