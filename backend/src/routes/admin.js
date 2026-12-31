@@ -1,6 +1,19 @@
 import { Router } from "express";
+import bcrypt from "bcryptjs";
 import { getDb } from "../lib/mongodb.js";
 import { sendError } from "../lib/errors.js";
+import {
+  isEmailTaken,
+  isValidEmail,
+  normalizeEmail,
+  validatePasswordStrength,
+} from "../lib/accounts.js";
+import { setAuthCookies, signAccessToken, signRefreshToken } from "../lib/jwt.js";
+import {
+  adminAccountUpdateSchema,
+  adminPasswordUpdateSchema,
+  parseBody,
+} from "../lib/validators.js";
 import { getPermissionsForRole, normalizeAdminRole } from "../lib/rbac.js";
 import { getPlatformSettings } from "../lib/settings.js";
 import { authenticate, requireAdminPermission } from "../middleware/auth.js";
@@ -673,6 +686,267 @@ router.delete(
         db.collection("decorator_capacity").deleteMany({ decoratorId }),
       ]);
       return res.json({ ok: true });
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
+
+// Admin Account Settings: profile, login email, primary mobile, up to 3 additional numbers, password reset/create
+function normalizeTenDigitPhone(raw) {
+  return String(raw || "").replace(/\D/g, "");
+}
+
+function buildAdminAccountPayload(doc) {
+  const adminRole = normalizeAdminRole(doc.adminRole);
+  const additionalPhones = Array.isArray(doc.additionalPhones)
+    ? doc.additionalPhones
+        .map((n) => normalizeTenDigitPhone(n))
+        .filter(Boolean)
+        .slice(0, 3)
+    : [];
+  return {
+    id: doc.id,
+    role: "admin",
+    adminRole,
+    permissions: getPermissionsForRole(adminRole),
+    name: doc.name || "Admin",
+    email: doc.email || "",
+    phone: normalizeTenDigitPhone(doc.phone || ""),
+    additionalPhones,
+    hasPassword: Boolean(doc.password),
+    updatedAt: doc.updatedAt || doc.createdAt || null,
+  };
+}
+
+function reissueAdminTokens(res, req, adminDoc) {
+  const adminRole = normalizeAdminRole(adminDoc.adminRole);
+  const tokenVersion = Number.isFinite(Number(adminDoc.tokenVersion))
+    ? Number(adminDoc.tokenVersion)
+    : 0;
+  const accessToken = signAccessToken({
+    id: adminDoc.id,
+    role: "admin",
+    adminRole,
+    email: adminDoc.email,
+    tokenVersion,
+  });
+  const refreshToken = signRefreshToken({
+    id: adminDoc.id,
+    role: "admin",
+    tokenVersion,
+  });
+  setAuthCookies(res, accessToken, refreshToken);
+  const isMobile = String(req?.headers?.["x-client-platform"] || "").trim().toLowerCase() === "mobile";
+  return {
+    accessToken,
+    ...(isMobile ? { refreshToken } : {}),
+  };
+}
+
+// GET /api/v1/admin/settings/account
+router.get(
+  "/settings/account",
+  requireAdminPermission("account_settings"),
+  async (req, res, next) => {
+    try {
+      const db = await getDb();
+      const adminDoc = await db
+        .collection("admins")
+        .findOne({ id: req.user.id }, { projection: { _id: 0 } });
+      if (!adminDoc) {
+        return sendError(res, 404, "NOT_FOUND", "Admin account not found.");
+      }
+      return res.json({ ok: true, account: buildAdminAccountPayload(adminDoc) });
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
+
+// PUT /api/v1/admin/settings/account
+router.put(
+  "/settings/account",
+  requireAdminPermission("account_settings"),
+  async (req, res, next) => {
+    try {
+      const input = parseBody(adminAccountUpdateSchema, req.body);
+      const nextEmail = normalizeEmail(input.email);
+      if (!isValidEmail(nextEmail)) {
+        return sendError(res, 400, "VALIDATION_ERROR", "Please enter a valid email address.");
+      }
+
+      const primaryPhone = normalizeTenDigitPhone(input.phone);
+      if (!/^\d{10}$/.test(primaryPhone)) {
+        return sendError(
+          res,
+          400,
+          "VALIDATION_ERROR",
+          "Primary mobile number must be exactly 10 digits."
+        );
+      }
+
+      const rawAdditional = Array.isArray(input.additionalPhones) ? input.additionalPhones : [];
+      if (rawAdditional.length > 3) {
+        return sendError(
+          res,
+          400,
+          "VALIDATION_ERROR",
+          "You can add a maximum of 3 additional phone numbers."
+        );
+      }
+
+      // First additional number is REQUIRED; 2nd and 3rd are OPTIONAL (validated if entered)
+      const firstAdditional = normalizeTenDigitPhone(rawAdditional[0] || "");
+      if (!/^\d{10}$/.test(firstAdditional)) {
+        return sendError(
+          res,
+          400,
+          "VALIDATION_ERROR",
+          "Additional mobile number 1 is required and must be exactly 10 digits."
+        );
+      }
+
+      const additionalPhones = [firstAdditional];
+      for (let i = 1; i < 3; i += 1) {
+        const cleaned = normalizeTenDigitPhone(rawAdditional[i] || "");
+        if (!cleaned) continue;
+        if (!/^\d{10}$/.test(cleaned)) {
+          return sendError(
+            res,
+            400,
+            "VALIDATION_ERROR",
+            `Additional mobile number ${i + 1} must be exactly 10 digits.`
+          );
+        }
+        additionalPhones.push(cleaned);
+      }
+
+      const db = await getDb();
+      const existing = await db.collection("admins").findOne({ id: req.user.id });
+      if (!existing) {
+        return sendError(res, 404, "NOT_FOUND", "Admin account not found.");
+      }
+
+      if (nextEmail !== normalizeEmail(existing.email || "")) {
+        const taken = await isEmailTaken(db, nextEmail, req.user.id);
+        if (taken) {
+          return sendError(
+            res,
+            409,
+            "EMAIL_EXISTS",
+            "Another account is already using this email address."
+          );
+        }
+      }
+
+      const now = new Date().toISOString();
+      const updates = {
+        email: nextEmail,
+        phone: primaryPhone,
+        additionalPhones,
+        updatedAt: now,
+        ...(input.name ? { name: input.name } : {}),
+      };
+
+      await db.collection("admins").updateOne({ id: req.user.id }, { $set: updates });
+      const updated = await db.collection("admins").findOne({ id: req.user.id });
+      const account = buildAdminAccountPayload(updated);
+      const tokenBundle = reissueAdminTokens(res, req, updated);
+
+      return res.json({
+        ok: true,
+        message: "Admin account settings updated successfully.",
+        account,
+        session: {
+          role: "admin",
+          id: account.id,
+          name: account.name,
+          email: account.email,
+          adminRole: account.adminRole,
+          permissions: account.permissions,
+        },
+        user: {
+          id: account.id,
+          role: "admin",
+          adminRole: account.adminRole,
+          permissions: account.permissions,
+          name: account.name,
+          email: account.email,
+          phone: account.phone,
+          additionalPhones: account.additionalPhones,
+        },
+        ...tokenBundle,
+      });
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
+
+// POST /api/v1/admin/settings/account/password
+router.post(
+  "/settings/account/password",
+  requireAdminPermission("account_settings"),
+  async (req, res, next) => {
+    try {
+      const input = parseBody(adminPasswordUpdateSchema, req.body);
+      const pwError = validatePasswordStrength(input.newPassword);
+      if (pwError) {
+        return sendError(res, 400, "VALIDATION_ERROR", pwError);
+      }
+      if (
+        input.confirmPassword !== undefined &&
+        input.confirmPassword !== "" &&
+        input.confirmPassword !== input.newPassword
+      ) {
+        return sendError(res, 400, "VALIDATION_ERROR", "New password and confirm password do not match.");
+      }
+
+      const db = await getDb();
+      const existing = await db.collection("admins").findOne({ id: req.user.id });
+      if (!existing) {
+        return sendError(res, 404, "NOT_FOUND", "Admin account not found.");
+      }
+
+      const hasExistingPassword =
+        typeof existing.password === "string" && existing.password.length > 0;
+      if (hasExistingPassword) {
+        if (!input.currentPassword) {
+          return sendError(
+            res,
+            400,
+            "VALIDATION_ERROR",
+            "Current password is required to reset your password."
+          );
+        }
+        const valid = await bcrypt.compare(input.currentPassword, existing.password);
+        if (!valid) {
+          return sendError(res, 401, "INVALID_CREDENTIALS", "Current password is incorrect.");
+        }
+      }
+
+      const passwordHash = await bcrypt.hash(input.newPassword, 12);
+      const nextTokenVersion = (existing.tokenVersion ?? 0) + 1;
+      const now = new Date().toISOString();
+      await db.collection("admins").updateOne(
+        { id: req.user.id },
+        {
+          $set: { password: passwordHash, updatedAt: now },
+          $inc: { tokenVersion: 1 },
+        }
+      );
+
+      const updated = { ...existing, password: passwordHash, tokenVersion: nextTokenVersion };
+      const tokenBundle = reissueAdminTokens(res, req, updated);
+
+      return res.json({
+        ok: true,
+        message: hasExistingPassword
+          ? "Admin password updated successfully. Older sessions have been signed out."
+          : "New admin password created successfully.",
+        ...tokenBundle,
+      });
     } catch (err) {
       return next(err);
     }

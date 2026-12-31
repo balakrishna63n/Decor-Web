@@ -30,6 +30,7 @@ import { api, resolveMediaUrl, uploadFile } from "../lib/api.js";
 import { formatINR } from "../lib/format.js";
 import { useEventContext } from "../context/EventContext.jsx";
 import AdminSidebar, { getAdminNavItems } from "../components/AdminSidebar.jsx";
+import AdminSettingsPanel from "../components/AdminSettingsPanel.jsx";
 import DecoratorRegistrationPage from "./DecoratorRegistrationPage.jsx";
 
 export default function AdminPage() {
@@ -1780,7 +1781,7 @@ export default function AdminPage() {
                 ))}
               </div>
             </div>
-          ) : isSuperAdmin ? (
+          ) : tab === "escrow" && isSuperAdmin ? (
             <div className="grid gap-6 md:grid-cols-2">
               <form
                 onSubmit={handleEscrowOverride}
@@ -1857,6 +1858,13 @@ export default function AdminPage() {
                 </p>
               </form>
             </div>
+          ) : tab === "settings" ? (
+            <AdminSettingsPanel
+              onNotify={(msg) => setNotice(msg)}
+              onUpdated={async () => {
+                await Promise.all([loadDashboard(), refreshStore()]);
+              }}
+            />
           ) : null}
         </main>
       </div>

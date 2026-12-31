@@ -150,6 +150,24 @@ export const bookingStatusUpdateSchema = z
   })
   .strip();
 
+// Admin Login & Contact Settings schemas
+export const adminAccountUpdateSchema = z
+  .object({
+    name: z.string().trim().min(2, "Admin name must be at least 2 characters.").max(120).optional(),
+    email: z.string().trim().min(1, "Email address is required.").max(200),
+    phone: z.string().trim().min(1, "Primary mobile number is required.").max(30),
+    additionalPhones: z.array(z.string().trim().max(30)).max(3, "You can add up to 3 additional numbers only."),
+  })
+  .strip();
+
+export const adminPasswordUpdateSchema = z
+  .object({
+    currentPassword: z.string().max(200).optional(),
+    newPassword: z.string().min(1, "New password is required.").max(200),
+    confirmPassword: z.string().max(200).optional(),
+  })
+  .strip();
+
 // BUG-06 / BUG-09: Notifications (admin-only API creation)
 export const notificationCreateSchema = z
   .object({

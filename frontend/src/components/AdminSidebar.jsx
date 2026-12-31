@@ -5,6 +5,7 @@ import {
   Layers,
   LayoutDashboard,
   LogOut,
+  Percent,
   Plus,
   Scale,
   Settings,
@@ -45,11 +46,12 @@ export function getAdminNavItems(isSuperAdmin, counts = {}) {
     ...(isSuperAdmin
       ? [
           { key: "users", label: "Users", icon: Users, count: customersCount },
-          { key: "commission", label: "Commission", icon: Settings },
+          { key: "commission", label: "Commission", icon: Percent },
           { key: "disputes", label: "Disputes", icon: Scale, count: disputesCount },
           { key: "escrow", label: "Escrow & Policy", icon: ShieldAlert },
         ]
       : []),
+    { key: "settings", label: "Settings", icon: Settings },
   ];
 }
 
@@ -66,70 +68,68 @@ export default function AdminSidebar({
   const navigate = useNavigate();
 
   const sidebarInner = (
-    <div className="flex h-full flex-col justify-between border-r border-[#DDD5C8] bg-white text-[#20211F]">
-      <div className="p-5 space-y-6">
-        <div className="flex items-center justify-between gap-2">
-          <div className="space-y-1.5 min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-[#C99A36]">
-              {isSuperAdmin ? "Super Admin" : "Operations Admin"}
-            </p>
-            <BrandLogo variant="light" size="sm" />
-          </div>
-          <button
-            type="button"
-            onClick={onCloseMobileNav}
-            className="lg:hidden rounded-lg p-1.5 text-[#20211F]/70 hover:bg-[#F4EFE5]"
-            aria-label="Close menu"
-          >
-            <X className="h-4 w-4" />
-          </button>
+    <div className="flex h-full min-h-0 flex-col border-r border-[#DDD5C8] bg-white text-[#20211F]">
+      <div className="shrink-0 p-4 sm:p-5 pb-3 flex items-center justify-between gap-2">
+        <div className="space-y-1 min-w-0">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-[#C99A36]">
+            {isSuperAdmin ? "Super Admin" : "Operations Admin"}
+          </p>
+          <BrandLogo variant="light" size="sm" />
         </div>
-
-        <nav className="space-y-1">
-          {navItems.map(({ key, label, icon: Icon, badge, count }) => {
-            const active = activeTab === key;
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => {
-                  onCloseMobileNav?.();
-                  onSelectTab(key);
-                }}
-                className={`flex w-full items-center justify-between rounded-[10px] px-3.5 py-2.5 text-xs font-semibold transition-colors cursor-pointer ${
-                  active
-                    ? "bg-[#9E3024] text-white shadow-xs"
-                    : "text-[#20211F]/75 hover:bg-[#F4EFE5] hover:text-[#20211F]"
-                }`}
-              >
-                <span className="flex items-center gap-2.5">
-                  <Icon className={`h-4 w-4 ${active ? "text-white" : "text-[#20211F]/55"}`} />
-                  {label}
-                </span>
-                {badge ? (
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                      active ? "bg-white text-[#9E3024]" : "bg-[#C99A36] text-white"
-                    }`}
-                  >
-                    {badge}
-                  </span>
-                ) : typeof count === "number" ? (
-                  <span
-                    className={`text-[11px] ${
-                      active ? "text-white/85" : "text-[#20211F]/50"
-                    }`}
-                  >
-                    {count}
-                  </span>
-                ) : null}
-              </button>
-            );
-          })}
-        </nav>
+        <button
+          type="button"
+          onClick={onCloseMobileNav}
+          className="lg:hidden rounded-lg p-1.5 text-[#20211F]/70 hover:bg-[#F4EFE5]"
+          aria-label="Close menu"
+        >
+          <X className="h-4 w-4" />
+        </button>
       </div>
 
-      <div className="border-t border-[#DDD5C8] p-4 space-y-3">
+      <nav className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-5 py-1 space-y-0.5">
+        {navItems.map(({ key, label, icon: Icon, badge, count }) => {
+          const active = activeTab === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => {
+                onCloseMobileNav?.();
+                onSelectTab(key);
+              }}
+              className={`flex w-full items-center justify-between rounded-[10px] px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                active
+                  ? "bg-[#9E3024] text-white shadow-xs"
+                  : "text-[#20211F]/75 hover:bg-[#F4EFE5] hover:text-[#20211F]"
+              }`}
+            >
+              <span className="flex items-center gap-2.5">
+                <Icon className={`h-4 w-4 ${active ? "text-white" : "text-[#20211F]/55"}`} />
+                {label}
+              </span>
+              {badge ? (
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                    active ? "bg-white text-[#9E3024]" : "bg-[#C99A36] text-white"
+                  }`}
+                >
+                  {badge}
+                </span>
+              ) : typeof count === "number" ? (
+                <span
+                  className={`text-[11px] ${
+                    active ? "text-white/85" : "text-[#20211F]/50"
+                  }`}
+                >
+                  {count}
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
+      </nav>
+
+      <div className="shrink-0 border-t border-[#DDD5C8] bg-white p-3.5 sm:p-4 space-y-2.5">
         <div className="px-2">
           <p className="text-[10px] uppercase tracking-wider text-[#20211F]/50">Signed in as</p>
           <p className="truncate text-xs font-medium text-[#20211F]">{sessionEmail}</p>
