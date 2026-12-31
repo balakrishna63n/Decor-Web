@@ -36,7 +36,11 @@ function buildSafeUser(doc, role) {
   };
 }
 
-function issueSession(res, userDoc, role) {
+function isMobileClientRequest(req) {
+  return String(req?.headers?.["x-client-platform"] || "").trim().toLowerCase() === "mobile";
+}
+
+function issueSession(res, userDoc, role, options = {}) {
   const safeUser = buildSafeUser(userDoc, role);
   const tokenVersion = Number.isFinite(Number(userDoc.tokenVersion))
     ? Number(userDoc.tokenVersion)
@@ -67,6 +71,8 @@ function issueSession(res, userDoc, role) {
     },
     user: safeUser,
     accessToken,
+    // Expose refreshToken in JSON ONLY to explicit native mobile clients; web stays HttpOnly-cookie only
+    ...(options.includeRefreshToken ? { refreshToken } : {}),
   };
 }
 
@@ -136,7 +142,9 @@ router.post("/login", async (req, res, next) => {
             "Your account is inactive. Please contact Admin to activate your account."
           );
         }
-        const payload = issueSession(res, customer, "customer");
+        const payload = issueSession(res, customer, "customer", {
+          includeRefreshToken: isMobileClientRequest(req),
+        });
         return res.json({ ok: true, ...payload });
       }
     }
@@ -160,7 +168,9 @@ router.post("/login", async (req, res, next) => {
             "Your decorator account is inactive. Please contact Admin to activate your account."
           );
         }
-        const payload = issueSession(res, decorator, "decorator");
+        const payload = issueSession(res, decorator, "decorator", {
+          includeRefreshToken: isMobileClientRequest(req),
+        });
         return res.json({ ok: true, ...payload });
       }
     }
@@ -203,7 +213,9 @@ router.post("/login/customer", async (req, res, next) => {
       );
     }
 
-    const payload = issueSession(res, customer, "customer");
+    const payload = issueSession(res, customer, "customer", {
+          includeRefreshToken: isMobileClientRequest(req),
+        });
     return res.json({ ok: true, ...payload });
   } catch (err) {
     return next(err);
@@ -251,7 +263,9 @@ router.post("/login/decorator", async (req, res, next) => {
       );
     }
 
-    const payload = issueSession(res, decorator, "decorator");
+    const payload = issueSession(res, decorator, "decorator", {
+          includeRefreshToken: isMobileClientRequest(req),
+        });
     return res.json({ ok: true, ...payload });
   } catch (err) {
     return next(err);
@@ -281,7 +295,9 @@ router.post("/login/admin", async (req, res, next) => {
       return sendError(res, 401, "INVALID_CREDENTIALS", "Invalid admin email or password.");
     }
 
-    const payload = issueSession(res, admin, "admin");
+    const payload = issueSession(res, admin, "admin", {
+      includeRefreshToken: isMobileClientRequest(req),
+    });
     return res.json({ ok: true, ...payload });
   } catch (err) {
     return next(err);
@@ -340,7 +356,9 @@ router.post("/register/customer", async (req, res, next) => {
     };
 
     await db.collection("customers").insertOne({ ...doc });
-    const payload = issueSession(res, doc, "customer");
+    const payload = issueSession(res, doc, "customer", {
+      includeRefreshToken: isMobileClientRequest(req),
+    });
     return res.status(201).json({ ok: true, id, ...payload });
   } catch (err) {
     return next(err);
@@ -481,7 +499,9 @@ router.post("/register/decorator", async (req, res, next) => {
         user: buildSafeUser(doc, "decorator"),
       });
     }
-    const payload = issueSession(res, doc, "decorator");
+    const payload = issueSession(res, doc, "decorator", {
+      includeRefreshToken: isMobileClientRequest(req),
+    });
     return res.status(201).json({ ok: true, id, ...payload });
   } catch (err) {
     return next(err);
@@ -533,7 +553,9 @@ router.post("/refresh", async (req, res, next) => {
       return sendError(res, 401, "TOKEN_REVOKED", "Session has been revoked. Please sign in again.");
     }
 
-    const payload = issueSession(res, userDoc, decoded.role);
+    const payload = issueSession(res, userDoc, decoded.role, {
+      includeRefreshToken: isMobileClientRequest(req),
+    });
     return res.json({ ok: true, ...payload });
   } catch (err) {
     return next(err);
@@ -590,13 +612,15 @@ router.post("/change-password", authenticate, async (req, res, next) => {
     const sessionPayload = issueSession(
       res,
       { ...existing, password: passwordHash, tokenVersion: nextTokenVersion },
-      req.user.role
+      req.user.role,
+      { includeRefreshToken: isMobileClientRequest(req) }
     );
     return res.json({
       ok: true,
       message: "Password updated successfully.",
       accessToken: sessionPayload.accessToken,
       session: sessionPayload.session,
+      ...(sessionPayload.refreshToken ? { refreshToken: sessionPayload.refreshToken } : {}),
     });
   } catch (err) {
     return next(err);

@@ -63,14 +63,33 @@ app.use(express.json({ limit: `${Math.max(config.maxUploadMb + 10, 25)}mb` }));
 app.use(express.urlencoded({ extended: true }));
 
 // BUG-10: CSRF origin protection for cookie-authenticated state-changing requests.
-// Preserves Bearer-token mobile clients and public payment webhook endpoint.
+// Preserves Bearer-token mobile clients, explicit mobile client header requests (without untrusted browser Origin),
+// auth login/register flows (safe even with stale cookies), body-supplied refreshToken, and payment webhook.
 const STATE_CHANGING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+const CSRF_EXEMPT_PATHS = new Set([
+  "/api/v1/bookings/webhooks/payment",
+  "/api/v1/auth/login",
+  "/api/v1/auth/login/customer",
+  "/api/v1/auth/login/decorator",
+  "/api/v1/auth/login/admin",
+  "/api/v1/auth/register/customer",
+  "/api/v1/auth/register/decorator",
+]);
 app.use((req, res, next) => {
   if (!STATE_CHANGING_METHODS.has(req.method)) return next();
-  if (req.path === "/api/v1/bookings/webhooks/payment") return next();
+  if (CSRF_EXEMPT_PATHS.has(req.path)) return next();
 
   const authHeader = req.headers.authorization;
   if (typeof authHeader === "string" && authHeader.startsWith("Bearer ")) {
+    return next();
+  }
+
+  // Body-based refresh token cannot be forged cross-site by browsers
+  if (
+    req.path === "/api/v1/auth/refresh" &&
+    typeof req.body?.refreshToken === "string" &&
+    req.body.refreshToken.trim()
+  ) {
     return next();
   }
 
@@ -93,6 +112,13 @@ app.use((req, res, next) => {
   }
 
   if (candidateOrigin && allowedOrigins.includes(candidateOrigin)) {
+    return next();
+  }
+
+  // Native mobile clients cannot be spoofed cross-origin by browsers (custom headers require CORS preflight).
+  // Still block if an untrusted browser Origin/Referer header is present.
+  const clientPlatform = String(req.headers["x-client-platform"] || "").trim().toLowerCase();
+  if (!candidateOrigin && clientPlatform === "mobile") {
     return next();
   }
 
