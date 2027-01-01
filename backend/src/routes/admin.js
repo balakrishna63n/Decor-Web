@@ -490,6 +490,7 @@ router.put(
       const db = await getDb();
       const updateFields = {
         status,
+        kycStatus: status,
         reviewedAt: new Date().toISOString(),
         reviewedBy: req.user.email,
       };

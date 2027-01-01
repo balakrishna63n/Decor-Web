@@ -5,18 +5,6 @@ import { AppError } from "./errors.js";
 // Centralized Cloudinary storage adapter (Stages 2–3).
 // Never logs secrets or raw file bytes. Preserves legacy MongoDB storage fallback.
 
-const SAFE_FOLDERS = Object.freeze({
-  banners: "banners",
-  gallery: "gallery",
-  "before-after": "before-after",
-  beforeAfter: "before-after",
-  documents: "documents",
-  categories: "categories",
-  packages: "packages",
-  profiles: "profiles",
-  rfqs: "rfqs",
-});
-
 let configuredKey = "";
 let testClientOverride = null;
 
@@ -72,18 +60,24 @@ function getClient() {
 }
 
 export function resolveSafeFolder(folderKey = "", mimeType = "") {
-  const normalizedKey = String(folderKey || "").trim();
-  const mapped = SAFE_FOLDERS[normalizedKey];
-  const subFolder = mapped || (mimeType === "application/pdf" ? "documents" : "gallery");
-  const prefix = String(config.cloudinary?.folderPrefix || "decoration").replace(/^\/+|\/+$/g, "");
-  return `${prefix}/${subFolder}`;
+  const isPdf = String(mimeType || "").trim().toLowerCase() === "application/pdf";
+  const prefix = String(config.cloudinary?.folderPrefix || "decoration")
+    .trim()
+    .replace(/[^a-zA-Z0-9/_-]/g, "")
+    .replace(/^\/+|\/+$/g, "") || "decoration";
+  // Keep raw private PDFs isolated under <prefix>/documents; route all NEW image uploads directly into <prefix>
+  if (isPdf) {
+    return `${prefix}/documents`;
+  }
+  return prefix;
 }
 
 export function resolveResourcePolicy({ folderKey = "", mimeType = "", visibility = "" } = {}) {
+  const normalizedKey = String(folderKey || "").trim();
   const isPdf = String(mimeType || "").toLowerCase() === "application/pdf";
-  const folder = resolveSafeFolder(folderKey, mimeType);
+  const folder = resolveSafeFolder(normalizedKey, mimeType);
   const isPrivate =
-    visibility === "private" || isPdf || folder.endsWith("/documents");
+    visibility === "private" || isPdf || normalizedKey === "documents";
 
   return {
     folder,
@@ -167,6 +161,9 @@ export async function uploadBufferToCloudinary({
 
   const uploadOptions = {
     public_id: publicId,
+    // Ensures placement inside the folder in Cloudinary Dynamic Folders accounts
+    // without double-prefixing public_id on Classic Fixed Folders accounts.
+    asset_folder: policy.folder,
     resource_type: policy.resourceType,
     type: policy.deliveryType,
     overwrite: false,

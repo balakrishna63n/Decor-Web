@@ -408,7 +408,20 @@ router.post("/register/decorator", async (req, res, next) => {
       );
     }
 
-    const id = `dec-${Date.now()}-${crypto.randomBytes(3).toString("hex")}`;
+    let id = "";
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const candidate = `DEC-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+      const existingById = await db
+        .collection("decorators")
+        .findOne({ id: candidate }, { projection: { _id: 1 } });
+      if (!existingById) {
+        id = candidate;
+        break;
+      }
+    }
+    if (!id) {
+      id = `DEC-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
+    }
     const normalizedCategoryPhotos = {};
     if (profile.categoryPhotos && typeof profile.categoryPhotos === "object") {
       for (const [tag, urls] of Object.entries(profile.categoryPhotos)) {
