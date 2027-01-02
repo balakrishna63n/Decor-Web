@@ -1860,6 +1860,7 @@ export default function AdminPage() {
             </div>
           ) : tab === "settings" ? (
             <AdminSettingsPanel
+              sessionEmail={data?.admin?.email || session.email}
               onNotify={(msg) => setNotice(msg)}
               onUpdated={async () => {
                 await Promise.all([loadDashboard(), refreshStore()]);

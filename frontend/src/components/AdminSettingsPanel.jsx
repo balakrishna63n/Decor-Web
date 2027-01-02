@@ -18,7 +18,7 @@ function cleanTenDigits(value) {
   return String(value || "").replace(/\D/g, "").slice(0, 10);
 }
 
-export default function AdminSettingsPanel({ onUpdated, onNotify }) {
+export default function AdminSettingsPanel({ sessionEmail = "", onUpdated, onNotify }) {
   const [loading, setLoading] = useState(true);
   const [savingAccount, setSavingAccount] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
@@ -52,7 +52,7 @@ export default function AdminSettingsPanel({ onUpdated, onNotify }) {
         if (!active) return;
         const acc = res?.account || {};
         setName(acc.name || "");
-        setEmail(acc.email || "");
+        setEmail(acc.email || sessionEmail || "");
         setPhone(cleanTenDigits(acc.phone || ""));
         const extras = Array.isArray(acc.additionalPhones) ? acc.additionalPhones : [];
         setAdditionalPhones([
@@ -127,7 +127,7 @@ export default function AdminSettingsPanel({ onUpdated, onNotify }) {
       const acc = res?.account;
       if (acc) {
         setName(acc.name || "");
-        setEmail(acc.email || "");
+        setEmail(acc.email || sessionEmail || "");
         setPhone(cleanTenDigits(acc.phone || ""));
         const savedExtras = Array.isArray(acc.additionalPhones) ? acc.additionalPhones : [];
         setAdditionalPhones([
@@ -208,6 +208,7 @@ export default function AdminSettingsPanel({ onUpdated, onNotify }) {
       {/* Card 1: Admin Email & Mobile Numbers */}
       <form
         onSubmit={handleSaveAccount}
+        autoComplete="off"
         className="rounded-2xl border border-[#DDD5C8] bg-white p-5 sm:p-6 shadow-2xs space-y-5"
       >
         <div className="flex items-center gap-3 border-b border-[#DDD5C8] pb-3.5">
@@ -241,7 +242,9 @@ export default function AdminSettingsPanel({ onUpdated, onNotify }) {
               <User className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#20211F]/40" />
               <input
                 id="admin-name"
+                name="admin_display_name"
                 type="text"
+                autoComplete="off"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Admin name"
@@ -258,7 +261,9 @@ export default function AdminSettingsPanel({ onUpdated, onNotify }) {
               <Mail className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#20211F]/40" />
               <input
                 id="admin-email"
+                name="admin_account_email"
                 type="email"
+                autoComplete="off"
                 required
                 value={email}
                 onChange={(e) => {
@@ -279,7 +284,9 @@ export default function AdminSettingsPanel({ onUpdated, onNotify }) {
               <Phone className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#20211F]/40" />
               <input
                 id="admin-phone"
+                name="admin_primary_mobile"
                 type="tel"
+                autoComplete="off"
                 inputMode="numeric"
                 maxLength={10}
                 pattern="\d{10}"
