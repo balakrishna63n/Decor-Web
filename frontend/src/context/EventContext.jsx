@@ -129,7 +129,12 @@ export function EventProvider({ children }) {
     setError(null);
     await loadPublicBootstrap();
     if (session) {
-      await loadAuthenticatedData(session);
+      const sessionRes = await api.get("/auth/session").catch(() => null);
+      const nextSession = sessionRes?.session || session;
+      if (sessionRes?.session) {
+        setSession(sessionRes.session);
+      }
+      await loadAuthenticatedData(nextSession);
     }
     setLoading(false);
   }, [loadAuthenticatedData, loadPublicBootstrap, session]);

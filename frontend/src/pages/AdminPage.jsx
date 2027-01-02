@@ -715,7 +715,7 @@ export default function AdminPage() {
         activeTab={tab}
         onSelectTab={setTab}
         isSuperAdmin={isSuperAdmin}
-        sessionEmail={session.email}
+        sessionEmail={data?.admin?.email || session.email}
         logoutUser={logoutUser}
         mobileNavOpen={mobileNavOpen}
         onCloseMobileNav={() => setMobileNavOpen(false)}
